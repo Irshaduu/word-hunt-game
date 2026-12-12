@@ -14,8 +14,10 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 | 5. Voice in games | Talk to up to 3 others during a game | Done; try on two phones |
 | 6. Voice rooms | Rooms where up to 8 people talk | Done; needs Cloudflare SFU keys |
 
-## Where it stands (28 October 2026)
+## Where it stands (13 December 2026)
 
+- **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
+- Next: one room, like HelloTalk's: seats, chat, a microphone, and Start game. It replaces the lobby page, and the separate voice rooms leave the home page. Waiting for the owner's go-ahead.
 - Phases 1–6 are built on the branch `phases-1-to-6`, pushed to GitHub and not merged. `main`, which Render runs, has Phase 0 only.
 - To ship them: the steps in [SETUP.md](SETUP.md). Each feature stays hidden or falls back until its key is in, so merging before adding keys is safe.
 - Cloudflare Realtime (the voice relay and the voice-room server) asks for a card or PayPal before it turns on, even for the free 1,000 GB. Without it, voice in games still connects directly on most networks, and voice rooms are text only. A no-card option for the relay is not built yet: Metered's free Open Relay (20 GB a month, ports 80 and 443), used by `voice/ice.py` when its key is set.
@@ -47,7 +49,7 @@ Once a month, check the Bandwidth graph in Render and the Usage page in Neon.
 Make what exists hold up on real phones and real networks before adding anything new.
 
 - [x] `/healthz` for the uptime pinger, and a 23 KB icon in the install prompt instead of a 254 KB one (`87621a7`).
-- [x] **A lobby seat survives a trip to another app.** If a lobby socket drops (sharing the code on WhatsApp, a locked phone), the player keeps their seat, and host if they were host, for two minutes, shown as "Away". Leave gives the seat up at once. A game starts with whoever is there.
+- [x] **A lobby seat survives a trip to another app.** A player whose page is behind another app (sharing the code on WhatsApp, a call, a locked phone) keeps their seat, and host if they were host, shown as "Away". Leave gives the seat up. (Until December 2026 the seat was freed after two minutes and a game started without whoever was away; see "Where it stands".)
 - [x] **Pages stop knocking on closed doors.** A socket that can't join (room gone after a restart, room full, game already playing, signed out) is closed with code 4004. The page then opens `/join/<code>/`, which says why, instead of retrying into a frozen screen.
 - [x] **Coming back from another app reconnects at once**, instead of waiting out the back-off.
 - [x] **Request errors reach Render's logs.** With DEBUG off, Django emailed them to ADMINS, and there are none.
@@ -65,14 +67,14 @@ Decided while building it:
 
 - **Usernames stay the key.** They are unique and chosen by the player. Google sign-in (Phase 2) asks a new player to choose one too, so nothing has to move to ids, and friends can be found by name.
 - **Lobby and game stay two pages.** Voice (Phase 5) rejoins on its own when the page changes, at the cost of about a second of silence when a game starts and ends. That is less risk than rebuilding both pages as one.
-- **The turn loop stays in `GameConsumer`.** Its methods only need the channel layer and the room's group, so a consumer with no socket (`driver_for`) can move a game on from a timer. No player's socket has to "own" the room.
+- **The turn loop stays in `GameConsumer`.** Its methods only need the channel layer and the room's group. No player's socket has to "own" the room.
 - **New features get their own apps** (`accounts`, `social`, `voice`), and `game` stays the game. Renaming an installed app would mean moving tables on Neon for nothing a player sees.
 - **The app-wide socket** (`/ws/me/`) arrives with its first user, friends, in Phase 3.
 - **`ALLOWED_HOSTS` is opt-in** (`DJANGO_ALLOWED_HOSTS`). A wrong value would answer every request with 400, so it isn't guessed while nobody is watching the deploy. DEBUG stays on by default so the local setup still needs no `.env`.
 
 Done:
 
-- [x] **A player who drops mid-game is out after 30 seconds** (`GAME_GRACE_SECONDS`), so nobody waits up to 100 seconds for their time bank to drain. Coming back sooner keeps them in the game. A dropped picker gets a word picked at once.
+- [x] ~~A player who drops mid-game is out after 30 seconds.~~ Undone in December 2026: away is only shown, and a player's own clock is what takes them out. A picker who pressed Leave still gets a word picked at once.
 - [x] **The game page's Leave button puts you out at once**, as its dialog always said it would. Everyone else sees "left the game" instead of "out of time".
 - [x] **Each player's open pages are counted.** Closing one of two tabs doesn't make you away, and a socket left over from before Play Again can't either.
 - [x] **The hunt never starts after the game has ended**, for example when someone leaves during the 6-second word reveal.

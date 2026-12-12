@@ -91,7 +91,7 @@ def new_match_room(names):
 
 
 async def start_match(room):
-    """Start a random match with whoever is here. False if fewer than two are."""
+    """Start a random match with whoever has arrived. False if fewer than two have."""
     room.expected = set()  # started, or given up on: either way only once
     ok, _ = room.start_game()
     if ok:

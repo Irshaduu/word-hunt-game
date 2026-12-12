@@ -124,70 +124,85 @@ class StaleRoomCleanupTests(TestCase):
         self.assertNotIn('EEE', ROOMS)
 
 
-class AwayFromLobbyTests(TestCase):
-    """A dropped lobby socket (another app, a locked phone) keeps the seat until the game starts."""
+class AwayIsOnlyShownTests(TestCase):
+    """Away (the page behind another app, a locked phone, a lost connection) changes no rule."""
 
     def setUp(self):
         self.room = GameRoom('AWY', creator='Alice')
         for name in ('Alice', 'Bob', 'Cara'):
             self.room.add_player(name)
+            self.room.page_shown(name, f'{name}-page')
+
+    def away(self, name):
+        self.assertTrue(self.room.page_hidden(name, f'{name}-page'))
 
     def test_away_player_keeps_their_seat_and_host(self):
-        self.room.mark_away('Alice')
+        self.away('Alice')
         self.assertIn('Alice', self.room.players)
         self.assertEqual(self.room.creator, 'Alice')
         self.assertFalse(self.room.players['Alice'].is_connected)
 
-    def test_coming_back_clears_away_and_keeps_the_place(self):
-        self.room.mark_away('Bob')
-        self.room.add_player('Bob')
+    def test_coming_back_keeps_the_place(self):
+        self.away('Bob')
+        self.assertTrue(self.room.page_shown('Bob', 'Bob-page'))  # True: they were away
         self.assertTrue(self.room.players['Bob'].is_connected)
-        self.assertIsNone(self.room.players['Bob'].away_since)
         self.assertEqual([p['username'] for p in self.room.get_player_list()], ['Alice', 'Bob', 'Cara'])
 
-    def test_the_game_starts_with_whoever_is_here(self):
-        self.room.mark_away('Cara')
+    def test_the_game_starts_with_everyone_seated_away_or_not(self):
+        self.away('Bob')
+        self.away('Cara')
         ok, _ = self.room.start_game()
         self.assertTrue(ok)
-        self.assertNotIn('Cara', self.room.players)
-        self.assertEqual(sorted(self.room.turn_order), ['Alice', 'Bob'])
+        self.assertEqual(sorted(self.room.turn_order), ['Alice', 'Bob', 'Cara'])
 
-    def test_starting_needs_two_players_here_and_drops_nobody_if_it_cant(self):
-        self.room.mark_away('Bob')
-        self.room.mark_away('Cara')
-        ok, err = self.room.start_game()
+    def test_starting_needs_two_players(self):
+        room = GameRoom('ONE', creator='Alice')
+        room.add_player('Alice')
+        ok, err = room.start_game()
         self.assertFalse(ok)
-        self.assertEqual(self.room.state, LOBBY)
-        self.assertEqual(len(self.room.players), 3)
+        self.assertEqual(room.state, LOBBY)
 
-    def test_host_passes_to_someone_who_is_here(self):
-        self.room.mark_away('Bob')
+    def test_a_leaving_host_hands_over_to_someone_who_is_here(self):
+        self.away('Bob')
         self.room.remove_player('Alice')
         self.assertEqual(self.room.creator, 'Cara')
 
+    def test_away_mid_game_stays_in_the_game(self):
+        self.room.start_game()
+        self.away('Bob')
+        self.assertFalse(self.room.players['Bob'].is_eliminated)
+        self.assertFalse(self.room.check_game_over()[0])
 
-class SocketCountTests(TestCase):
-    """A player is away only once their last page has disconnected."""
+
+class PageCountTests(TestCase):
+    """A player is away only once none of their pages is open and in front."""
 
     def setUp(self):
         self.room = GameRoom('TAB', creator='Alice')
         self.room.add_player('Alice')
 
     def test_closing_one_of_two_tabs_keeps_the_player_here(self):
-        self.room.socket_opened('Alice', 'tab-1')
-        self.room.socket_opened('Alice', 'tab-2')
-        self.assertIsNone(self.room.socket_closed('Alice', 'tab-1'))
+        self.room.page_shown('Alice', 'tab-1')
+        self.room.page_shown('Alice', 'tab-2')
+        self.assertFalse(self.room.page_hidden('Alice', 'tab-1'))
         self.assertTrue(self.room.players['Alice'].is_connected)
 
-    def test_closing_the_last_socket_marks_the_player_away(self):
-        self.room.socket_opened('Alice', 'tab-1')
-        self.assertIsNotNone(self.room.socket_closed('Alice', 'tab-1'))
+    def test_hiding_the_last_page_marks_the_player_away(self):
+        self.room.page_shown('Alice', 'tab-1')
+        self.assertTrue(self.room.page_hidden('Alice', 'tab-1'))
         self.assertFalse(self.room.players['Alice'].is_connected)
 
-    def test_a_socket_from_before_play_again_changes_nothing(self):
-        self.room.socket_opened('Alice', 'new-lobby-page')
-        self.assertIsNone(self.room.socket_closed('Alice', 'old-game-page'))
+    def test_a_page_from_before_play_again_changes_nothing(self):
+        self.room.page_shown('Alice', 'new-lobby-page')
+        self.assertFalse(self.room.page_hidden('Alice', 'old-game-page'))
         self.assertTrue(self.room.players['Alice'].is_connected)
+
+    def test_a_lobby_page_closing_for_the_game_page_doesnt_show_as_away(self):
+        self.room.page_shown('Alice', 'lobby-page')
+        self.room.page_moved_on('Alice', 'lobby-page')
+        self.assertTrue(self.room.players['Alice'].is_connected)
+        self.room.page_shown('Alice', 'game-page')
+        self.assertTrue(self.room.page_hidden('Alice', 'game-page'))  # away once the game page hides
 
 
 class DropPlayerTests(TestCase):

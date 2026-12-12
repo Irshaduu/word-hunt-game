@@ -211,14 +211,10 @@ def join_room(request, room_code):
         request.session['error'] = 'Game already in progress'
         return redirect('landing')
 
-    if len(room.players) >= 10:
+    # Someone who already has a seat (away, or in another tab) always gets back to it.
+    if username not in room.players and len(room.players) >= 10:
         request.session['error'] = 'Room is full (max 10 players)'
         return redirect('landing')
-
-    # Check for duplicate username in this room (shouldn't happen with unique users unless logic error, but good to keep)
-    if username in room.players and room.players[username].is_connected:
-        # Since we use real accounts now, this means they might have 2 tabs open. Just redirect to lobby.
-        return redirect('lobby', room_code=room_code)
 
     return redirect('lobby', room_code=room_code)
 

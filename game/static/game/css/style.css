@@ -753,7 +753,7 @@ html, body {
     border: 1px solid rgba(103, 232, 249, 0.3);
 }
 
-/* A player whose lobby socket dropped (another app, a locked phone): seat kept for two minutes */
+/* A player whose page is behind another app or a locked screen. Only shown: they keep their seat */
 .badge-away {
     background: rgba(148, 163, 184, 0.15);
     color: var(--text-muted);
@@ -764,6 +764,26 @@ html, body {
 .player-item.is-away .player-avatar,
 .player-item.is-away .player-name {
     opacity: 0.5;
+}
+
+/* The host's way to free the seat of someone away who won't be back */
+.btn-remove-seat {
+    margin-left: 6px;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.btn-remove-seat:hover {
+    color: var(--text-primary);
+    border-color: var(--text-muted);
 }
 
 .player-placeholder {
@@ -915,6 +935,16 @@ html, body {
 
 .score-card.eliminated {
     opacity: 0.4;
+}
+
+/* Behind another app or a locked screen: still in the game, and their clock still runs */
+.score-card.is-away {
+    border-style: dashed;
+}
+
+.score-card.is-away .score-name,
+.score-card.is-away .score-time {
+    opacity: 0.5;
 }
 
 .score-card.found-word {

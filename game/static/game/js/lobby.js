@@ -85,6 +85,7 @@
         socket.onopen = () => {
             console.log('Lobby WS connected');
             reconnectAttempts = 0;
+            if (document.visibilityState === 'hidden') send({ type: 'hidden' });
         };
 
         socket.onclose = (e) => {
@@ -112,9 +113,20 @@
         };
     }
 
+    function send(message) {
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+    }
+
     function handleMessage(data) {
         switch (data.type) {
             case 'player_update':
+                if (!data.players.some(p => p.username === USERNAME)) {
+                    // The host freed my seat while I was away: sit down again once I'm back.
+                    intentionalDisconnect = true;
+                    if (ws) ws.close();
+                    comeBack();
+                    break;
+                }
                 updatePlayerList(data.players, data.creator);
                 break;
             case 'game_starting':
@@ -184,8 +196,8 @@
         const listEl = document.getElementById('player-list');
         const countEl = document.getElementById('player-count');
         const isHostNow = (USERNAME === creator);
-        // Players who are away sit the game out, so only those here count towards starting.
-        const here = players.filter(p => p.is_connected).length;
+        // Away is only shown: everyone with a seat plays, and the host can call them back first.
+        const away = players.filter(p => !p.is_connected).length;
 
         countEl.textContent = `(${players.length}/10)`;
 
@@ -209,6 +221,17 @@
                 <span class="player-name">${escapeHtml(player.username)}</span>
                 ${badges}
             `;
+            if (isHostNow && !isYou && !player.is_connected) {
+                // For someone who closed the page and won't be back. If they do come back, they sit down again.
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn-remove-seat';
+                remove.title = `Remove ${player.username}`;
+                remove.setAttribute('aria-label', `Remove ${player.username}`);
+                remove.innerHTML = '<i class="ph-bold ph-x"></i>';
+                remove.addEventListener('click', () => send({ type: 'remove', name: player.username }));
+                item.appendChild(remove);
+            }
             if (player.avatar) {
                 // Their Google picture, which the server only ever takes from Google's CDN.
                 const img = document.createElement('img');
@@ -241,9 +264,11 @@
             const startBtn = document.getElementById('btn-start');
             const noteEl = document.getElementById('btn-start-note');
             if (startBtn && noteEl) {
-                if (here >= 2) {
+                if (players.length >= 2) {
                     startBtn.disabled = false;
-                    noteEl.textContent = `${here} players ready!`;
+                    noteEl.textContent = away
+                        ? `${players.length} players, ${away} away. Call them back, or start anyway.`
+                        : `${players.length} players ready!`;
                 } else {
                     startBtn.disabled = true;
                     noteEl.textContent = 'Need at least 2 players';
@@ -275,9 +300,7 @@
     const btnStart = document.getElementById('btn-start');
     if (btnStart) {
         btnStart.addEventListener('click', () => {
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ type: 'start_game' }));
-            }
+            send({ type: 'start_game' });
         });
     }
 
@@ -311,26 +334,32 @@
         }
     });
 
-    // Leave gives the seat up at once; a socket that just drops keeps it for two minutes.
+    // Leave gives the seat up. Nothing else does: going to another app only shows as "Away".
     const btnExitLobby = document.querySelector('.btn-exit-lobby');
     if (btnExitLobby) {
         btnExitLobby.addEventListener('click', () => {
             intentionalDisconnect = true;
-            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'leave' }));
+            send({ type: 'leave' });
             if (ws) ws.close();
         });
     }
 
-    // Hiding the page (sharing the code in another app, a locked phone) keeps the socket open.
-    // If the phone drops it anyway, the server holds the seat, and coming back reconnects at once.
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-            intentionalDisconnect = false;
-            if (!ws || ws.readyState === WebSocket.CLOSED) {
-                reconnectAttempts = 0;
-                connect();
-            }
+    // Back in front: say so, or reconnect at once if the phone dropped the socket meanwhile.
+    function comeBack() {
+        if (document.visibilityState !== 'visible') return;
+        intentionalDisconnect = false;
+        if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+            reconnectAttempts = 0;
+            connect();
+        } else {
+            send({ type: 'visible' });
         }
+    }
+
+    // Behind another app or a locked screen, the others see "Away" and can call this player back.
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') send({ type: 'hidden' });
+        else comeBack();
     });
 
     window.addEventListener('pagehide', () => {

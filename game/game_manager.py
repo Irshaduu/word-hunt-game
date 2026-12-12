@@ -58,9 +58,8 @@ class PlayerState:
         self.is_eliminated = False
         self.found_current_word = False
         self.hunt_start_time = None  # server timestamp when hunt started for this player
-        self.is_connected = True
-        self.away_since = None       # when their last socket dropped; None while they're here
-        self.sockets = set()         # their open lobby/game sockets (a second tab is a second socket)
+        self.is_connected = True     # False while they're away. Only shown: it changes no rule
+        self.sockets = set()         # their pages that are open and in front (a second tab is a second one)
 
     def to_dict(self):
         # Calculate effective time bank (subtract elapsed hunt time if active)
@@ -147,7 +146,6 @@ class GameRoom:
             # Reconnecting player: back in the same seat
             player = self.players[username]
             player.is_connected = True
-            player.away_since = None
             player.avatar = avatar or player.avatar
             return True, None
         if self.state != LOBBY:
@@ -157,43 +155,49 @@ class GameRoom:
         self.player_order.append(username)
         return True, None
 
-    def mark_away(self, username):
-        """The player's socket dropped (another app, a locked phone, a lost signal): seat kept for now.
+    # Away is only shown. People play while on a call in another app, so being away never costs
+    # a seat, the host, or a place in the game: the others see it and call the player back.
 
-        Returns when they went away, which names this absence for the grace timers in consumers.py.
+    def page_shown(self, username, page):
+        """One of the player's pages connected, or came back to the front: they're here.
+
+        Returns True if they were away until now.
         """
-        self.update_activity()
         player = self.players.get(username)
         if player is None:
-            return None
-        player.is_connected = False
-        player.away_since = time.time()
-        return player.away_since
+            return False
+        was_away = not player.is_connected
+        player.sockets.add(page)
+        player.is_connected = True
+        return was_away
 
-    def socket_opened(self, username, socket_id):
-        """One of the player's pages connected: they're here."""
-        player = self.players.get(username)
-        if player is not None:
-            player.sockets.add(socket_id)
-            player.is_connected = True
-            player.away_since = None
+    def page_hidden(self, username, page):
+        """One of the player's pages was hidden (another app, a locked phone) or lost its connection.
 
-    def socket_closed(self, username, socket_id):
-        """One of the player's pages disconnected.
-
-        Returns when they went away if it was their last socket, else None: still here in another
-        tab, or a stale socket from before Play Again rebuilt the room.
+        Returns True if that leaves them away. False if they're still here in another tab, or the
+        page is a stale one from before Play Again rebuilt the room.
         """
         player = self.players.get(username)
-        if player is None or socket_id not in player.sockets:
-            return None
-        player.sockets.discard(socket_id)
+        if player is None or page not in player.sockets:
+            return False
+        player.sockets.discard(page)
         if player.sockets:
-            return None
-        return self.mark_away(username)
+            return False
+        self.update_activity()
+        player.is_connected = False
+        return True
+
+    def page_moved_on(self, username, page):
+        """A lobby page closed because the game started: its game page will say they're here.
+
+        They stay as they were meanwhile, so nobody flickers to away while a page loads.
+        """
+        player = self.players.get(username)
+        if player is not None:
+            player.sockets.discard(page)
 
     def drop_player(self, username):
-        """Out of a game in progress: they left, or stayed away too long.
+        """Out of a game in progress: they pressed Leave.
 
         No time left, so they rank below everyone still playing. Returns False if already out.
         """
@@ -234,13 +238,9 @@ class GameRoom:
     def start_game(self):
         """Initialize the game — randomize turns, generate board."""
         self.update_activity()
-        # Whoever is away from the lobby when the game starts sits this one out,
-        # so no round ever waits on an empty seat.
-        here = [u for u, p in self.players.items() if p.is_connected]
-        if len(here) < 2:
+        # Everyone with a seat plays, away or not: the host sees who is away before starting.
+        if len(self.players) < 2:
             return False, "Need at least 2 players"
-        for username in [u for u in self.players if u not in here]:
-            self.remove_player(username)
 
         # Randomize turn order
         self.turn_order = list(self.players.keys())

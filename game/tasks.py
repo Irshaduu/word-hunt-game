@@ -1,4 +1,4 @@
-"""Background tasks: game timers, Robo's moves, grace periods, online-status timers."""
+"""Background tasks: game timers, Robo's moves, online-status timers."""
 
 import asyncio
 import logging

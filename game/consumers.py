@@ -12,7 +12,6 @@ import time as time_mod
 from datetime import datetime, timezone as dt_timezone
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
-from channels.layers import get_channel_layer
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import F
@@ -27,12 +26,6 @@ from .tasks import spawn
 
 logger = logging.getLogger(__name__)
 
-# How long a lobby seat is kept after its socket drops (another app, a locked phone).
-LOBBY_GRACE_SECONDS = 120
-
-# How long a player can be away from a game in progress before they're out of it.
-GAME_GRACE_SECONDS = 30
-
 # Close code for "this socket can't join, don't retry": the room is gone, full or already
 # playing, or nobody is signed in. The page then opens /join/<code>/, which says which.
 CLOSE_CANNOT_JOIN = 4004
@@ -44,32 +37,6 @@ async def turn_away(consumer):
     """Refuse a socket so its page stops retrying: accept, then close with CLOSE_CANNOT_JOIN."""
     await consumer.accept()
     await consumer.close(code=CLOSE_CANNOT_JOIN)
-
-
-def driver_for(room):
-    """A GameConsumer with no socket, to move a room's game on from a timer.
-
-    The turn loop's methods only use the channel layer and the room's group, so this is all
-    they need (the tests build their consumers the same way).
-    """
-    driver = GameConsumer()
-    driver.channel_layer = get_channel_layer()
-    driver.room_code = room.room_code
-    driver.group_name = f'game_{room.room_code}'
-    driver.username = None
-    return driver
-
-
-async def drop_if_still_away(room, username, away_since):
-    """A player away from a game in progress for longer than the grace is out of it."""
-    await asyncio.sleep(GAME_GRACE_SECONDS)
-    player = room.players.get(username)
-    # away_since names the absence: a player who came back (and maybe went again since) is not this one.
-    if (ROOMS.get(room.room_code) is not room or room.state in (LOBBY, GAME_OVER)
-            or player is None or player.away_since != away_since):
-        return
-    if room.drop_player(username):
-        await driver_for(room).after_drop(room, username)
 
 
 @database_sync_to_async
@@ -140,7 +107,7 @@ class LobbyConsumer(AsyncWebsocketConsumer):
         if not success:
             await turn_away(self)
             return
-        room.socket_opened(self.username, self.channel_name)
+        room.page_shown(self.username, self.channel_name)
         self.seated = True
 
         # Join channel group
@@ -148,7 +115,7 @@ class LobbyConsumer(AsyncWebsocketConsumer):
         await self.accept()
 
         if room.state != LOBBY:
-            # Back after missing the start (their socket had dropped): straight on to the game.
+            # Back after the game started without them looking: straight on to the game.
             await self.send(text_data=json.dumps({
                 'type': 'game_starting',
                 'turn_order': room.turn_order,
@@ -169,27 +136,11 @@ class LobbyConsumer(AsyncWebsocketConsumer):
         room = ROOMS.get(self.room_code)
         if room is None or getattr(self, 'left', False):
             return
-        away_since = room.socket_closed(self.username, self.channel_name)
-        if away_since is None:
-            return  # still here on another page
-        if room.state == LOBBY:
-            # Another app or a locked phone: the seat is kept for a while, shown as away.
-            spawn(self._free_seat_later(room, self.username, away_since))
+        if room.state != LOBBY:
+            room.page_moved_on(self.username, self.channel_name)  # off to the game page
+        elif room.page_hidden(self.username, self.channel_name):
+            # A lost connection: the seat stays theirs, shown as away. Only Leave gives it up.
             await self.broadcast_players(room)
-        elif room.state != GAME_OVER:
-            # Off to the game page, normally there within a second; if not, out after the grace.
-            spawn(drop_if_still_away(room, self.username, away_since))
-
-    async def _free_seat_later(self, room, username, away_since):
-        """Give the seat up if its player hasn't come back from this absence within the grace."""
-        await asyncio.sleep(LOBBY_GRACE_SECONDS)
-        player = room.players.get(username)
-        # away_since names the absence: a player who came back (and maybe left again since) is not this one.
-        if (ROOMS.get(room.room_code) is not room or room.state != LOBBY
-                or player is None or player.away_since != away_since):
-            return
-        room.remove_player(username)
-        await self.after_leaving(room)
 
     async def after_leaving(self, room):
         """Someone gave their seat up: close the lobby once no person is left (Robo doesn't count)."""
@@ -214,12 +165,39 @@ class LobbyConsumer(AsyncWebsocketConsumer):
         msg_type = data.get('type')
 
         if msg_type == 'leave':
-            # The Leave button: give the seat up now, not after the grace.
+            # The Leave button: the only way a player gives their own seat up.
             room = ROOMS.get(self.room_code)
             if room is not None:
                 self.left = True
                 room.remove_player(self.username)
                 await self.after_leaving(room)
+            return
+
+        if msg_type in ('hidden', 'visible'):
+            # The page went behind another app, or came back. Shown as away; nothing else changes.
+            room = ROOMS.get(self.room_code)
+            if room is None or room.state != LOBBY:
+                return
+            if msg_type == 'visible':
+                changed = room.page_shown(self.username, self.channel_name)
+            else:
+                changed = room.page_hidden(self.username, self.channel_name)
+            if changed:
+                await self.broadcast_players(room)
+            return
+
+        if msg_type == 'remove':
+            # The host frees the seat of someone who is away (they closed the page and won't be
+            # back). Coming back later just sits them down again (lobby.js).
+            room = ROOMS.get(self.room_code)
+            name = data.get('name')
+            if room is None or room.state != LOBBY or self.username != room.creator:
+                return
+            player = room.players.get(name)
+            if player is None or player.is_connected or name == self.username:
+                return
+            room.remove_player(name)
+            await self.broadcast_players(room)
             return
 
         if msg_type == 'start_game':
@@ -290,7 +268,7 @@ class GameConsumer(AsyncWebsocketConsumer):
             room.spectators.add(self.username)
         else:
             self.role = 'player'
-            room.socket_opened(self.username, self.channel_name)  # back in the game, if they'd dropped
+            self.was_away = room.page_shown(self.username, self.channel_name)
             await presence.entered_game(self.scope['user'].id)    # friends see "in a game"
 
         self.last_sound_time = 0
@@ -306,6 +284,9 @@ class GameConsumer(AsyncWebsocketConsumer):
                     'spectators': list(room.spectators),
                 }
             )
+
+        if getattr(self, 'was_away', False):
+            await self.broadcast_presence(room)  # the others see them back
 
         # Send current game state to the connecting player
         await self.send(text_data=json.dumps({
@@ -325,9 +306,10 @@ class GameConsumer(AsyncWebsocketConsumer):
         if hasattr(self, 'room_code') and self.room_code in ROOMS:
             room = ROOMS[self.room_code]
             if self.username in room.players:
-                away_since = room.socket_closed(self.username, self.channel_name)
-                if away_since is not None and room.state not in (LOBBY, GAME_OVER):
-                    spawn(drop_if_still_away(room, self.username, away_since))
+                # A lost connection mid-game: shown as away, still in the game. Their clock runs
+                # on in a hunt as it does for anyone who hasn't found the word.
+                if room.page_hidden(self.username, self.channel_name):
+                    await self.broadcast_presence(room)
             elif getattr(self, 'role', None) == 'spectator':
                 if self.username in room.spectators:
                     room.spectators.remove(self.username)
@@ -367,9 +349,25 @@ class GameConsumer(AsyncWebsocketConsumer):
         elif msg_type == 'play_sound':
             await self.handle_play_sound(data)
         elif msg_type == 'leave':
-            # The Leave button: out now, as its dialog warns, rather than after the grace.
+            # The Leave button: out now, as its dialog warns. Nothing else takes a player out
+            # but their own clock.
             if room.state not in (LOBBY, GAME_OVER) and room.drop_player(self.username):
                 await self.after_drop(room, self.username)
+        elif msg_type in ('hidden', 'visible'):
+            # The page went behind another app, or came back. Shown as away; nothing else changes.
+            if msg_type == 'visible':
+                changed = room.page_shown(self.username, self.channel_name)
+            else:
+                changed = room.page_hidden(self.username, self.channel_name)
+            if changed:
+                await self.broadcast_presence(room)
+
+    async def broadcast_presence(self, room):
+        """Tell the game who is away now. Not during the lobby or after the end: nobody is watching."""
+        if room.state in (LOBBY, GAME_OVER):
+            return
+        await self.channel_layer.group_send(
+            self.group_name, {'type': 'presence', 'players': room.get_player_list()})
 
     async def handle_play_sound(self, data):
         """Handle a player triggering a soundboard sound with rate limiting."""
@@ -585,7 +583,7 @@ class GameConsumer(AsyncWebsocketConsumer):
         return None
 
     async def after_drop(self, room, username):
-        """A player is out for leaving: tell the room, then move the game on if that settles anything."""
+        """A player pressed Leave and is out: tell the room, then move the game on if that settles anything."""
         await self.channel_layer.group_send(
             self.group_name,
             {
@@ -719,7 +717,7 @@ class GameConsumer(AsyncWebsocketConsumer):
             'type': 'player_eliminated',
             'username': event['username'],
             'players': event['players'],
-            'reason': event.get('reason', 'time'),  # 'left': gone too long, or pressed Leave
+            'reason': event.get('reason', 'time'),  # 'left': pressed Leave
         }))
 
     async def round_end(self, event):
@@ -749,6 +747,12 @@ class GameConsumer(AsyncWebsocketConsumer):
             'winner': event['winner'],
             'time_remaining': event['time_remaining'],
             'leaderboard': event['leaderboard'],
+        }))
+
+    async def presence(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'presence',
+            'players': event['players'],
         }))
 
     async def play_sound(self, event):
