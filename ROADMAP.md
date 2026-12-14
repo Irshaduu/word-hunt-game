@@ -17,6 +17,7 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 
 ## Where it stands (14 December 2026)
 
+- **A cleaner home page (branch `ui-polish`, not merged yet).** Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. A guest stays, and a PIN or Google on the profile page makes the account theirs for good. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. The round buttons at the top have small names under them. On phones the floating words are gone.
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
 - **One room.** The lobby page is now the room: ten seats, chat, the host's pinned note, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
 - **A relay with no card.** Voice can use Metered's free Open Relay (20 GB a month) instead of Cloudflare's. It needs a free Metered account: step 3 in [SETUP.md](SETUP.md).
@@ -92,7 +93,7 @@ Decided while building it:
 
 - **Google's own button, with the token checked on the server, instead of django-allauth.** Google Identity Services hands the page a signed ID token. `accounts/google.py` checks Google's signature (with PyJWT, against Google's published keys, which it caches), that the token is for this app (its audience is our client ID), and that it hasn't expired. That is one view and two profile fields, instead of allauth's tables, settings and pages. The only setting is the client ID, and it isn't a secret.
 - **No separate display name and no friend code.** A new player chooses a unique game name once, under the same rules as a PIN sign-up, so friends find each other by name.
-- **PIN sign-up stays open.** It's the zero-friction way in, and the demo still needs no account at all. Google is offered first once it's set up.
+- **PIN sign-up stays open.** It's the zero-friction way in, and a guest still needs only a name. Google is offered first once it's set up.
 - **No email is stored**, only Google's account id and the link to the account's picture.
 
 Done:
@@ -118,7 +119,7 @@ Done:
 - [x] **Block** ends a friendship and any requests, stops new ones both ways, and hides your profile from them. Which of you blocked the other is never shown.
 - [x] **Online status** comes from an in-memory count of each player's open `/ws/me/` sockets (`social/presence.py`), with 10 seconds of grace so moving between pages never flickers you offline. Friends see "Online", "In a game" (a game page is open) or "Offline", pushed over their own socket. None of it touches Postgres (rule 2). Postgres is read only when a socket opens or friends change.
 - [x] **Every page knows**: a friend request shows as a notice on whatever page is open, with a count on the home page's Friends button. An open friends page refreshes itself when its lists change.
-- [x] Each player can send 20 friend requests a day. Demo guests can't use friends.
+- [x] Each player can send 20 friend requests a day. Guests can't use friends.
 
 Done when: two accounts friend each other and see each other come online without refreshing. Checked in the browser with two players in two tabs: request, notice, accept, both online, then offline 10 seconds after one left.
 
@@ -157,7 +158,7 @@ Decided while building it:
 
 - **Rooms live in memory** (rule 4), like game rooms: a restart closes them. Only reports go to Postgres.
 - **Room chat isn't stored.** The server passes each message along and forgets it.
-- **Demo guests can't use rooms.** Strangers need a real name someone can report.
+- **Guests can't use rooms.** Strangers need a real name someone can report.
 - **A reload isn't leaving.** An owner who leaves has 30 seconds to come back. After that the room goes to whoever has been there longest, or closes if it's empty.
 
 Done:

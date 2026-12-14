@@ -20,7 +20,7 @@ A real-time, multiplayer word-finding game built with **Django** and **WebSocket
 - **Play Together:** Invite an online friend into your room, or take a random match; Robo fills in when nobody else is around.
 - **Voice in Games:** Up to 4 players talk during a game, browser to browser (WebRTC), with Cloudflare's relay for networks that block direct calls.
 - **Voice Rooms:** Rooms of up to 8 with text chat, an owner who can mute, remove and lock, and report and block for everyone. Voice goes through Cloudflare's SFU.
-- **One-tap Demo:** "Try the demo" on the landing page signs in a throwaway guest (no PIN, so nobody can sign in to it again) and opens a practice game. Guests stay off the global leaderboard, are deleted after a day, and each address can make 10 an hour.
+- **Guest accounts:** "Guest" on the landing page asks for a name; if it's free, the player is in, with no PIN (so nobody can sign in to it again). The account stays, and its profile page offers a PIN or Google to keep it for good. Until then a guest is off the global leaderboard and has no friends list, and is deleted on signing out (after a warning) or once its year-long sign-in has run out. Each address can make 10 an hour.
 - **Practice with Robo 🤖:** A practice room seats Robo, a server-side player that picks a word on its turn and finds yours after 5–14 seconds, so one person can play a real game. Practice games never touch the leaderboard.
 - **Player Profiles & Stats:** Tracks total earned seconds, 1st–5th place finishes, and global rank across all games.
 - **Global Leaderboard:** Paginated leaderboard showing top hunters worldwide, accessible from the landing page.

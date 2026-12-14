@@ -10,8 +10,8 @@
         {% if guest %}
         <div class="card glass-card">
             <h1 class="card-title"><i class="ph-duotone ph-microphone-stage"></i> Voice rooms</h1>
-            <p class="form-note">Voice rooms are for players with a name. Sign out of the demo, then sign up with a name and PIN, or with Google.</p>
-            <a href="{% url 'logout' %}" class="btn btn-primary profile-signout"><span class="btn-text">Sign out of the demo</span></a>
+            <p class="form-note">Voice rooms are for accounts that are kept. Add a PIN or Google on your profile, and you can join them.</p>
+            <a href="{% url 'my_profile' %}" class="btn btn-primary profile-signout"><span class="btn-text">Keep my account</span></a>
         </div>
         {% else %}
 

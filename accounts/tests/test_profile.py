@@ -4,11 +4,13 @@ Tests for profiles and the privacy page:
 - profiles are for signed-in players; your own name opens your own profile
 - deleting your account removes it and what was kept about it, and only when confirmed
 - the privacy page is open to everyone
+- a guest keeps their account by setting a PIN on their profile; only a guest can
 """
 
 from datetime import timedelta
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -65,3 +67,45 @@ class ProfileTests(TestCase):
 class PrivacyTests(TestCase):
     def test_the_privacy_page_is_open_to_everyone(self):
         self.assertContains(self.client.get(reverse('privacy')), 'What it keeps')
+
+
+class KeepingAGuestAccountTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client.post(reverse('guest'), {'username': 'Gus'})
+        self.gus = User.objects.get(username='Gus')
+
+    def test_a_guests_profile_offers_a_pin(self):
+        page = self.client.get(reverse('my_profile'))
+        self.assertContains(page, "You're playing as a guest")
+        self.assertContains(page, f'action="{reverse("set_pin")}"')
+        self.assertContains(page, 'profile-signout" data-guest-signout')  # signing out asks first
+
+    def test_a_pin_makes_the_account_theirs_to_keep(self):
+        page = self.client.post(reverse('set_pin'), {'pin': 'ab12'}, follow=True)
+        self.assertContains(page, 'This account is yours to keep now.')
+        self.assertNotContains(page, 'profile-signout" data-guest-signout')
+        self.gus.refresh_from_db()
+        self.assertFalse(self.gus.profile.is_guest)
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.gus.id)  # still signed in
+
+        # Signing out no longer deletes it, and the name and PIN sign in again.
+        self.client.get(reverse('logout'))
+        self.client.post(reverse('login'), {'username': 'gus', 'pin': 'ab12'})
+        self.assertEqual(int(self.client.session['_auth_user_id']), self.gus.id)
+
+    def test_a_pin_that_is_empty_or_too_long_is_refused(self):
+        for pin in ('', '12345'):
+            page = self.client.post(reverse('set_pin'), {'pin': pin}, follow=True)
+            self.assertContains(page, 'PIN must be maximum 4 characters')
+        self.gus.refresh_from_db()
+        self.assertTrue(self.gus.profile.is_guest)
+        self.assertFalse(self.gus.has_usable_password())
+
+    def test_only_a_guest_sets_a_pin_this_way(self):
+        asha = User.objects.create_user(username='Asha', password='1234')
+        self.client.force_login(asha)
+        self.client.post(reverse('set_pin'), {'pin': '9999'})
+        asha.refresh_from_db()
+        self.assertTrue(asha.check_password('1234'))
+        self.assertNotContains(self.client.get(reverse('my_profile')), reverse('set_pin'))
