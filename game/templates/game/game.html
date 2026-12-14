@@ -28,6 +28,7 @@
                     </div>
                 </div>
             </div>
+            <div class="voice-slot" id="voice-slot"></div>
             <button class="btn-exit" onclick="document.getElementById('exit-overlay').classList.add('visible')"><i class="ph-duotone ph-x"></i> Exit</button>
         </div>
         <div class="scoreboard" id="scoreboard">
@@ -65,7 +66,7 @@
             <p>Are you sure you want to exit? You will be eliminated.</p>
             <div class="exit-actions" style="display: flex; gap: 12px; margin-top: 20px;">
                 <button class="btn btn-secondary" onclick="document.getElementById('exit-overlay').classList.remove('visible')" style="flex: 1; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: white; padding: 10px 16px; font-size: 0.9rem;">Stay</button>
-                <button class="btn btn-primary" onclick="window.location.href='/'" style="flex: 1; background: #EF4444; padding: 10px 16px; font-size: 0.9rem;">Leave</button>
+                <button class="btn btn-primary" id="btn-confirm-leave" style="flex: 1; background: #EF4444; padding: 10px 16px; font-size: 0.9rem;">Leave</button>
             </div>
         </div>
     </div>
@@ -138,5 +139,6 @@
     const USERNAME = '{{ username }}';
     const IS_SPECTATOR = {{ is_spectator|yesno:"true,false" }};
 </script>
-<script src="{% static 'game/js/game.js' %}?v=8"></script>
+<script src="{% static 'game/js/game.js' %}?v=10"></script>
+{% if voice %}{% include "voice/voice_bar.html" %}{% endif %}
 {% endblock %}

@@ -50,15 +50,16 @@ def generate_room_code():
 
 
 class PlayerState:
-    def __init__(self, username):
+    def __init__(self, username, avatar=''):
         self.username = username
+        self.avatar = avatar         # Google picture URL, or '' for the animal avatar
         self.time_bank = 100.0       # seconds
         self.words_found = 0         # total words successfully found
         self.is_eliminated = False
         self.found_current_word = False
         self.hunt_start_time = None  # server timestamp when hunt started for this player
-        self.is_connected = True
-        self.away_since = None       # when their lobby socket dropped; None while they're here
+        self.is_connected = True     # False while they're away. Only shown: it changes no rule
+        self.sockets = set()         # their pages that are open and in front (a second tab is a second one)
 
     def to_dict(self):
         # Calculate effective time bank (subtract elapsed hunt time if active)
@@ -69,6 +70,7 @@ class PlayerState:
 
         return {
             'username': self.username,
+            'avatar': self.avatar,
             'time_bank': round(effective_time, 1),
             'words_found': self.words_found,
             'is_eliminated': self.is_eliminated,
@@ -89,10 +91,12 @@ GAME_OVER = 'game_over'
 class GameRoom:
     """In-memory game state for a single room."""
 
-    def __init__(self, room_code, creator, practice=False):
+    def __init__(self, room_code, creator, practice=False, matchmade=False):
         self.room_code = room_code
         self.creator = creator
         self.practice = practice     # Robo plays too, and nothing reaches the leaderboard
+        self.matchmade = matchmade   # a random match: strangers, so no voice (game/matchmaking.py)
+        self.expected = set()        # a new random match's players: it starts once they're all here
         self.players = {}            # {username: PlayerState}
         self.spectators = set()      # {username}
         self.player_order = []       # Join order (for lobby display)
@@ -104,8 +108,11 @@ class GameRoom:
         self.state = LOBBY
         self.show_start_time = None  # When the 3-sec popup started
         self.pick_start_time = None  # When picking phase started
+        self.started_at = None       # When the game started, for its Match record
         self.last_activity = time.time()
         self.game_over_announced = False
+        self.announcement = ''       # the host's pinned note, shown in the room
+        self.last_game = None        # {'winner', 'seconds'} of the game before, for the room's chat
         if practice:
             self._seat_bot()
 
@@ -127,7 +134,7 @@ class GameRoom:
     def update_activity(self):
         self.last_activity = time.time()
 
-    def add_player(self, username):
+    def add_player(self, username, avatar=''):
         """Add a player to the room. Returns (success, error_msg)."""
         self.update_activity()
         if self.state == GAME_OVER:
@@ -141,27 +148,69 @@ class GameRoom:
             # Reconnecting player: back in the same seat
             player = self.players[username]
             player.is_connected = True
-            player.away_since = None
+            player.avatar = avatar or player.avatar
             return True, None
         if self.state != LOBBY:
             return False, "Game already in progress"
 
-        self.players[username] = PlayerState(username)
+        self.players[username] = PlayerState(username, avatar)
         self.player_order.append(username)
         return True, None
 
-    def mark_away(self, username):
-        """A lobby socket dropped (another app, a locked phone): the player keeps their seat for now.
+    # Away is only shown. People play while on a call in another app, so being away never costs
+    # a seat, the host, or a place in the game: the others see it and call the player back.
 
-        Returns when they went away, which names this absence for the grace timer in consumers.py.
+    def page_shown(self, username, page):
+        """One of the player's pages connected, or came back to the front: they're here.
+
+        Returns True if they were away until now.
         """
-        self.update_activity()
         player = self.players.get(username)
         if player is None:
-            return None
+            return False
+        was_away = not player.is_connected
+        player.sockets.add(page)
+        player.is_connected = True
+        return was_away
+
+    def page_hidden(self, username, page):
+        """One of the player's pages was hidden (another app, a locked phone) or lost its connection.
+
+        Returns True if that leaves them away. False if they're still here in another tab, or the
+        page is a stale one from before Play Again rebuilt the room.
+        """
+        player = self.players.get(username)
+        if player is None or page not in player.sockets:
+            return False
+        player.sockets.discard(page)
+        if player.sockets:
+            return False
+        self.update_activity()
         player.is_connected = False
-        player.away_since = time.time()
-        return player.away_since
+        return True
+
+    def page_moved_on(self, username, page):
+        """A lobby page closed because the game started: its game page will say they're here.
+
+        They stay as they were meanwhile, so nobody flickers to away while a page loads.
+        """
+        player = self.players.get(username)
+        if player is not None:
+            player.sockets.discard(page)
+
+    def drop_player(self, username):
+        """Out of a game in progress: they pressed Leave.
+
+        No time left, so they rank below everyone still playing. Returns False if already out.
+        """
+        player = self.players.get(username)
+        if player is None or player.is_eliminated:
+            return False
+        self.update_activity()
+        player.is_eliminated = True
+        player.time_bank = 0
+        player.hunt_start_time = None
+        return True
 
     def remove_player(self, username):
         """Take a player out of the lobby, or mark them gone from a game in progress."""
@@ -191,13 +240,9 @@ class GameRoom:
     def start_game(self):
         """Initialize the game — randomize turns, generate board."""
         self.update_activity()
-        # Whoever is away from the lobby when the game starts sits this one out,
-        # so no round ever waits on an empty seat.
-        here = [u for u, p in self.players.items() if p.is_connected]
-        if len(here) < 2:
+        # Everyone with a seat plays, away or not: the host sees who is away before starting.
+        if len(self.players) < 2:
             return False, "Need at least 2 players"
-        for username in [u for u in self.players if u not in here]:
-            self.remove_player(username)
 
         # Randomize turn order
         self.turn_order = list(self.players.keys())
@@ -205,6 +250,7 @@ class GameRoom:
 
         # Generate the board
         self.board = get_random_board()
+        self.started_at = time.time()
 
         # Set first picker
         self.current_turn_index = 0
@@ -417,5 +463,6 @@ class GameRoom:
             self.current_turn_index = 0
             self.pick_start_time = None
             self.show_start_time = None
+            self.expected = set()  # Play Again: whoever comes back, and the host starts it
             if self.practice:
                 self._seat_bot()

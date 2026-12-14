@@ -76,6 +76,11 @@ class RegisterViewTests(TestCase):
         }, follow=True)
         self.assertRedirects(response, reverse('landing'))
 
+    def test_register_rejects_names_with_symbols(self):
+        response = self.client.post(reverse('register'), {'username': '<b>x</b>', 'pin': '1234'}, follow=True)
+        self.assertContains(response, 'Use 1-10 letters or digits')
+        self.assertFalse(User.objects.exists())
+
     def test_register_get_redirects_to_landing(self):
         response = self.client.get(reverse('register'))
         self.assertRedirects(response, reverse('landing'))
@@ -261,3 +266,35 @@ class HealthzTests(TestCase):
             response = self.client.get('/healthz')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content, b'ok')
+
+
+class InviteLinkTests(TestCase):
+    """An invite link (/join/ABC/) opened before signing in leads to the room afterwards."""
+
+    def setUp(self):
+        ROOMS.clear()
+        ROOMS['ABC'] = GameRoom('ABC', creator='Alice')
+        self.user = User.objects.create_user(username='Bob', password='1111')
+
+    def tearDown(self):
+        ROOMS.clear()
+
+    def test_the_room_is_remembered_through_signing_in(self):
+        response = self.client.get(reverse('join_room', kwargs={'room_code': 'ABC'}))
+        self.assertRedirects(response, '/?next=/join/ABC/', fetch_redirect_response=False)
+        self.assertContains(self.client.get('/?next=/join/ABC/'), 'room ABC')
+        self.client.force_login(self.user)
+        self.assertRedirects(self.client.get('/'), reverse('join_room', kwargs={'room_code': 'ABC'}),
+                             fetch_redirect_response=False)
+        self.assertEqual(self.client.get('/').status_code, 200)  # only once
+
+    def test_a_room_that_closed_meanwhile_is_forgotten(self):
+        self.client.get('/?next=/join/ABC/')
+        ROOMS.clear()
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get('/').status_code, 200)
+
+    def test_only_a_room_link_is_followed(self):
+        self.client.get('/?next=https://example.com/join/ABC/')
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get('/').status_code, 200)

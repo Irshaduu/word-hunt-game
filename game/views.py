@@ -3,6 +3,7 @@ HTTP views for Word Hunt.
 Handles landing page, room creation/joining, lobby, and game page rendering.
 """
 
+import re
 import secrets
 from datetime import timedelta
 
@@ -13,9 +14,12 @@ from django.core.paginator import Paginator
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
 from django.utils import timezone
-from .game_manager import ROOMS, GameRoom, generate_room_code, BOT_NAME
+from accounts import names
+from social import presence, rules
+from social.models import FriendRequest
+from .game_manager import ROOMS, GameRoom, generate_room_code
+from .stats import global_rank
 
 # One-tap demo accounts
 GUEST_LIFETIME = timedelta(days=1)
@@ -31,6 +35,20 @@ def landing(request):
     context = {}
     if 'error' in request.session:
         context['error'] = request.session.pop('error')
+    if 'notice' in request.session:
+        context['notice'] = request.session.pop('notice')
+
+    # An invite link (/join/ABC/) opened by someone not signed in lands here as ?next=. The room
+    # is remembered, and they go on to it once they've signed in or made an account.
+    invited = re.fullmatch(r'/join/([A-Za-z]{3})/', request.GET.get('next', ''))
+    if invited:
+        request.session['join_after'] = invited.group(1).upper()
+        if not request.user.is_authenticated:
+            context['notice'] = f"Sign in or make an account, and you'll go straight to room {invited.group(1).upper()}."
+    if request.user.is_authenticated and request.method == 'GET':
+        code = request.session.pop('join_after', None)
+        if code in ROOMS:
+            return redirect('join_room', room_code=code)
 
     if request.user.is_authenticated:
         # User is logged in, show profile stats and room actions
@@ -54,14 +72,10 @@ def landing(request):
         context['third_places'] = profile.third_places
         context['fourth_places'] = profile.fourth_places
         context['fifth_places'] = profile.fifth_places
-        
-        # Calculate global rank (demo guests are not on the board)
-        global_rank = User.objects.exclude(profile__is_guest=True).filter(
-            Q(profile__total_earned_seconds__gt=profile.total_earned_seconds) |
-            Q(profile__total_earned_seconds=profile.total_earned_seconds, id__lt=request.user.id)
-        ).count() + 1
-        context['global_rank'] = global_rank
-        
+        context['avatar_url'] = profile.avatar_url
+        context['global_rank'] = global_rank(request.user)
+        context['friend_requests'] = FriendRequest.objects.filter(to_user=request.user).count()
+
         return render(request, 'game/landing_auth.html', context)
     else:
         # Guest, show login/register
@@ -70,23 +84,21 @@ def landing(request):
 
 def register_view(request):
     if request.method == 'POST':
-        username = request.POST.get('username', '').strip().capitalize()
+        username = names.tidy(request.POST.get('username', ''))
         pin = request.POST.get('pin', '').strip()
 
         if _too_many(request, 'register', SIGNUPS_PER_HOUR):
             request.session['error'] = 'Too many new accounts from here. Try again in an hour.'
             return redirect('landing')
 
-        if not username or len(username) > 10:
-            request.session['error'] = 'Username must be 1-10 characters'
-            return redirect('landing')
-        
         if not pin or len(pin) > 4:
             request.session['error'] = 'PIN must be maximum 4 characters'
             return redirect('landing')
 
-        if username == BOT_NAME or User.objects.filter(username=username).exists():
-            request.session['error'] = 'Username already taken'
+        # The same rules as a name chosen after Google sign-in (accounts/names.py).
+        problem = names.problem_with(username)
+        if problem:
+            request.session['error'] = problem
             return redirect('landing')
 
         user = User.objects.create_user(username=username, password=pin)
@@ -212,14 +224,10 @@ def join_room(request, room_code):
         request.session['error'] = 'Game already in progress'
         return redirect('landing')
 
-    if len(room.players) >= 10:
+    # Someone who already has a seat (away, or in another tab) always gets back to it.
+    if username not in room.players and len(room.players) >= 10:
         request.session['error'] = 'Room is full (max 10 players)'
         return redirect('landing')
-
-    # Check for duplicate username in this room (shouldn't happen with unique users unless logic error, but good to keep)
-    if username in room.players and room.players[username].is_connected:
-        # Since we use real accounts now, this means they might have 2 tabs open. Just redirect to lobby.
-        return redirect('lobby', room_code=room_code)
 
     return redirect('lobby', room_code=room_code)
 
@@ -234,11 +242,26 @@ def lobby(request, room_code):
 
     room = ROOMS[room_code]
 
+    # Friends to invite, with their status kept current by social/me.js. Not for a random
+    # match (it starts by itself), nor for demo guests (no friends).
+    friends = []
+    if not room.matchmade and not request.user.profile.is_guest:
+        friends = [{'name': f.username, 'status': presence.status(f.id)} for f in rules.friends_of(request.user)]
+
     return render(request, 'game/lobby.html', {
         'room_code': room_code,
         'username': username,
         'is_creator': username == room.creator,
+        'auto_start': bool(room.expected),
+        'friends': friends,
+        'voice': not room.matchmade,  # strangers in a random match get no voice
     })
+
+
+@login_required(login_url='/')
+def random_match(request):
+    """The page that waits in the random-match queue (game/matchmaking.py)."""
+    return render(request, 'game/random.html')
 
 
 @login_required(login_url='/')
@@ -249,9 +272,11 @@ def game_view(request, room_code):
     if room_code not in ROOMS:
         return redirect('landing')
 
+    room = ROOMS[room_code]
     return render(request, 'game/game.html', {
         'room_code': room_code,
         'username': username,
+        'voice': not room.matchmade and username in room.players,
     })
 
 

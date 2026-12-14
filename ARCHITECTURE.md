@@ -45,9 +45,10 @@ Real-world mobile networks are flaky. To handle this:
 - We don't instantly remove players from a game upon WebSocket disconnect.
 - Instead, the server marks them as `is_connected = False`.
 - When the client reconnects (using exponential backoff), the server automatically resyncs the entire current game state payload, allowing them to resume exactly where they left off without losing their time bank.
-- **The lobby keeps seats too.** A dropped lobby socket (sharing the code in another app, a locked phone) keeps the player's seat, and host, for two minutes (`LOBBY_GRACE_SECONDS`), shown as "Away". The Leave button gives the seat up at once. A game starts with whoever is present, so no round waits on an empty seat.
+- **Away is only shown (December 2026).** People play while they're on a call in another app, so they leave the page all the time. A page that goes behind another app tells the server (`hidden`, then `visible`), and a lost socket counts the same. The others see "Away" in the lobby and on the scoreboard, and can call the player back. It changes no rule: the seat, the host and the place in the game stay, and a game starts with everyone seated. Only the Leave button gives a seat up. The host can free the seat of someone away who won't be back; if they do come back, their page sits them down again.
 - **Pages know when to stop.** A socket that can't join (the room is gone after a restart, full or already playing, or nobody is signed in) is accepted and then closed with code `4004`. The page stops retrying and opens `/join/<code>/`, which says why.
 - **Back from the background.** Returning to a lobby or game page reconnects at once instead of waiting out the backoff.
+- **Mid-game, only Leave and the clock take a player out.** A player who is away keeps playing: in a hunt their time bank runs down like anyone's who hasn't found the word, and a picker who is away gets a word picked after the usual 20 seconds. Earlier, 30 seconds away put a player out, and a lobby seat was freed after two minutes; both timers interrupted games between friends and are gone. The cost: a round can wait on a player who never comes back, until their clock runs out (100 seconds over the whole game at most). Pages are counted per player (`page_shown`, `page_hidden`), so a second tab, or a page left over from before Play Again, never marks anyone away.
 
 ## 6. Soundboard Architecture & Spam Prevention
 
@@ -59,6 +60,71 @@ The post-game soundboard allows all players in a room to trigger shared sound ef
 - **Client-Side UX:** The soundboard buttons are visually disabled for 2 seconds after each press, providing immediate feedback and discouraging repeated tapping.
 - **Playback:** The client clones the pre-loaded `Audio` node before playing, which allows overlapping sounds from different users to play simultaneously without conflict.
 - **Attribution:** A lightweight toast notification (visible for 1 second) displays the sender's username and the sound emoji, providing social context for who triggered the sound.
+
+## 7. Sign in with Google
+
+Google sign-in uses Google's own button (Google Identity Services) and checks its result on the server, without django-allauth:
+
+- **The page gets an ID token.** After the player picks an account, Google hands the page a JWT and the page posts it to `/auth/google/`. Nothing else from the browser is trusted.
+- **The server checks it** (`accounts/google.py`): RS256 signature against Google's published keys (PyJWT's `PyJWKClient`, cached for six hours, so most sign-ins make no request to Google), audience equal to our client ID, issuer Google, not expired. The account is identified by `sub`, which never changes.
+- **Names stay the key.** A returning account (`PlayerProfile.google_sub`) is signed in. A PIN player who is signed in links Google instead. Someone new chooses a game name under the same rules as a PIN sign-up (`accounts/names.py`), and gets an account with no usable password.
+- **What is stored:** `google_sub` and the account's picture URL, kept only if it's on `googleusercontent.com`, since pages load it as-is. No email.
+- **Two headers change.** `Cross-Origin-Opener-Policy: same-origin-allow-popups`, because Google's popup reports back to the page that opened it, which Django's default `same-origin` blocks. And `Referrer-Policy: strict-origin-when-cross-origin`, because Google's button checks which site it's on from the Referer, which Django's default `same-origin` leaves out. That is the browsers' own default: other sites get the origin only, never a path.
+- **Off until configured:** with no `GOOGLE_CLIENT_ID`, the button isn't rendered and nothing else changes.
+
+Finished games between people are kept as `Match` and `MatchPlayer` rows. They're written in the same transaction as the stats, once per game, so Neon only wakes when a game ends.
+
+## 8. Friends and Who Is Online
+
+Friendships are rows people own, so they live in Postgres (`social/models.py`, rules in `social/rules.py`). Who is online is not, so it stays in memory (`social/presence.py`):
+
+- **One app-wide socket.** `base.html` loads `social/me.js` on every page for a signed-in player, and it keeps `/ws/me/` open. That socket carries friends' status, friend requests and, from Phase 4, invites and match offers. Each player's sockets join one channel-layer group (`user_<id>`), so a message reaches every open page of theirs.
+- **Presence is a counter.** A player is online while they have at least one `/ws/me/` open. They're "in a game" while a game page is open too. The last socket closing starts a 10-second grace before friends hear "offline", so moving between pages never flickers.
+- **Postgres is read only on events.** The friends list is loaded when a socket opens and when a friendship changes. Nothing is polled, so Neon still sleeps when nobody plays (rule 2 in [ROADMAP.md](ROADMAP.md)).
+- **Pages tell each other.** A friend-request button is an ordinary POST. The view writes the row, then `social/notify.py` sends `friend_request` or `friends_changed` to the players' groups, and their open pages update.
+- **A restart forgets presence**, and that's fine: every page's socket reconnects within seconds and rebuilds it.
+
+## 9. Invites and Random Matches
+
+- **An invite is only a notice.** The invite view checks friendship and online status, makes a room (or uses the lobby the inviter is in), and sends `invite` with the room code to the friend's `/ws/me/` group. Joining goes through the ordinary `/join/<code>/`. Nothing about invites is stored. Declining is relayed only to someone whose invite actually reached that page, so nobody can be sent declines at random.
+- **The queue is a dict in memory** (`game/matchmaking.py`), oldest first. A page joins over `/ws/me/` and leaves when that page closes. Each entry remembers the socket that asked, so closing a second tab doesn't cancel the wait in the first.
+- **Matching:** at 4 waiting it matches at once; at 2 or 3 it waits 4 seconds for more. Groups skip pairs who blocked each other, which is read once per match.
+- **A random match's room knows who it's for** (`GameRoom.expected`). The lobby socket starts the game when the last of them arrives. A timer started with the room starts it with whoever came after 20 seconds, or closes it and sends a lone player back to the queue. Play Again turns it into an ordinary host-started room. `matchmade` stays set, so strangers never get voice chat (Phase 5).
+
+## 10. Voice in Game Rooms
+
+Voice is WebRTC, peer to peer: the sound goes straight between browsers and never through Render (rule 1 in [ROADMAP.md](ROADMAP.md)).
+
+- **The server only introduces.** `/ws/voice/<room>/` (`voice/consumers.py`) keeps, in memory, who is in each room's voice chat. It passes each pair's offer, answer and ICE candidates only to the player they're addressed to: a few KB per pair. The newcomer calls everyone already talking, so two players never call each other at once.
+- **Up to four.** In a mesh, each phone uploads its voice once per listener, so a fifth is turned away. Bigger rooms use an SFU (section 11).
+- **ICE servers** (`voice/ice.py`): STUN finds a direct path for most pairs. For networks that won't allow one, many mobile carriers among them, a TURN relay carries the sound. Two are supported, and one is enough: Metered's Open Relay (20 GB a month free, no card) and Cloudflare's TURN (1,000 GB free, but it asks for a card; used first if both are set). The server asks the relay for credentials once an hour, so its key never reaches a browser, and hands them only to players in a room with voice, so nobody can fetch them to relay anything else. Cloudflare's last four hours; Metered's don't expire, which is the price of no card. A relayed pair uses roughly 30 to 70 MB an hour, so 20 GB is some hundreds of relayed pair-hours a month. Without keys, voice works wherever direct paths do.
+- **Across pages.** Lobby and game are separate pages (Phase 1 decision), so `voice.js` remembers in `sessionStorage` that the player is in voice, and the next page rejoins without asking for the microphone again. On the server, the newer socket replaces the older one, and the older one's close can't take the player out.
+- **Safety.** No voice in random matches. People who blocked each other are never introduced, and their sockets pass nothing between them, even if a page tried.
+
+## 11. The Room (December 2026)
+
+Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Word Hunt to play. So the lobby became one room, laid out like the rooms they already know, and it must cost nothing when they don't use its extras.
+
+- **One page, one socket.** The room is the lobby page (`templates/game/lobby.html`, `lobby.js`) over the lobby socket it already had (`LobbyConsumer`). Seats, chat, the host's pinned note and Start all travel on it. After a game, Play Again brings everyone back to the same room, and its chat says who won.
+- **Ten seats**, five to a row, because a game holds ten. A seat shows the player, the host's crown, "Away" (section 5), and a microphone when they're in the voice chat. Empty seats open the phone's share sheet with a link to the room.
+- **Chat is passed along, never stored**: 300 characters, one message a second per page, the last 200 lines kept by each page. People who blocked each other don't read each other: each socket reads its player's blocks from Postgres once, when it opens (never on a timer, rule 2).
+- **The host's note** is one string on the room, up to 200 characters, sent with the player list.
+- **Voice is the game's own** (section 10): peer to peer, up to four talking, with a ring on the seat of whoever speaks. `voice.js` tells the page who is in voice with a `wordhunt:voice` event, so the room draws it without knowing how voice works.
+- **Not in random matches.** Strangers get no chat, as they get no voice: nobody there could be reported.
+- **An invite link survives signing in.** `/join/ABC/` opened by someone signed out lands on the home page as `?next=`. The room's code is kept in the session, and the home page sends them on once they're signed in. Only that one shape of link is followed.
+
+## 12. Voice Rooms (off the home page)
+
+Since December 2026 nothing links here: the room above replaced it for gathering, and a public list of rooms for strangers means moderation nobody has time for. The code and its tests stay, at `/rooms/`, as the way to more than four voices if that is ever wanted.
+
+
+Rooms of up to eight where people talk and type (`voice/rooms.py`, `/ws/rooms/<id>/`). In a mesh, each of eight phones would upload its voice seven times, so rooms use Cloudflare's Realtime SFU: each phone sends its voice once, and Cloudflare forwards it to the others.
+
+- **Django holds the SFU's secret** (`voice/sfu.py`). The page makes the WebRTC offer, and the server makes the calls: a new session, then the microphone published as one track; a pull of the others' tracks by session and track name; and a renegotiation when Cloudflare answers a pull with an offer of its own. The sound goes through Cloudflare, never Render (rule 1). The 1,000 GB a month is shared with TURN: about 800 hours of full rooms.
+- **In memory.** Rooms, members, chat and the owner's lists live in memory (rule 4), so a restart closes every room. Beyond signing in, Postgres is read when someone joins (are they a demo guest, and who are they blocked with?) and written for reports and blocks. Nothing on a timer touches it (rule 2).
+- **Moderation before listing.** The owner mutes, removes and locks. A mute is kept per room, so a reload doesn't undo it, and every listener's page silences that player too, so a page that ignored the mute still isn't heard. Anyone can report (kept with the room's name and the reason, for `manage.py list_reports`) or block. Blocks work both ways: neither person sees, hears or reads the other, and the SFU pull won't hand out their track.
+- **A reload isn't leaving.** An owner who leaves has 30 seconds to come back, then the room goes to whoever has been there longest, or closes if it's empty. Each of the owner's absences is numbered, so a timer from an earlier one can't act on a later one.
+- **Chat is passed along, never stored**: 300 characters, one message a second per socket. Each page keeps the last 200 lines.
 
 ---
 *By constraining the system to $0 and acknowledging the <200 user limit, these constraints led to custom state machines and a hybrid audio synthesis model, resulting in a lightweight and efficient MVP without introducing unnecessary infrastructure complexity.*

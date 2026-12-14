@@ -1,55 +1,79 @@
 {% extends "game/base.html" %}
 {% load static %}
 
-{% block title %}Lobby — {{ room_code }} | Word Hunt{% endblock %}
+{% block title %}Room {{ room_code }} | Word Hunt{% endblock %}
 
 {% block content %}
+{# The room: where people gather before a game and come back to after it (lobby.js). #}
 <div class="landing-bg">
-    <div class="lobby-container">
-        <a href="/" class="btn-exit-lobby" title="Leave Room">
-            <i class="ph-duotone ph-sign-out"></i> Leave
-        </a>
-        <div class="lobby-header">
-            <h1 class="logo-title logo-title-sm">Word Hunt</h1>
-            <p class="logo-subtitle">Waiting for players...</p>
-        </div>
-
-        <div class="card glass-card room-code-card">
-            <p class="room-code-label">Room Code</p>
-            <div class="room-code-display" id="room-code" data-code="{{ room_code }}">
-                <span class="code-letter">{{ room_code.0 }}</span>
-                <span class="code-letter">{{ room_code.1 }}</span>
-                <span class="code-letter">{{ room_code.2 }}</span>
+    <div class="room">
+        <header class="room-top">
+            <a href="/" class="btn-exit-lobby" title="Leave the room">
+                <i class="ph-duotone ph-sign-out"></i> Leave
+            </a>
+            <div class="room-top__name">
+                <span class="room-top__label">Room</span>
+                <span class="room-top__code" id="room-code" data-code="{{ room_code }}">{{ room_code }}</span>
+                <span class="player-count" id="player-count"></span>
             </div>
-            <button class="btn-copy" id="btn-copy" title="Copy room code">
-                <i class="ph-duotone ph-copy"></i> Copy
+            <button type="button" class="btn-copy" id="btn-copy" title="Share a link to this room">
+                <i class="ph-duotone ph-share-network"></i> Invite
             </button>
-        </div>
+        </header>
 
-        <div class="card glass-card players-card">
-            <h2 class="card-title">Players <span class="player-count" id="player-count">(0/10)</span></h2>
-            <div class="player-list" id="player-list">
-                <!-- Players will be added dynamically via WebSocket -->
-                <div class="player-placeholder">Waiting for players to join...</div>
-            </div>
-        </div>
+        <!-- Ten seats, filled by lobby.js: who is here, who is away, who is talking -->
+        <div class="seats" id="player-list" aria-live="polite"></div>
 
-        <!-- Start action wrapper (hidden for non-hosts initially) -->
-        <div class="start-action-wrapper" id="start-action-wrapper" style="width: 100%; max-width: 400px; display: {% if is_creator %}flex{% else %}none{% endif %}; flex-direction: column; align-items: center;">
+        <!-- The host's pinned note -->
+        <div class="room-note" id="room-note" hidden>
+            <i class="ph-duotone ph-megaphone" aria-hidden="true"></i>
+            <span class="room-note__text" id="room-note-text"></span>
+            <button type="button" class="room-note__edit" id="btn-note-edit" aria-label="Change the note" hidden><i class="ph-bold ph-pencil-simple"></i></button>
+        </div>
+        <button type="button" class="room-note-add" id="btn-note-add" hidden>
+            <i class="ph-duotone ph-megaphone" aria-hidden="true"></i> Pin a note for the room
+        </button>
+
+        {% if voice %}
+        <!-- Chat and voice: only in rooms people join by code or invite, not in random matches -->
+        <div class="room-chat" id="chat-lines" aria-live="polite"></div>
+        <div class="room-voice-row" id="voice-slot"></div>
+        <form class="room-bar" id="chat-form" autocomplete="off">
+            <input type="text" class="text-input" id="chat-input" maxlength="300" placeholder="Say something" aria-label="Message">
+            <button type="submit" class="btn btn-accent" aria-label="Send"><i class="ph-bold ph-paper-plane-right"></i></button>
+        </form>
+        {% endif %}
+
+        <!-- Start (the host's) -->
+        <div class="start-action-wrapper" id="start-action-wrapper" style="display: {% if is_creator and not auto_start %}flex{% else %}none{% endif %};">
             <button class="btn btn-primary btn-start" id="btn-start" disabled>
                 <i class="ph-duotone ph-rocket-launch" style="font-size: 1.4rem; margin-right: 8px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); color: white;"></i>
                 Start Game
             </button>
-            <div class="btn-note" id="btn-start-note" style="margin-top: 12px; color: var(--text-secondary); font-size: 0.9rem;">Need at least 2 players</div>
+            <div class="btn-note" id="btn-start-note">Need at least 2 players</div>
         </div>
 
-        <!-- Waiting message (hidden for hosts initially) -->
-        <div class="waiting-message" id="waiting-message" style="display: {% if is_creator %}none{% else %}block{% endif %};">
-            <div class="waiting-dots">
-                <span></span><span></span><span></span>
-            </div>
-            <p>Waiting for the host to start the game...</p>
+        <!-- Everyone else waits for the host -->
+        <div class="waiting-message" id="waiting-message" style="display: {% if is_creator and not auto_start %}none{% else %}block{% endif %};">
+            <p>{% if auto_start %}A random match: it starts by itself once everyone is here.{% else %}Waiting for the host to start the game...{% endif %}</p>
         </div>
+
+        {% if friends %}
+        <!-- Friends who are online get an Invite button; their status is kept current by social/me.js -->
+        <div class="card glass-card invite-card">
+            <h2 class="card-title"><i class="ph-duotone ph-paper-plane-tilt"></i> Invite friends</h2>
+            {% for friend in friends %}
+            <div class="friend-row">
+                <div class="friend-row__who">
+                    <span class="friend-row__name">{{ friend.name }}</span>
+                    <span class="friend-status" data-friend="{{ friend.name }}" data-status="{{ friend.status }}"></span>
+                </div>
+                <button type="button" class="btn-small invite-btn" data-invite="{{ friend.name }}" data-friend="{{ friend.name }}" data-status="{{ friend.status }}">Invite</button>
+            </div>
+            {% endfor %}
+            <p class="form-note invite-result" id="invite-result" role="status"></p>
+        </div>
+        {% endif %}
     </div>
 </div>
 
@@ -57,6 +81,9 @@
     const ROOM_CODE = '{{ room_code }}';
     const USERNAME = '{{ username }}';
     const IS_CREATOR = {{ is_creator|yesno:"true,false" }};
+    const AUTO_START = {{ auto_start|yesno:"true,false" }};  // a random match: nobody presses Start
+    const CSRF_TOKEN = '{{ csrf_token }}';
 </script>
-<script src="{% static 'game/js/lobby.js' %}?v=6"></script>
+{% if voice %}{% include "voice/voice_bar.html" %}{% endif %}
+<script src="{% static 'game/js/lobby.js' %}?v=11"></script>
 {% endblock %}

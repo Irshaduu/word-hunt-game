@@ -130,6 +130,7 @@
         socket.onopen = () => {
             console.log('Game WS connected');
             reconnectAttempts = 0;
+            if (document.visibilityState === 'hidden') send({ type: 'hidden' });
         };
 
         socket.onclose = (e) => {
@@ -163,12 +164,17 @@
         }
     });
 
-    // Back from another app: if the phone dropped the socket meanwhile, rejoin and resync now
+    // Behind another app or a locked screen, the others see "Away"; the game goes on either way.
+    // Back in front: say so, or, if the phone dropped the socket meanwhile, rejoin and resync now
     // instead of waiting out the back-off.
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && (!ws || ws.readyState === WebSocket.CLOSED)) {
+        if (document.visibilityState === 'hidden') {
+            send({ type: 'hidden' });
+        } else if (!ws || ws.readyState === WebSocket.CLOSED) {
             reconnectAttempts = 0;
             connect();
+        } else {
+            send({ type: 'visible' });
         }
     });
 
@@ -184,6 +190,11 @@
         switch (data.type) {
             case 'game_state':
                 handleGameState(data);
+                break;
+            case 'presence':
+                // Someone went to another app, or came back. Only the scoreboard changes.
+                if (gameState) gameState.players = data.players;
+                renderScoreboard(data.players, gameState ? gameState.current_picker : '');
                 break;
             case 'play_sound':
                 handlePlaySound(data);
@@ -350,6 +361,8 @@
             if (p.username === USERNAME) card.classList.add('is-you');
             if (p.is_eliminated) card.classList.add('eliminated');
             if (p.found_current_word) card.classList.add('found-word');
+            const away = !p.is_connected && !p.is_eliminated;
+            if (away) card.classList.add('is-away');
 
             const timeClass = p.time_bank <= 10 ? 'time-critical' : p.time_bank <= 30 ? 'time-low' : '';
 
@@ -358,7 +371,7 @@
                 <div class="score-time ${timeClass}" data-player="${escapeHtml(p.username)}">${p.time_bank.toFixed(1)}s</div>
                 ${p.is_eliminated
                     ? '<div class="score-eliminated">OUT</div>'
-                    : `<div class="score-words">${p.words_found} found</div>`
+                    : `<div class="score-words">${away ? 'Away' : `${p.words_found} found`}</div>`
                 }
             `;
             sb.appendChild(card);
@@ -687,7 +700,9 @@
             document.querySelectorAll('.arena-word').forEach(w => w.classList.add('disabled'));
         }
 
-        showToast(`💀 ${data.username} is out of time!`);
+        showToast(data.reason === 'left'
+            ? `👋 ${data.username} left the game`
+            : `💀 ${data.username} is out of time!`);
     }
 
     // --- Round End ---
@@ -930,6 +945,15 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    // Leaving mid-game puts you out at once, as the dialog warns. Going to another app doesn't.
+    const btnConfirmLeave = document.getElementById('btn-confirm-leave');
+    if (btnConfirmLeave) {
+        btnConfirmLeave.addEventListener('click', () => {
+            send({ type: 'leave' });
+            window.location.href = '/';
+        });
     }
 
     // --- Play Again & Home ---
