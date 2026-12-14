@@ -21,6 +21,7 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 - **One room.** The lobby page is now the room: ten seats, chat, the host's pinned note, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
 - **A relay with no card.** Voice can use Metered's free Open Relay (20 GB a month) instead of Cloudflare's. It needs a free Metered account: step 3 in [SETUP.md](SETUP.md).
 - **Merged.** Phases 1–6 and the room went into `main` on 14 December 2026 (pull request #2), and Render deploys `main`.
+- **Versions are pinned.** Every package has an exact version in `requirements.txt`, and `.python-version` sets Python 3.12 for Render and CI. Nothing was upgraded.
 - Still the owner's: the keys in [SETUP.md](SETUP.md), `GOOGLE_CLIENT_ID` and the two for the no-card voice relay. Each feature stays hidden or falls back until its key is in.
 - Cloudflare Realtime asks for a card or PayPal before it turns on, even for the free 1,000 GB. It is no longer needed: the no-card relay covers voice in rooms, and the 8-person voice rooms that needed Cloudflare's SFU are off the home page.
 - Still to try for real: voice on two phones over mobile data (with the relay's keys in), and a room of friends for an evening.

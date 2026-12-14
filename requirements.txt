@@ -1,7 +1,39 @@
-django>=5.1,<6.0
-channels>=4.1,<5.0
-daphne>=4.1,<5.0
-whitenoise>=6.7,<7.0
-psycopg2-binary>=2.9.9
-python-decouple>=3.8
-PyJWT[crypto]>=2.8,<3.0
+# Every package is pinned to an exact version, so a deploy installs what the tests ran on
+# and nothing newer. To update one: change its version here, run the tests, then deploy.
+# Django stays on 5.2, the long-term-support line (security fixes into 2028).
+
+# What the code imports
+Django==5.2.18
+channels==4.3.2
+daphne==4.2.3
+whitenoise==6.12.0
+psycopg2-binary==2.9.13
+python-decouple==3.8
+PyJWT==2.15.1
+cryptography==50.0.2
+
+# What those need (Daphne's Twisted and autobahn, and their own needs)
+asgiref==3.13.0
+attrs==26.1.0
+autobahn==26.10.2
+Automat==25.4.16
+cbor2==6.1.5
+cffi==2.1.1
+constantly==23.10.4
+hyperlink==21.0.0
+idna==3.20
+Incremental==24.11.0
+msgpack==1.2.4
+packaging==26.3
+pycparser==3.12
+pyOpenSSL==26.4.0
+service-identity==26.1.0
+sqlparse==0.6.0
+Twisted==26.4.0
+txaio==26.6.1
+typing_extensions==4.16.0
+ujson==6.0.0
+zope.interface==8.7
+
+# Only Windows needs it (time zones for Django on a development machine)
+tzdata==2026.5; sys_platform == "win32"
