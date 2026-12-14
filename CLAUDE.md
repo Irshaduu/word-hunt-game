@@ -33,6 +33,7 @@ Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Wo
 
 - This is a Windows machine. Use `venv/Scripts/python.exe`: the `python` on PATH may be the Microsoft Store stub.
 - Run `python manage.py collectstatic --noinput` before `python manage.py test`, because static files use the manifest storage. CI (`.github/workflows/tests.yml`) does the same on every push, on Python 3.12.
+- Versions are pinned on purpose: exact versions in `requirements.txt`, Python in `.python-version` (Render and CI both read it). Don't loosen them or upgrade in passing. To update one, change its pin and run the tests.
 - Socket tests use `TransactionTestCase` and keep a reference to every `WebsocketCommunicator`: a dropped one gets collected mid-connect.
 - With DEBUG on, static URLs aren't hashed, so a browser can keep an old file. Bump the `?v=` on its tag (most have one) when a CSS or JS file changes.
 - Each phase gets tests for its rules, small commits, its section in ARCHITECTURE.md, its status in ROADMAP.md, and the owner's steps in SETUP.md.

@@ -51,7 +51,7 @@ The system comfortably supports the intended usage pattern of friends, family, a
 
 ## Tech Stack 🛠️
 
-- **Backend:** Python 3.12, Django 5.1, Django Channels 4.1 (WebSockets)
+- **Backend:** Python 3.12, Django 5.2 (the long-term-support line), Django Channels 4.3 (WebSockets)
 - **ASGI Server:** Daphne (serves both HTTP and WebSocket traffic)
 - **State Management:** Pure in-memory — global `ROOMS` dict for game state, `InMemoryChannelLayer` for WebSocket groups. Zero external dependencies.
 - **Database:** PostgreSQL (Neon free tier) — used for user accounts, profiles, and session storage. Falls back to SQLite automatically when no `DB_HOST` env var is set (local development).
@@ -59,7 +59,7 @@ The system comfortably supports the intended usage pattern of friends, family, a
 - **Static Files:** WhiteNoise with `CompressedManifestStaticFilesStorage` for compression and cache-busting.
 - **Fonts:** Google Fonts (Fredoka, Baloo 2, Bubblegum Sans, Chewy, Boogaloo, Righteous, Nunito)
 - **Icons:** Phosphor Icons (duotone set)
-- **Dependencies:** 7 — `django`, `channels`, `daphne`, `whitenoise`, `psycopg2-binary`, `python-decouple`, `PyJWT[crypto]` (checks Google sign-in tokens)
+- **Dependencies:** 8 chosen — `Django`, `channels`, `daphne`, `whitenoise`, `psycopg2-binary`, `python-decouple`, `PyJWT` and `cryptography` (they check Google sign-in tokens). Each one, and everything they pull in, is pinned to an exact version in `requirements.txt`, and `.python-version` names the Python that Render and CI both use.
 
 ## How to Play 🎮
 

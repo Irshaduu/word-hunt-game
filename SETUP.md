@@ -8,7 +8,7 @@ Render does the rest on every deploy: its build command installs `requirements.t
 
 ## 1. Merge the work
 
-The phases are on the branch `phases-1-to-6`, pushed to GitHub on 28 October 2026 and not merged yet. When you're ready, open a pull request from it into `main` on GitHub. The **Tests** check runs on it. Merge when it's green, and Render deploys `main`.
+Done: the phases and the room were merged into `main` on 14 December 2026 (pull request #2), and Render deploys `main` on every push. For later work: a branch, a pull request into `main`, merge when the **Tests** check is green.
 
 ## 2. Sign in with Google (Phase 2, about 10 minutes)
 

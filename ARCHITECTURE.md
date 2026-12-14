@@ -20,6 +20,7 @@ To achieve a true $0 operating cost while supporting our target audience, we mad
 
 - **Neon PostgreSQL vs. SQLite:** User profiles, leaderboard stats, and sessions are stored in a managed PostgreSQL instance on [Neon](https://neon.tech) (free tier). This provides true persistence that survives Render service restarts and deployments — the root cause of the original ephemeral data loss on free-tier SQLite. Neon's free tier (1 GB of storage, 100 compute-hours a month) is more than sufficient for the intended user base. [ROADMAP.md](ROADMAP.md) lists every free-tier limit the game has to fit, and the rules that keep it inside them.
 - **Local Development Fallback:** When the `DB_HOST` environment variable is absent (i.e., on a developer's machine), `settings.py` automatically falls back to SQLite. This means contributors can clone and run the project locally with zero external setup — no Neon account or credentials required.
+- **Versions are pinned, not chased (December 2026).** `requirements.txt` names an exact version of every package, including the ones Daphne pulls in (Twisted, autobahn), so a deploy installs what the tests ran on and a new release can't break the site by itself. `.python-version` (3.12) is read by both Render and CI; Render ignores `runtime.txt`, so until then the live site ran whatever Python was Render's default when the service was made. Django stays on 5.2, the long-term-support line. To update: change a pin, run the tests, deploy.
 
 ## 3. In-Memory State Management & YAGNI
 
