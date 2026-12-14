@@ -78,7 +78,7 @@ html, body {
     position: absolute;
     font-family: var(--font-display);
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.06);
     pointer-events: none;
     animation: float 20s ease-in-out infinite;
     user-select: none;
@@ -88,8 +88,11 @@ html, body {
 .bubble-2 { top: 60%; left: 80%; font-size: 2.5rem; animation-delay: -3s; animation-duration: 22s; }
 .bubble-3 { top: 30%; left: 70%; font-size: 4rem; animation-delay: -6s; animation-duration: 16s; }
 .bubble-4 { top: 80%; left: 15%; font-size: 2rem; animation-delay: -9s; animation-duration: 24s; }
-.bubble-5 { top: 15%; left: 50%; font-size: 3.5rem; animation-delay: -12s; animation-duration: 20s; }
-.bubble-6 { top: 50%; left: 35%; font-size: 2.8rem; animation-delay: -4s; animation-duration: 19s; }
+
+/* On a phone there is no empty edge for them: they would drift behind the buttons. */
+@media (max-width: 767px) {
+    .bubble { display: none; }
+}
 
 @keyframes float {
     0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -105,7 +108,7 @@ html, body {
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    padding: 20px;
+    padding: 72px 20px 32px; /* the round buttons sit in the top 72px */
     position: relative;
     z-index: 1;
 }
@@ -113,7 +116,7 @@ html, body {
 /* --- Logo --- */
 .logo-section {
     text-align: center;
-    margin-bottom: 32px;
+    margin-bottom: 28px;
 }
 
 .logo-icon {
@@ -211,9 +214,45 @@ html, body {
 
 /* --- Buttons --- */
 .button-group {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 12px;
-    margin-bottom: 8px;
+}
+
+/* Home: Create and Join, then Random match and Robo. Two rows of two, all the same size:
+   a picture on the left and two short lines beside it. */
+.button-group .btn {
+    min-width: 0;
+    min-height: 64px;
+    padding: 10px 12px;
+    gap: 10px;
+    text-align: left;
+    text-decoration: none;
+    line-height: 1.2;
+}
+
+.button-group .btn-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.button-group .btn-text {
+    width: min-content; /* one word a line, so all four read the same on a phone */
+}
+
+.button-group + .button-group,
+form + .button-group {
+    margin-top: 12px;
+}
+
+/* With room to spare, the two words share a line. */
+@media (min-width: 768px) {
+    .button-group .btn-text { width: auto; }
+}
+
+/* The smallest phones: a little less air. */
+@media (max-width: 350px) {
+    .button-group .btn { padding: 10px 8px; gap: 8px; }
 }
 
 .btn {
@@ -475,6 +514,18 @@ html, body {
     .practice-btn { gap: 12px; padding: 12px; }
     .practice-btn .robo-face { --face: 32px; }
 }
+
+/* On the home page it shares a row with Random match: Robo's face and two short lines. */
+.button-group .practice-btn {
+    width: auto;
+    margin-top: 0;
+    gap: 10px;
+    justify-content: center;
+}
+
+.button-group .practice-btn .robo-face { --face: 28px; }
+.button-group .practice-btn__words { flex: none; gap: 0; }
+.button-group .practice-btn__title { font-size: 1rem; }
 
 /* With reduced motion Robo holds still, and looks up while the lobby loads. */
 @media (prefers-reduced-motion: reduce) {
@@ -1801,11 +1852,60 @@ html, body {
     text-align: center;
 }
 
+/* --- Home, signed out: one form at a time, then Google and Guest side by side --- */
+.auth-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.auth-tab {
+    flex: 1;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 700;
+    transition: all 0.2s;
+}
+
+.auth-tab.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--text-primary);
+    border-color: var(--accent-cyan);
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.auth-form[hidden] {
+    display: none;
+}
+
+.auth-form .btn {
+    flex: none;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.auth-hint {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-align: center;
+}
+
 .auth-divider {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 4px 0 18px;
+    margin: 18px 0 14px;
     color: var(--text-muted);
     font-size: 0.8rem;
 }
@@ -1816,6 +1916,65 @@ html, body {
     flex: 1;
     height: 1px;
     background: rgba(255, 255, 255, 0.12);
+}
+
+/* Google's button and Guest, the same size. Without Google's keys, Guest has the row. */
+.auth-quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-items: center;
+}
+
+.auth-quick .google-sign-in {
+    display: contents;
+}
+
+.auth-quick #g_id_onload {
+    display: none;
+}
+
+.auth-quick .g_id_signin {
+    min-width: 0;
+    height: 40px; /* Google's button draws in after its script loads */
+    overflow: hidden;
+}
+
+.auth-quick .google-error {
+    grid-column: 1 / -1;
+    order: 1;
+}
+
+.guest-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.guest-btn i {
+    color: var(--accent-cyan);
+    font-size: 1.15rem;
+}
+
+.guest-btn:hover,
+.guest-btn.active {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--accent-cyan);
+}
+
+.guest-btn:only-child {
+    grid-column: 1 / -1;
 }
 
 .notice-banner {
@@ -2093,12 +2252,6 @@ html, body {
     margin: 12px 0 0;
 }
 
-.random-btn {
-    width: 100%;
-    justify-content: center;
-    text-decoration: none;
-    margin-top: 12px;
-}
 
 .waiting-card {
     text-align: center;
