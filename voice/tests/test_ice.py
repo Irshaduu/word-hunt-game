@@ -1,6 +1,8 @@
 """
 Tests for ICE servers (voice/ice.py and /voice/ice/):
-- without Cloudflare keys, STUN only, and Cloudflare is never called
+- without any relay's keys, STUN only, and no relay is ever called
+- with Metered's keys (the no-card relay), Metered is asked once an hour and only its relays are added
+- Cloudflare is used if both relays are set
 - with keys, Cloudflare is asked once an hour, with the token, and port 53 addresses are dropped
 - if Cloudflare fails, STUN only (for a minute), and it's logged
 - TURN goes only to players in a room with voice; everyone else gets STUN
@@ -16,7 +18,16 @@ from django.urls import reverse
 from game.game_manager import ROOMS, GameRoom
 from voice import ice
 
-KEYS = {'CLOUDFLARE_TURN_KEY_ID': 'key-1', 'CLOUDFLARE_TURN_API_TOKEN': 'secret-token'}
+KEYS = {'CLOUDFLARE_TURN_KEY_ID': 'key-1', 'CLOUDFLARE_TURN_API_TOKEN': 'secret-token',
+        'METERED_TURN_DOMAIN': '', 'METERED_TURN_API_KEY': ''}
+METERED_KEYS = {'CLOUDFLARE_TURN_KEY_ID': '', 'CLOUDFLARE_TURN_API_TOKEN': '',
+                'METERED_TURN_DOMAIN': 'wordhunt.metered.live', 'METERED_TURN_API_KEY': 'metered-key'}
+
+METERED_ANSWER = [
+    {'urls': 'stun:stun.relay.metered.ca:80'},
+    {'urls': 'turn:standard.relay.metered.ca:80', 'username': 'relay-user', 'credential': 'relay-password'},
+    {'urls': 'turns:standard.relay.metered.ca:443?transport=tcp', 'username': 'relay-user', 'credential': 'relay-password'},
+]
 
 CLOUDFLARE_ANSWER = {'iceServers': [
     {'urls': ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:53']},
@@ -49,7 +60,24 @@ class IceServerTests(SimpleTestCase):
     def tearDown(self):
         ice.forget()
 
-    @override_settings(CLOUDFLARE_TURN_KEY_ID='', CLOUDFLARE_TURN_API_TOKEN='')
+    @override_settings(**METERED_KEYS)
+    def test_with_metered_keys_the_no_card_relay_is_asked_once_an_hour(self):
+        with mock.patch('voice.ice.urllib.request.urlopen', return_value=Answer(METERED_ANSWER)) as urlopen:
+            servers = ice.ice_servers()
+            self.assertEqual(ice.ice_servers(), servers)  # cached
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertEqual(urlopen.call_args.args[0],
+                         'https://wordhunt.metered.live/api/v1/turn/credentials?apiKey=metered-key')
+        self.assertEqual(servers, ice.STUN + METERED_ANSWER[1:])  # its relays, not its STUN
+
+    @override_settings(**{**METERED_KEYS, 'CLOUDFLARE_TURN_KEY_ID': 'key-1', 'CLOUDFLARE_TURN_API_TOKEN': 'secret-token'})
+    def test_cloudflare_is_used_if_both_relays_are_set(self):
+        with mock.patch('voice.ice.urllib.request.urlopen', return_value=Answer(CLOUDFLARE_ANSWER)) as urlopen:
+            ice.ice_servers()
+        self.assertIn('cloudflare.com', urlopen.call_args.args[0].full_url)
+
+    @override_settings(CLOUDFLARE_TURN_KEY_ID='', CLOUDFLARE_TURN_API_TOKEN='',
+                       METERED_TURN_DOMAIN='', METERED_TURN_API_KEY='')
     def test_without_keys_stun_only(self):
         with mock.patch('voice.ice.urllib.request.urlopen') as urlopen:
             self.assertEqual(ice.ice_servers(), ice.STUN)

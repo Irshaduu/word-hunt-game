@@ -126,6 +126,10 @@ GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
 # Unset, voice uses STUN only and still works wherever direct connections do.
 CLOUDFLARE_TURN_KEY_ID = os.environ.get('CLOUDFLARE_TURN_KEY_ID', '')
 CLOUDFLARE_TURN_API_TOKEN = os.environ.get('CLOUDFLARE_TURN_API_TOKEN', '')
+# The no-card relay: Metered's Open Relay, 20 GB a month free. The domain looks like
+# "yourapp.metered.live". Cloudflare's is used instead if both are set (voice/ice.py).
+METERED_TURN_DOMAIN = os.environ.get('METERED_TURN_DOMAIN', '')
+METERED_TURN_API_KEY = os.environ.get('METERED_TURN_API_KEY', '')
 
 # Voice rooms (up to 8): Cloudflare Realtime SFU forwards each person's voice to the others.
 # Unset, voice rooms work as text chat.
