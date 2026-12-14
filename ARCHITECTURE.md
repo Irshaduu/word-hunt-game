@@ -132,9 +132,11 @@ Rooms of up to eight where people talk and type (`voice/rooms.py`, `/ws/rooms/<i
 The owner asked for a home page with no clutter: nothing to read twice, nothing to scroll on a phone.
 
 - **Signed out, one form at a time.** Register, Login or Guest, with placeholders instead of labels. Under them, Google and Guest share a row. After a wrong PIN or a taken guest name the same form comes back (`auth_form` in the session, read once by `landing`).
-- **Guest replaced "Try the demo".** A guest picks a free name (the same rules as any name, `accounts/names.py`) and is signed in with no PIN, then lands on the home page like anyone else, or goes on to the room an invite link named. The limits are the demo's: off the leaderboard, no friends, no voice rooms, 10 an hour per address, gone after a day. Signing out deletes a guest at once, since nobody could sign in to it again, and its name is free for the account they may make next.
+- **Guest replaced "Try the demo".** A guest picks a free name (the same rules as any name, `accounts/names.py`) and is signed in with no PIN, then lands on the home page like anyone else, or goes on to the room an invite link named. The limits are the demo's: off the leaderboard, no friends, no voice rooms, 10 an hour per address.
+- **A guest stays, and can be kept.** The profile page offers a guest a PIN (`set_pin`) or Google (the link a PIN player already had). Either one is a way back in, so `is_guest` goes off: same name, same stats, now on the leaderboard and able to add friends. A guest with neither can't be signed in to again, so two things delete it: signing out (the page asks first), and its sign-in running out after a year (cleared when the next guest is made, never on a timer).
 - **Google's button is Google's.** It draws itself in an iframe at a fixed width, so `google_button.html` measures its half of the row and tells Google that width (`google_fit`). The text is "Sign in", the shortest Google offers, so it fits beside Guest on a 320px phone.
 - **Signed in, four even buttons** in a grid: Create and Join, then Random match and Practice with Robo. On phones each label breaks into two short lines so all four read the same.
+- **The round buttons at the top** each have a small name under them (Menu, Live, Ranks, Friends, Profile): one class, `.top-btn`, in place of five copies of an inline style. The Menu button scrolls with the page like the rest.
 - **The floating words** are down to four, fainter, and hidden under 768px, where they drifted behind the buttons.
 
 ---

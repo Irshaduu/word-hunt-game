@@ -17,7 +17,7 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 
 ## Where it stands (14 December 2026)
 
-- **A cleaner home page (branch `ui-polish`, not merged yet).** Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. On phones the floating words are gone.
+- **A cleaner home page (branch `ui-polish`, not merged yet).** Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. A guest stays, and a PIN or Google on the profile page makes the account theirs for good. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. The round buttons at the top have small names under them. On phones the floating words are gone.
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
 - **One room.** The lobby page is now the room: ten seats, chat, the host's pinned note, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
 - **A relay with no card.** Voice can use Metered's free Open Relay (20 GB a month) instead of Cloudflare's. It needs a free Metered account: step 3 in [SETUP.md](SETUP.md).
