@@ -1,9 +1,9 @@
 """
-Tests for the one-tap demo and practice games against Robo:
+Tests for guest accounts and practice games against Robo:
 - a practice room seats Robo, so one person can start a game
 - Robo never becomes host, never loses its seat to a person, and comes back after Play Again
-- the demo signs in a throwaway guest (no PIN) and opens a practice room; home has Robo's button
-- the demo is limited per address, and yesterday's guests are deleted
+- a guest picks a free name and is signed in with no PIN; home has Robo's button
+- guests are limited per address; they are deleted after a day, or when they sign out
 - guests stay off the global leaderboard; nobody can register as Robo
 - Robo picks on its turn and finds the word on the hunt (socket code, no real waiting)
 - a practice game never touches the leaderboard, and a game ends once
@@ -75,7 +75,7 @@ class PracticeRoomTests(TestCase):
         self.assertFalse(room.is_bot(BOT_NAME))
 
 
-class DemoViewTests(TestCase):
+class GuestTests(TestCase):
     def setUp(self):
         cache.clear()
         ROOMS.clear()
@@ -83,50 +83,81 @@ class DemoViewTests(TestCase):
     def tearDown(self):
         ROOMS.clear()
 
-    def test_demo_signs_in_a_guest_and_opens_a_practice_room(self):
-        response = self.client.post(reverse('demo'), follow=True)
+    def guest(self, name='Gus', **kwargs):
+        return self.client.post(reverse('guest'), {'username': name}, **kwargs)
+
+    def test_a_guest_picks_a_name_and_is_in(self):
+        response = self.guest('gus', follow=True)
         guest = User.objects.get(profile__is_guest=True)
-        self.assertTrue(guest.username.startswith('Guest'))
+        self.assertEqual(guest.username, 'Gus')
         self.assertFalse(guest.has_usable_password())
         self.assertEqual(int(self.client.session['_auth_user_id']), guest.id)
-        self.assertTemplateUsed(response, 'game/lobby.html')
-        room = ROOMS[response.context['room_code']]
-        self.assertTrue(room.practice)
-        self.assertEqual(room.creator, guest.username)
-        self.assertIn(BOT_NAME, room.players)
+        self.assertTemplateUsed(response, 'game/landing_auth.html')
 
-    def test_demo_needs_a_post(self):
-        response = self.client.get(reverse('demo'))
+    def test_a_taken_or_bad_name_is_refused_and_the_guest_form_stays(self):
+        User.objects.create_user(username='Asha', password='1234')
+        for name, problem in (('asha', 'That name is taken'), (BOT_NAME, 'That name is taken'),
+                              ('', 'Use 1-10 letters or digits'), ('a b!', 'Use 1-10 letters or digits')):
+            response = self.guest(name, follow=True)
+            self.assertContains(response, problem)
+            self.assertEqual(response.context['auth_form'], 'guest')
+        self.assertFalse(User.objects.filter(profile__is_guest=True).exists())
+        # The next visit starts on Register again.
+        self.assertEqual(self.client.get(reverse('landing')).context['auth_form'], 'register')
+
+    def test_a_guest_invited_by_link_goes_on_to_the_room(self):
+        ROOMS['ABC'] = GameRoom('ABC', creator='Asha')
+        self.client.get(reverse('landing'), {'next': '/join/ABC/'})
+        response = self.guest(follow=True)
+        self.assertTemplateUsed(response, 'game/lobby.html')
+        self.assertEqual(response.context['room_code'], 'ABC')
+
+    def test_guest_needs_a_post(self):
+        response = self.client.get(reverse('guest'))
         self.assertRedirects(response, reverse('landing'))
         self.assertFalse(User.objects.exists())
 
-    def test_demo_is_limited_per_address(self):
-        for _ in range(10):
-            self.client.post(reverse('demo'))
+    def test_guests_are_limited_per_address(self):
+        for n in range(10):
+            self.guest(f'Gus{n}')
             self.client.logout()
-        response = self.client.post(reverse('demo'), follow=True)
+        response = self.guest('Gus10', follow=True)
         self.assertEqual(User.objects.count(), 10)
-        self.assertContains(response, 'Too many demo games')
+        self.assertContains(response, 'Too many guests')
 
-    def test_yesterdays_guests_are_deleted(self):
-        self.client.post(reverse('demo'))
+    def test_yesterdays_guests_are_deleted_and_their_names_are_free(self):
+        self.guest('Gus')
         old = User.objects.get(profile__is_guest=True)
         User.objects.filter(id=old.id).update(date_joined=timezone.now() - timedelta(days=2))
         real = User.objects.create_user(username='Asha', password='1234')
         User.objects.filter(id=real.id).update(date_joined=timezone.now() - timedelta(days=30))
         self.client.logout()
 
-        self.client.post(reverse('demo'))
+        self.guest('Gus')
         self.assertFalse(User.objects.filter(id=old.id).exists())
         self.assertTrue(User.objects.filter(id=real.id).exists())
-        self.assertEqual(User.objects.filter(profile__is_guest=True).count(), 1)
+        self.assertEqual(User.objects.get(profile__is_guest=True).username, 'Gus')
 
-    def test_signed_in_player_goes_straight_to_practice(self):
+    def test_signing_out_deletes_a_guest_but_not_a_player(self):
+        self.guest('Gus')
+        self.client.get(reverse('logout'))
+        self.assertFalse(User.objects.filter(username='Gus').exists())
+
         User.objects.create_user(username='Asha', password='1234')
         self.client.login(username='Asha', password='1234')
-        response = self.client.post(reverse('demo'), follow=True)
-        self.assertTemplateUsed(response, 'game/lobby.html')
+        self.client.get(reverse('logout'))
+        self.assertTrue(User.objects.filter(username='Asha').exists())
+
+    def test_a_signed_in_player_is_not_made_a_guest(self):
+        User.objects.create_user(username='Asha', password='1234')
+        self.client.login(username='Asha', password='1234')
+        self.assertRedirects(self.guest('Gus'), reverse('landing'))
         self.assertFalse(User.objects.filter(profile__is_guest=True).exists())
+
+    def test_a_wrong_pin_comes_back_to_the_login_form(self):
+        User.objects.create_user(username='Asha', password='1234')
+        response = self.client.post(reverse('login'), {'username': 'Asha', 'pin': '0000'}, follow=True)
+        self.assertEqual(response.context['auth_form'], 'login')
 
     def test_home_has_the_robo_button(self):
         User.objects.create_user(username='Asha', password='1234')
@@ -142,7 +173,7 @@ class DemoViewTests(TestCase):
         self.assertFalse(ROOMS)
 
     def test_guests_are_not_on_the_leaderboard(self):
-        self.client.post(reverse('demo'))
+        self.guest('Gus')
         User.objects.create_user(username='Asha', password='1234')
         names = [p['username'] for p in self.client.get(reverse('api_leaderboard')).json()['players']]
         self.assertEqual(names, ['Asha'])

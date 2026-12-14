@@ -19,7 +19,7 @@
                 <div>
                     <h1 class="profile-name">{{ player.username }}</h1>
                     <p class="profile-meta">
-                        {% if profile.is_guest %}Demo guest, gone after a day{% else %}Joined {{ player.date_joined|date:"F Y" }}{% if rank %} · Rank #{{ rank }}{% endif %}{% endif %}
+                        {% if profile.is_guest %}Guest, gone after a day{% else %}Joined {{ player.date_joined|date:"F Y" }}{% if rank %} · Rank #{{ rank }}{% endif %}{% endif %}
                     </p>
                 </div>
             </div>

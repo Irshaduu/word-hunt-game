@@ -30,5 +30,14 @@ with the page to open next: home, the profile (a PIN account just linked), or ch
             .catch(() => fail());
     }
 </script>
+{% if google_fit %}
+<script>
+    // Google draws its button at a fixed width, so it is told how much room it has here.
+    (function () {
+        const button = document.querySelector('.g_id_signin');
+        button.dataset.width = Math.min(400, Math.floor(button.getBoundingClientRect().width));
+    })();
+</script>
+{% endif %}
 <script src="https://accounts.google.com/gsi/client" async></script>
 {% endif %}

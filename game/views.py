@@ -4,7 +4,6 @@ Handles landing page, room creation/joining, lobby, and game page rendering.
 """
 
 import re
-import secrets
 from datetime import timedelta
 
 from django.shortcuts import render, redirect
@@ -21,9 +20,9 @@ from social.models import FriendRequest
 from .game_manager import ROOMS, GameRoom, generate_room_code
 from .stats import global_rank
 
-# One-tap demo accounts
+# Guest accounts: a name and no PIN
 GUEST_LIFETIME = timedelta(days=1)
-DEMO_LIMIT_PER_HOUR = 10  # per address, so nobody can mint accounts in a loop
+GUESTS_PER_HOUR = 10  # per address, so nobody can mint accounts in a loop
 
 # Wrong PINs and new accounts, per address: a 4-character PIN is quick to guess,
 # and every try costs a password hash on a 0.1-CPU server.
@@ -45,6 +44,8 @@ def landing(request):
         request.session['join_after'] = invited.group(1).upper()
         if not request.user.is_authenticated:
             context['notice'] = f"Sign in or make an account, and you'll go straight to room {invited.group(1).upper()}."
+    # After a wrong PIN or a taken guest name, the form they were filling in is the one shown.
+    context['auth_form'] = request.session.pop('auth_form', 'register')
     if request.user.is_authenticated and request.method == 'GET':
         code = request.session.pop('join_after', None)
         if code in ROOMS:
@@ -117,6 +118,7 @@ def login_view(request):
 
         if _too_many(request, 'login', LOGIN_FAILS_PER_15_MIN):
             request.session['error'] = 'Too many wrong PINs. Try again in 15 minutes.'
+            request.session['auth_form'] = 'login'
             return redirect('landing')
 
         user = authenticate(request, username=username, password=pin)
@@ -127,12 +129,18 @@ def login_view(request):
         else:
             _count(request, 'login', 15 * 60)
             request.session['error'] = 'Invalid username or PIN'
+            request.session['auth_form'] = 'login'
             return redirect('landing')
     return redirect('landing')
 
 
 def logout_view(request):
+    user = request.user
+    was_guest = user.is_authenticated and user.profile.is_guest
     logout(request)
+    if was_guest:
+        # Nobody can sign in to a guest again (no PIN), so it goes now and its name is free.
+        User.objects.filter(pk=user.pk).delete()
     return redirect('landing')
 
 
@@ -152,39 +160,34 @@ def _count(request, action, seconds):
     cache.set(key, cache.get(key, 0) + 1, seconds)
 
 
-def _new_guest():
-    """A throwaway account with no PIN: nobody can sign in to it again."""
-    for _ in range(50):
-        name = f'Guest{secrets.randbelow(10000):04d}'
-        if not User.objects.filter(username=name).exists():
-            break
+def guest_view(request):
+    """Play as a guest: pick a free name and you're in. No PIN, so nobody can sign in to it
+    again; the account and its name are gone after a day."""
+    if request.method != 'POST' or request.user.is_authenticated:
+        return redirect('landing')
+
+    # Yesterday's guests go first, so they never pile up and their names are free again.
+    User.objects.filter(profile__is_guest=True, date_joined__lt=timezone.now() - GUEST_LIFETIME).delete()
+
+    username = names.tidy(request.POST.get('username', ''))
+    if _too_many(request, 'guest', GUESTS_PER_HOUR):
+        problem = 'Too many guests from here. Try again in an hour.'
     else:
-        raise RuntimeError('No free guest name')
-    user = User(username=name)
+        problem = names.problem_with(username)
+    if problem:
+        request.session['error'] = problem
+        request.session['auth_form'] = 'guest'
+        return redirect('landing')
+
+    user = User(username=username)
     user.set_unusable_password()
     user.save()
     user.profile.is_guest = True
     user.profile.save()
-    return user
-
-
-def demo_view(request):
-    """One tap from the landing page into a practice game against Robo, no sign-up."""
-    if request.method != 'POST':
-        return redirect('landing')
-
-    if not request.user.is_authenticated:
-        if _too_many(request, 'demo', DEMO_LIMIT_PER_HOUR):
-            request.session['error'] = 'Too many demo games from here. Try again in an hour.'
-            return redirect('landing')
-        _count(request, 'demo', 60 * 60)
-
-        # Yesterday's guests go before today's is made, so they never pile up.
-        User.objects.filter(profile__is_guest=True, date_joined__lt=timezone.now() - GUEST_LIFETIME).delete()
-        login(request, _new_guest())
-        request.session.set_expiry(int(GUEST_LIFETIME.total_seconds()))
-
-    return redirect('practice_room')
+    _count(request, 'guest', 60 * 60)
+    login(request, user)
+    request.session.set_expiry(int(GUEST_LIFETIME.total_seconds()))
+    return redirect('landing')  # home, or on to the room an invite link named
 
 
 @login_required(login_url='/')

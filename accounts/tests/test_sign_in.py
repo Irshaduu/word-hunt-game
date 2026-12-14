@@ -88,7 +88,7 @@ class GoogleSignInTests(TestCase):
         self.assertEqual(PlayerProfile.objects.get(user=cara).google_sub, 'g-3')
 
     def test_a_guest_who_signs_in_with_google_gets_their_own_account(self):
-        self.client.post(reverse('demo'))
+        self.client.post(reverse('guest'), {'username': 'Gus'})
         response = self.sign_in(google_account(sub='g-5', given_name='Dev'))
         self.assertEqual(response.json(), {'next': reverse('choose_name')})
 

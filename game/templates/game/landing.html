@@ -34,8 +34,6 @@
     <div class="bubble bubble-2">find</div>
     <div class="bubble bubble-3">word</div>
     <div class="bubble bubble-4">play</div>
-    <div class="bubble bubble-5">win!</div>
-    <div class="bubble bubble-6">go!</div>
 
     <div class="landing-container">
         <div class="logo-section">
@@ -44,7 +42,7 @@
             <p class="logo-subtitle">Find words. Beat your friends. Have fun!</p>
         </div>
 
-        <div class="card glass-card">
+        <div class="card glass-card auth-card">
             {% if error %}
             <div class="error-banner" id="error-banner">
                 <span><i class="ph-duotone ph-warning"></i> {{ error }}</span>
@@ -54,125 +52,58 @@
             <div class="notice-banner"><span><i class="ph-duotone ph-check-circle"></i> {{ notice }}</span></div>
             {% endif %}
 
-            {% if GOOGLE_CLIENT_ID %}
-            {% include "accounts/google_button.html" %}
-            <div class="auth-divider">or use a name and PIN</div>
-            {% endif %}
-
-            <!-- Tabs -->
+            <!-- One form shows at a time: Register, Login, or Guest (the button under them). -->
             <div class="auth-tabs">
-                <button class="auth-tab active" id="tab-register">Register</button>
-                <button class="auth-tab" id="tab-login">Login</button>
+                <button type="button" class="auth-tab{% if auth_form == 'register' %} active{% endif %}" data-form="register">Register</button>
+                <button type="button" class="auth-tab{% if auth_form == 'login' %} active{% endif %}" data-form="login">Login</button>
             </div>
 
-            <!-- Register Form -->
-            <form method="post" action="{% url 'register' %}" id="form-register">
+            <form method="post" action="{% url 'register' %}" class="auth-form" id="form-register"{% if auth_form != 'register' %} hidden{% endif %}>
                 {% csrf_token %}
-                <div class="input-group">
-                    <label for="reg-username" class="input-label">Choose a Username</label>
-                    <input type="text" id="reg-username" name="username" class="text-input" placeholder="" maxlength="10" autocomplete="off" required>
-                </div>
-                <div class="input-group">
-                    <label for="reg-pin" class="input-label">Create a 4-Letter PIN</label>
-                    <input type="password" id="reg-pin" name="pin" class="text-input" placeholder="****" maxlength="4" autocomplete="off" required>
-                </div>
-                <button type="submit" class="btn btn-accent" style="width: 100%;">
-                    <span class="btn-text">Create Account</span>
-                </button>
+                <input type="text" name="username" class="text-input" placeholder="Choose a username" aria-label="Choose a username" maxlength="10" autocomplete="off" required>
+                <input type="password" name="pin" class="text-input" placeholder="Create a 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
+                <button type="submit" class="btn btn-accent"><span class="btn-text">Create Account</span></button>
             </form>
 
-            <!-- Login Form (hidden) -->
-            <form method="post" action="{% url 'login' %}" id="form-login" style="display: none;">
+            <form method="post" action="{% url 'login' %}" class="auth-form" id="form-login"{% if auth_form != 'login' %} hidden{% endif %}>
                 {% csrf_token %}
-                <div class="input-group">
-                    <label for="login-username" class="input-label">Username</label>
-                    <input type="text" id="login-username" name="username" class="text-input" placeholder="" maxlength="10" autocomplete="off" required>
-                </div>
-                <div class="input-group">
-                    <label for="login-pin" class="input-label">4-Letter PIN</label>
-                    <input type="password" id="login-pin" name="pin" class="text-input" placeholder="****" maxlength="4" autocomplete="off" required>
-                </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">
-                    <span class="btn-text">Login</span>
-                </button>
+                <input type="text" name="username" class="text-input" placeholder="Username" aria-label="Username" maxlength="10" autocomplete="off" required>
+                <input type="password" name="pin" class="text-input" placeholder="4-letter PIN" aria-label="4-letter PIN" maxlength="4" autocomplete="off" required>
+                <button type="submit" class="btn btn-primary"><span class="btn-text">Login</span></button>
             </form>
+
+            <!-- A guest picks a free name and is in: no PIN, and the name is free again after a day. -->
+            <form method="post" action="{% url 'guest' %}" class="auth-form" id="form-guest"{% if auth_form != 'guest' %} hidden{% endif %}>
+                {% csrf_token %}
+                <input type="text" name="username" class="text-input" placeholder="Pick a name" aria-label="Pick a name" maxlength="10" autocomplete="off" required>
+                <button type="submit" class="btn btn-accent"><span class="btn-text">Play as guest</span></button>
+                <p class="auth-hint">No PIN needed. A guest name lasts one day.</p>
+            </form>
+
+            <div class="auth-divider">or</div>
+            <div class="auth-quick">
+                {% include "accounts/google_button.html" with google_text="signin" google_fit=True %}
+                <button type="button" class="guest-btn{% if auth_form == 'guest' %} active{% endif %}" data-form="guest">
+                    <i class="ph-duotone ph-user" aria-hidden="true"></i> Guest
+                </button>
+            </div>
         </div>
 
-        <!-- One tap in, no sign-up: a guest account and a practice game against Robo. -->
-        <form method="post" action="{% url 'demo' %}" class="demo-form">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-secondary demo-btn">
-                <span class="btn-icon"><i class="ph-duotone ph-play-circle" style="color: #67E8F9;"></i></span>
-                <span class="btn-text">Try the demo</span>
-            </button>
-            <p class="demo-note">Play a practice game against Robo <span class="robo-face robo-face--inline" aria-hidden="true"><i></i></span>. No sign-up.</p>
-        </form>
-
-        <p class="footer-note" style="line-height: 1.6;">
-            Have fun with your <i class="ph-duotone ph-heart" style="color: #F472B6; filter: drop-shadow(0 2px 4px rgba(244, 114, 182, 0.4)); transform: scale(1.2); display: inline-block;"></i> Crew <span style="font-size: 0.75em; color: rgba(255,255,255,0.4); font-weight: 400; margin-left: 5px;">(In group calls & family gatherings)</span>
-            <br><a href="{% url 'privacy' %}">Privacy</a>
-        </p>
+        <p class="footer-note"><a href="{% url 'privacy' %}">Privacy</a></p>
     </div>
 </div>
 
-<style>
-    .auth-tabs {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 20px;
-    }
-    .auth-tab {
-        flex: 1;
-        padding: 10px;
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.1);
-        color: var(--text-muted);
-        border-radius: var(--radius-sm);
-        cursor: pointer;
-        font-family: var(--font-body);
-        font-weight: 600;
-        transition: all 0.2s;
-    }
-    .auth-tab.active {
-        background: rgba(255,255,255,0.15);
-        color: var(--text-primary);
-        border-color: var(--accent-cyan);
-    }
-    .demo-form {
-        width: 100%;
-        margin-top: 16px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-    }
-    .demo-btn { width: 100%; }
-    .demo-note {
-        margin: 0;
-        font-size: 0.85rem;
-        color: var(--text-muted);
-        text-align: center;
-    }
-</style>
-
 <script>
-    const tabLogin = document.getElementById('tab-login');
-    const tabRegister = document.getElementById('tab-register');
-    const formLogin = document.getElementById('form-login');
-    const formRegister = document.getElementById('form-register');
-
-    tabLogin.addEventListener('click', () => {
-        tabLogin.classList.add('active');
-        tabRegister.classList.remove('active');
-        formLogin.style.display = 'block';
-        formRegister.style.display = 'none';
-    });
-
-    tabRegister.addEventListener('click', () => {
-        tabRegister.classList.add('active');
-        tabLogin.classList.remove('active');
-        formRegister.style.display = 'block';
-        formLogin.style.display = 'none';
+    // Register, Login and Guest: the button pressed shows its form and takes the cursor to it.
+    const authButtons = document.querySelectorAll('[data-form]');
+    authButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            authButtons.forEach(b => b.classList.toggle('active', b === button));
+            document.querySelectorAll('.auth-form').forEach(form => {
+                form.hidden = form.id !== 'form-' + button.dataset.form;
+                if (!form.hidden) form.querySelector('input[name="username"]').focus();
+            });
+        });
     });
 
     // Dismiss error banner

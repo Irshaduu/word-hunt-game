@@ -6,7 +6,7 @@ Tests for the friends page and its buttons:
 - accept tells both players' open pages to reload their friends
 - buttons on a profile go back to it, and never to another site
 - block and unblock work from a profile; someone who blocked you is nowhere to be found
-- demo guests are told friends need a name; the home page counts friend requests
+- guests are told friends need an account; the home page counts friend requests
 """
 
 import asyncio
@@ -108,10 +108,10 @@ class FriendsPageTests(TestCase):
     def test_an_unknown_action_is_not_found(self):
         self.assertEqual(self.client.post(reverse('friend_action', args=['hug', 'Ben'])).status_code, 404)
 
-    def test_demo_guests_are_told_friends_need_a_name(self):
+    def test_guests_are_told_friends_need_an_account(self):
         self.client.logout()
-        self.client.post(reverse('demo'))
-        self.assertContains(self.client.get(reverse('friends')), 'Friends are for players with a name')
+        self.client.post(reverse('guest'), {'username': 'Gus'})
+        self.assertContains(self.client.get(reverse('friends')), 'Friends are for players with an account')
 
     def test_friends_need_signing_in(self):
         self.client.logout()
