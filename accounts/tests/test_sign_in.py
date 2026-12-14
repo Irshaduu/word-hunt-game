@@ -3,7 +3,7 @@ Tests for signing in with Google (the credential check itself is in test_google.
 - a returning Google player is signed in, and their picture kept current
 - someone new chooses a name and gets an account with no PIN
 - a chosen name follows the same rules as a PIN sign-up, and one is suggested from Google
-- a PIN player links Google from their profile; a guest who signs in with Google gets a new account
+- a PIN player links Google from their profile; a guest who links Google keeps their account
 - a bad credential gets an error, not a sign-in
 - the Google button shows only once GOOGLE_CLIENT_ID is set
 """
@@ -87,10 +87,18 @@ class GoogleSignInTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(PlayerProfile.objects.get(user=cara).google_sub, 'g-3')
 
-    def test_a_guest_who_signs_in_with_google_gets_their_own_account(self):
+    def test_a_guest_who_links_google_keeps_their_name_and_is_a_guest_no_more(self):
         self.client.post(reverse('guest'), {'username': 'Gus'})
         response = self.sign_in(google_account(sub='g-5', given_name='Dev'))
-        self.assertEqual(response.json(), {'next': reverse('choose_name')})
+        self.assertEqual(response.json(), {'next': reverse('my_profile')})
+        profile = PlayerProfile.objects.get(user__username='Gus')
+        self.assertEqual((profile.google_sub, profile.is_guest), ('g-5', False))
+        self.assertEqual(self.signed_in_as().username, 'Gus')
+
+        # Signed out, Google is their way back in.
+        self.client.get(reverse('logout'))
+        self.sign_in(google_account(sub='g-5', given_name='Dev'))
+        self.assertEqual(self.signed_in_as().username, 'Gus')
 
     def test_a_bad_credential_gets_an_error_not_a_sign_in(self):
         with mock.patch('accounts.google.verify', side_effect=google.InvalidCredential('expired')):

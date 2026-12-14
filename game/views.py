@@ -20,8 +20,9 @@ from social.models import FriendRequest
 from .game_manager import ROOMS, GameRoom, generate_room_code
 from .stats import global_rank
 
-# Guest accounts: a name and no PIN
-GUEST_LIFETIME = timedelta(days=1)
+# Guest accounts: a name and no PIN. A guest stays for as long as its sign-in does (a year);
+# a PIN or Google from the profile page makes it a player's for good (accounts/views.py).
+GUEST_LIFETIME = timedelta(days=365)
 GUESTS_PER_HOUR = 10  # per address, so nobody can mint accounts in a loop
 
 # Wrong PINs and new accounts, per address: a 4-character PIN is quick to guess,
@@ -74,6 +75,7 @@ def landing(request):
         context['fourth_places'] = profile.fourth_places
         context['fifth_places'] = profile.fifth_places
         context['avatar_url'] = profile.avatar_url
+        context['is_guest'] = profile.is_guest
         context['global_rank'] = global_rank(request.user)
         context['friend_requests'] = FriendRequest.objects.filter(to_user=request.user).count()
 
@@ -139,7 +141,8 @@ def logout_view(request):
     was_guest = user.is_authenticated and user.profile.is_guest
     logout(request)
     if was_guest:
-        # Nobody can sign in to a guest again (no PIN), so it goes now and its name is free.
+        # Nobody can sign in to a guest again (no PIN, no Google), so it goes now and its name
+        # is free. The pages ask first (guest-signout in base.html).
         User.objects.filter(pk=user.pk).delete()
     return redirect('landing')
 
@@ -161,12 +164,13 @@ def _count(request, action, seconds):
 
 
 def guest_view(request):
-    """Play as a guest: pick a free name and you're in. No PIN, so nobody can sign in to it
-    again; the account and its name are gone after a day."""
+    """Play as a guest: pick a free name and you're in, with no PIN. The account stays, and
+    its profile page offers a PIN or Google to keep it for good."""
     if request.method != 'POST' or request.user.is_authenticated:
         return redirect('landing')
 
-    # Yesterday's guests go first, so they never pile up and their names are free again.
+    # A guest never made permanent can't be reached once its year-long sign-in has run out,
+    # so those go first: they never pile up, and their names are free again.
     User.objects.filter(profile__is_guest=True, date_joined__lt=timezone.now() - GUEST_LIFETIME).delete()
 
     username = names.tidy(request.POST.get('username', ''))

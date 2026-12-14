@@ -19,7 +19,7 @@
                 <div>
                     <h1 class="profile-name">{{ player.username }}</h1>
                     <p class="profile-meta">
-                        {% if profile.is_guest %}Guest, gone after a day{% else %}Joined {{ player.date_joined|date:"F Y" }}{% if rank %} · Rank #{{ rank }}{% endif %}{% endif %}
+                        {% if profile.is_guest %}Guest{% else %}Joined {{ player.date_joined|date:"F Y" }}{% if rank %} · Rank #{{ rank }}{% endif %}{% endif %}
                     </p>
                 </div>
             </div>
@@ -56,13 +56,25 @@
         {% if is_me %}
         <div class="card glass-card">
             <h2 class="card-title"><i class="ph-duotone ph-user-gear"></i> Account</h2>
-            {% if profile.google_sub %}
+            {% if profile.is_guest %}
+            <!-- A guest has no way back in yet. A PIN or Google gives one, and the account stays. -->
+            <p class="form-note"><strong>You're playing as a guest.</strong> Add a PIN{% if GOOGLE_CLIENT_ID %} or Google{% endif %} to keep {{ player.username }} and its stats. It also puts you on the leaderboard and lets you add friends.</p>
+            <form method="post" action="{% url 'set_pin' %}" class="keep-form">
+                {% csrf_token %}
+                <input type="password" name="pin" class="text-input" placeholder="Create a 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
+                <button type="submit" class="btn btn-accent"><span class="btn-text">Keep</span></button>
+            </form>
+            {% if GOOGLE_CLIENT_ID %}
+            <div class="auth-divider">or</div>
+            {% include "accounts/google_button.html" with google_text="continue_with" %}
+            {% endif %}
+            {% elif profile.google_sub %}
             <p class="form-note"><i class="ph-duotone ph-check-circle" style="color: var(--accent-green);"></i> You sign in with Google.</p>
-            {% elif not profile.is_guest and GOOGLE_CLIENT_ID %}
+            {% elif GOOGLE_CLIENT_ID %}
             <p class="form-note">Link Google to sign in without your PIN, on any device. Your name and stats stay the same.</p>
             {% include "accounts/google_button.html" with google_text="signin_with" %}
             {% endif %}
-            <a href="{% url 'logout' %}" class="btn btn-secondary profile-signout">
+            <a href="{% url 'logout' %}" class="btn btn-secondary profile-signout"{% if profile.is_guest %} data-guest-signout{% endif %}>
                 <span class="btn-text">Sign out</span>
             </a>
             <details class="danger-zone">

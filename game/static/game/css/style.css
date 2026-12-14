@@ -108,9 +108,69 @@ html, body {
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    padding: 72px 20px 32px; /* the round buttons sit in the top 72px */
+    padding: 88px 20px 32px; /* the round buttons and their names sit in the top 76px */
     position: relative;
     z-index: 1;
+}
+
+/* --- Home: the round buttons at the top, each with its name under it --- */
+.top-buttons {
+    position: absolute;
+    top: 20px;
+    z-index: 100;
+    display: flex;
+    gap: 4px;
+}
+
+.top-buttons--right { right: 16px; }
+.top-buttons--left { left: 16px; z-index: 1000; } /* scrolls with the page, like the others */
+
+.top-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgba(255, 255, 255, 0.55);
+    font-family: var(--font-body);
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.top-btn__circle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 1.2rem;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.top-btn__circle > i {
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.top-btn:hover .top-btn__circle,
+.top-btn:focus-visible .top-btn__circle {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--accent-cyan);
+}
+
+.top-btn:active .top-btn__circle {
+    transform: scale(0.94);
 }
 
 /* --- Logo --- */
@@ -1975,6 +2035,27 @@ form + .button-group {
 
 .guest-btn:only-child {
     grid-column: 1 / -1;
+}
+
+/* The profile page, for a guest: a PIN and its button on one line. */
+.keep-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.keep-form .text-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.keep-form .btn {
+    flex: none;
+    width: auto;
+}
+
+.keep-form ~ .auth-divider {
+    margin: 0 0 14px;
 }
 
 .notice-banner {

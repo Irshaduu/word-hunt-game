@@ -3,7 +3,7 @@ Tests for guest accounts and practice games against Robo:
 - a practice room seats Robo, so one person can start a game
 - Robo never becomes host, never loses its seat to a person, and comes back after Play Again
 - a guest picks a free name and is signed in with no PIN; home has Robo's button
-- guests are limited per address; they are deleted after a day, or when they sign out
+- guests are limited per address; they stay, and are deleted only on signing out or after a year
 - guests stay off the global leaderboard; nobody can register as Robo
 - Robo picks on its turn and finds the word on the hunt (socket code, no real waiting)
 - a practice game never touches the leaderboard, and a game ends once
@@ -125,18 +125,25 @@ class GuestTests(TestCase):
         self.assertEqual(User.objects.count(), 10)
         self.assertContains(response, 'Too many guests')
 
-    def test_yesterdays_guests_are_deleted_and_their_names_are_free(self):
+    def test_guests_stay_until_their_year_long_sign_in_has_run_out(self):
         self.guest('Gus')
-        old = User.objects.get(profile__is_guest=True)
-        User.objects.filter(id=old.id).update(date_joined=timezone.now() - timedelta(days=2))
+        self.assertEqual(self.client.session.get_expiry_age(), 365 * 24 * 60 * 60)
+        gus = User.objects.get(username='Gus')
+        User.objects.filter(id=gus.id).update(date_joined=timezone.now() - timedelta(days=300))
         real = User.objects.create_user(username='Asha', password='1234')
-        User.objects.filter(id=real.id).update(date_joined=timezone.now() - timedelta(days=30))
+        User.objects.filter(id=real.id).update(date_joined=timezone.now() - timedelta(days=900))
         self.client.logout()
 
+        self.guest('Hal')
+        self.assertTrue(User.objects.filter(id=gus.id).exists())
+
+        # Past a year nobody can still be signed in to it, so it goes and the name is free.
+        User.objects.filter(id=gus.id).update(date_joined=timezone.now() - timedelta(days=366))
+        self.client.logout()
         self.guest('Gus')
-        self.assertFalse(User.objects.filter(id=old.id).exists())
+        self.assertFalse(User.objects.filter(id=gus.id).exists())
         self.assertTrue(User.objects.filter(id=real.id).exists())
-        self.assertEqual(User.objects.get(profile__is_guest=True).username, 'Gus')
+        self.assertTrue(User.objects.filter(username='Gus', profile__is_guest=True).exists())
 
     def test_signing_out_deletes_a_guest_but_not_a_player(self):
         self.guest('Gus')

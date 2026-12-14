@@ -14,8 +14,8 @@
     <!-- Phosphor icons: only the two weights the pages use, at a fixed version -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css">
-    <link rel="preload" href="{% static 'game/css/style.css' %}?v=24" as="style">
-    <link rel="stylesheet" href="{% static 'game/css/style.css' %}?v=24">
+    <link rel="preload" href="{% static 'game/css/style.css' %}?v=25" as="style">
+    <link rel="stylesheet" href="{% static 'game/css/style.css' %}?v=25">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -24,6 +24,14 @@
     {% if request.user.is_authenticated %}
     <!-- The app-wide socket: friends online, friend requests, invites -->
     <script src="{% static 'social/me.js' %}"></script>
+    <script>
+        // A guest who signs out can't sign in again, so the account is deleted: ask first.
+        document.querySelectorAll('[data-guest-signout]').forEach(link => {
+            link.addEventListener('click', (e) => {
+                if (!confirm('You are a guest, so signing out deletes this account.\n\nTo keep it, add a PIN on your profile first.')) e.preventDefault();
+            });
+        });
+    </script>
     {% endif %}
 
     <!-- PWA Service Worker Registration -->
@@ -173,14 +181,14 @@
     {% endif %}
     {% if request.resolver_match.url_name == 'landing' %}
     <!-- Top Left Menu Button & Dropdown -->
-    <div style="position: fixed; top: 20px; left: 20px; z-index: 1000;">
-        <!-- Menu Button (Hamburger) -->
-        <button type="button" id="btn-main-menu" class="btn btn-secondary" style="border-radius: 50%; width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-color: rgba(255,255,255,0.2);" title="Menu">
-            <i class="ph-duotone ph-list" style="color: #ffffff; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i>
+    <div class="top-buttons top-buttons--left">
+        <button type="button" id="btn-main-menu" class="top-btn">
+            <span class="top-btn__circle"><i class="ph-duotone ph-list" style="color: #ffffff;"></i></span>
+            Menu
         </button>
 
         <!-- Menu Dropdown -->
-        <div id="main-menu-dropdown" class="glass-card" style="display: none; position: absolute; top: 52px; left: 0; width: 140px; padding: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); transform-origin: top left; flex-direction: column; gap: 2px;">
+        <div id="main-menu-dropdown" class="glass-card" style="display: none; position: absolute; top: 68px; left: 4px; width: 140px; padding: 6px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); transform-origin: top left; flex-direction: column; gap: 2px;">
             <button id="btn-about-poocha" style="background: transparent; border: none; border-radius: 6px; padding: 6px 8px; display: flex; align-items: center; justify-content: flex-start; gap: 8px; cursor: pointer; transition: background 0.2s ease; color: #ffffff; font-family: var(--font-body, sans-serif); font-size: 0.8rem; font-weight: 600; width: 100%; text-align: left;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'">
                 <span style="font-size: 0.9rem;">🐱</span>
                 <span>About me</span>
