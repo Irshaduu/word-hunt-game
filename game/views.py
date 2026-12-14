@@ -3,6 +3,7 @@ HTTP views for Word Hunt.
 Handles landing page, room creation/joining, lobby, and game page rendering.
 """
 
+import re
 import secrets
 from datetime import timedelta
 
@@ -36,6 +37,18 @@ def landing(request):
         context['error'] = request.session.pop('error')
     if 'notice' in request.session:
         context['notice'] = request.session.pop('notice')
+
+    # An invite link (/join/ABC/) opened by someone not signed in lands here as ?next=. The room
+    # is remembered, and they go on to it once they've signed in or made an account.
+    invited = re.fullmatch(r'/join/([A-Za-z]{3})/', request.GET.get('next', ''))
+    if invited:
+        request.session['join_after'] = invited.group(1).upper()
+        if not request.user.is_authenticated:
+            context['notice'] = f"Sign in or make an account, and you'll go straight to room {invited.group(1).upper()}."
+    if request.user.is_authenticated and request.method == 'GET':
+        code = request.session.pop('join_after', None)
+        if code in ROOMS:
+            return redirect('join_room', room_code=code)
 
     if request.user.is_authenticated:
         # User is logged in, show profile stats and room actions

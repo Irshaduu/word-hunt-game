@@ -14,12 +14,13 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from .game_manager import (
     ROOMS, GameRoom, LOBBY, PICKING, SHOWING, HUNTING, ROUND_END, GAME_OVER,
     bot_pick_delay, bot_find_delay,
 )
 from social import presence
+from social.models import Block
 from .matchmaking import start_match
 from .models import Match, MatchPlayer, PlayerProfile
 from .tasks import spawn
@@ -29,6 +30,11 @@ logger = logging.getLogger(__name__)
 # Close code for "this socket can't join, don't retry": the room is gone, full or already
 # playing, or nobody is signed in. The page then opens /join/<code>/, which says which.
 CLOSE_CANNOT_JOIN = 4004
+
+# The room's chat and its host's pinned note. Chat is passed along and never stored.
+CHAT_LENGTH = 300
+CHAT_GAP_SECONDS = 1       # one message a second per page
+ANNOUNCEMENT_LENGTH = 200
 
 # Places 1-5 of a finished game, as PlayerProfile counters.
 PLACE_FIELDS = ['first_places', 'second_places', 'third_places', 'fourth_places', 'fifth_places']
@@ -77,6 +83,14 @@ def avatar_of(user):
     return PlayerProfile.objects.filter(user_id=user.id).values_list('avatar_url', flat=True).first() or ''
 
 
+@database_sync_to_async
+def blocked_with(user):
+    """Names of everyone this user blocked or was blocked by: they don't read each other's chat."""
+    pairs = Block.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list(
+        'blocker__username', 'blocked__username')
+    return {name for pair in pairs for name in pair if name != user.username}
+
+
 def get_username_from_scope(scope):
     """The signed-in user's name, from the session (AuthMiddlewareStack), or None.
 
@@ -89,7 +103,7 @@ def get_username_from_scope(scope):
 
 
 class LobbyConsumer(AsyncWebsocketConsumer):
-    """Handles the lobby/waiting room WebSocket connections."""
+    """The room before a game: who is seated, the chat, the host's note, and Start."""
 
     async def connect(self):
         self.room_code = self.scope['url_route']['kwargs']['room_code'].upper()
@@ -97,6 +111,8 @@ class LobbyConsumer(AsyncWebsocketConsumer):
         self.username = get_username_from_scope(self.scope)
         # Looked up before the room, so nothing waits between finding the room and sitting down.
         avatar = await avatar_of(self.scope['user']) if self.username else ''
+        self.blocked = await blocked_with(self.scope['user']) if self.username else set()
+        self.last_chat = 0
 
         room = ROOMS.get(self.room_code)
         if self.username is None or room is None:
@@ -157,6 +173,8 @@ class LobbyConsumer(AsyncWebsocketConsumer):
                 'type': 'player_update',
                 'players': room.get_player_list(),
                 'creator': room.creator,
+                'announcement': room.announcement,
+                'last_game': room.last_game,
             }
         )
 
@@ -200,6 +218,27 @@ class LobbyConsumer(AsyncWebsocketConsumer):
             await self.broadcast_players(room)
             return
 
+        if msg_type == 'chat':
+            text = str(data.get('text', '')).strip()[:CHAT_LENGTH]
+            now = time_mod.time()
+            room = ROOMS.get(self.room_code)
+            # Not in a random match: strangers get no chat, as they get no voice.
+            if not text or now - self.last_chat < CHAT_GAP_SECONDS or room is None or room.matchmade:
+                return
+            self.last_chat = now
+            await self.channel_layer.group_send(
+                self.group_name, {'type': 'chat_line', 'from': self.username, 'text': text})
+            return
+
+        if msg_type == 'announce':
+            # The host's pinned note ("we start at 9"). An empty one takes it down.
+            room = ROOMS.get(self.room_code)
+            if room is None or self.username != room.creator:
+                return
+            room.announcement = str(data.get('text', '')).strip()[:ANNOUNCEMENT_LENGTH]
+            await self.broadcast_players(room)
+            return
+
         if msg_type == 'start_game':
             if self.room_code not in ROOMS:
                 return
@@ -236,7 +275,14 @@ class LobbyConsumer(AsyncWebsocketConsumer):
             'type': 'player_update',
             'players': event['players'],
             'creator': event['creator'],
+            'announcement': event.get('announcement', ''),
+            'last_game': event.get('last_game'),
         }))
+
+    async def chat_line(self, event):
+        if event['from'] in self.blocked:
+            return  # people who blocked each other don't read each other
+        await self.send(text_data=json.dumps({'type': 'chat', 'from': event['from'], 'text': event['text']}))
 
     async def game_starting(self, event):
         await self.send(text_data=json.dumps({
@@ -667,6 +713,7 @@ class GameConsumer(AsyncWebsocketConsumer):
         winner_time = 0
         if winner and winner in room.players:
             winner_time = round(room.players[winner].time_bank, 1)
+        room.last_game = {'winner': winner, 'seconds': winner_time}  # the room says who won, after Play Again
 
         # Practice games against Robo never touch the global leaderboard.
         if winner and winner in room.players and not room.practice:

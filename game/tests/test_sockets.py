@@ -7,7 +7,11 @@ Tests for who a WebSocket speaks for, and how a lobby seat is kept:
 - the host can free the seat of someone who is away, and nobody else's
 - a player back after missing the start is sent on to the game
 - mid-game, only Leave puts a player out; a dropped or hidden page shows as away and plays on
+- the room's chat reaches everyone but people blocked with the sender, one message a second,
+  and not in a random match; the host pins a note; the room says who won the game before
 """
+
+from unittest import mock
 
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth.models import User
@@ -16,6 +20,7 @@ from django.test import Client, TransactionTestCase
 from game.consumers import CLOSE_CANNOT_JOIN
 from game.game_manager import ROOMS, GameRoom
 from game.models import PlayerProfile
+from social.models import Block
 from wordhunt.asgi import application
 
 
@@ -193,6 +198,107 @@ class LobbySeatTests(TransactionTestCase):
     async def test_a_lobby_that_is_gone_turns_the_socket_away(self):
         ROOMS.clear()
         await assert_turned_away(self, socket('/ws/lobby/ABC/', self.sessions['Alice']))
+
+
+class RoomChatTests(TransactionTestCase):
+    """The room's chat, the host's pinned note, and the last game's result."""
+
+    def setUp(self):
+        ROOMS.clear()
+        ROOMS['ABC'] = GameRoom('ABC', creator='Alice')
+        self.sessions = {}
+        self.users = {}
+        for name in ('Alice', 'Bob', 'Cara'):
+            self.users[name] = User.objects.create_user(username=name, password='1111')
+            client = Client()
+            client.force_login(self.users[name])
+            self.sessions[name] = client.cookies['sessionid'].value
+
+    def tearDown(self):
+        ROOMS.clear()
+
+    async def join(self, name):
+        ws = socket('/ws/lobby/ABC/', self.sessions[name])
+        connected, _ = await ws.connect()
+        self.assertTrue(connected)
+        return ws
+
+    async def next_of(self, ws, kind):
+        """The next message of this kind, skipping the player lists that arrivals send."""
+        while True:
+            message = await ws.receive_json_from()
+            if message['type'] == kind:
+                return message
+
+    async def test_chat_reaches_everyone_in_the_room_and_is_cut_to_length(self):
+        alice = await self.join('Alice')
+        bob = await self.join('Bob')
+        await bob.send_json_to({'type': 'chat', 'text': '  ready ' + 'x' * 400})
+        for ws in (alice, bob):
+            line = await self.next_of(ws, 'chat')
+            self.assertEqual(line['from'], 'Bob')
+            self.assertTrue(line['text'].startswith('ready x'))
+            self.assertEqual(len(line['text']), 300)
+        await bob.disconnect()
+        await alice.disconnect()
+
+    async def test_one_message_a_second_and_no_empty_ones(self):
+        alice = await self.join('Alice')
+        bob = await self.join('Bob')
+        await bob.send_json_to({'type': 'chat', 'text': '   '})
+        await bob.send_json_to({'type': 'chat', 'text': 'first'})
+        await bob.send_json_to({'type': 'chat', 'text': 'too soon'})
+        await bob.send_json_to({'type': 'hidden'})  # answered after the chat, with a player list
+        self.assertEqual((await self.next_of(alice, 'chat'))['text'], 'first')
+        self.assertEqual((await alice.receive_json_from())['type'], 'player_update')  # nothing in between
+        with mock.patch('game.consumers.CHAT_GAP_SECONDS', 0):
+            await bob.send_json_to({'type': 'chat', 'text': 'later'})
+            self.assertEqual((await self.next_of(alice, 'chat'))['text'], 'later')
+        await bob.disconnect()
+        await alice.disconnect()
+
+    async def test_people_blocked_with_each_other_dont_read_each_other(self):
+        await Block.objects.acreate(blocker=self.users['Cara'], blocked=self.users['Bob'])
+        alice = await self.join('Alice')
+        bob = await self.join('Bob')
+        cara = await self.join('Cara')
+        await bob.send_json_to({'type': 'chat', 'text': 'from Bob'})
+        self.assertEqual((await self.next_of(alice, 'chat'))['from'], 'Bob')
+        with mock.patch('game.consumers.CHAT_GAP_SECONDS', 0):
+            await cara.send_json_to({'type': 'chat', 'text': 'from Cara'})
+            self.assertEqual((await self.next_of(alice, 'chat'))['from'], 'Cara')
+            self.assertEqual((await self.next_of(cara, 'chat'))['from'], 'Cara')  # Bob's never reached her
+            await alice.send_json_to({'type': 'chat', 'text': 'from Alice'})
+            self.assertEqual((await self.next_of(bob, 'chat'))['from'], 'Bob')
+            self.assertEqual((await self.next_of(bob, 'chat'))['from'], 'Alice')  # Cara's never reached him
+        for ws in (cara, bob, alice):
+            await ws.disconnect()
+
+    async def test_no_chat_in_a_random_match(self):
+        ROOMS['ABC'].matchmade = True
+        alice = await self.join('Alice')
+        await alice.receive_json_from()
+        await alice.send_json_to({'type': 'chat', 'text': 'hello stranger'})
+        self.assertTrue(await alice.receive_nothing())
+        await alice.disconnect()
+
+    async def test_only_the_host_pins_a_note_and_newcomers_see_it(self):
+        alice = await self.join('Alice')
+        bob = await self.join('Bob')
+        await bob.send_json_to({'type': 'announce', 'text': "Bob's note"})
+        await alice.send_json_to({'type': 'announce', 'text': '  We start at 9  '})
+        while (await bob.receive_json_from())['announcement'] != 'We start at 9':
+            pass  # the lists from the arrivals come first; Bob's own note never shows
+        cara = await self.join('Cara')
+        self.assertEqual((await cara.receive_json_from())['announcement'], 'We start at 9')
+        for ws in (cara, bob, alice):
+            await ws.disconnect()
+
+    async def test_the_room_says_who_won_the_game_before(self):
+        ROOMS['ABC'].last_game = {'winner': 'Bob', 'seconds': 41.5}
+        alice = await self.join('Alice')
+        self.assertEqual((await alice.receive_json_from())['last_game'], {'winner': 'Bob', 'seconds': 41.5})
+        await alice.disconnect()
 
 
 class LeavingMidGameTests(TransactionTestCase):

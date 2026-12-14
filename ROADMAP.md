@@ -12,16 +12,19 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 | 3. Friends | Friend requests, friends list, who's online | Done |
 | 4. Play together | Invite a friend; random matches, with Robo as the fallback | Done |
 | 5. Voice in games | Talk to up to 3 others during a game | Done; try on two phones |
-| 6. Voice rooms | Rooms where up to 8 people talk | Done; needs Cloudflare SFU keys |
+| 6. Voice rooms | Rooms where up to 8 people talk | Built, then taken off the home page |
+| 7. The room | One room to gather, chat, talk and play, like the apps players already use | Done; try on phones |
 
 ## Where it stands (13 December 2026)
 
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
-- Next: one room, like HelloTalk's: seats, chat, a microphone, and Start game. It replaces the lobby page, and the separate voice rooms leave the home page. Waiting for the owner's go-ahead.
+- **One room.** The lobby page is now the room: ten seats, chat, the host's pinned note, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
+- **A relay with no card.** Voice can use Metered's free Open Relay (20 GB a month) instead of Cloudflare's. It needs a free Metered account: step 3 in [SETUP.md](SETUP.md).
 - Phases 1–6 are built on the branch `phases-1-to-6`, pushed to GitHub and not merged. `main`, which Render runs, has Phase 0 only.
 - To ship them: the steps in [SETUP.md](SETUP.md). Each feature stays hidden or falls back until its key is in, so merging before adding keys is safe.
-- Cloudflare Realtime (the voice relay and the voice-room server) asks for a card or PayPal before it turns on, even for the free 1,000 GB. Without it, voice in games still connects directly on most networks, and voice rooms are text only. A no-card option for the relay is not built yet: Metered's free Open Relay (20 GB a month, ports 80 and 443), used by `voice/ice.py` when its key is set.
-- Still to try for real: voice on two phones over mobile data, voice rooms through the SFU, and 8 people in a room for an hour.
+- Cloudflare Realtime asks for a card or PayPal before it turns on, even for the free 1,000 GB. It is no longer needed: the no-card relay covers voice in rooms, and the 8-person voice rooms that needed Cloudflare's SFU are off the home page.
+- Still to try for real: voice on two phones over mobile data (with the relay's keys in), and a room of friends for an evening.
+- Known cost of "away is only shown": a round can wait on a player who left for good, until their clock runs out. If that hurts in random matches, the fix is to let a round end without hunters who are away.
 - Later: give far-away players back half their round trip when they find a word (Phase 4).
 
 ## The $0 budget

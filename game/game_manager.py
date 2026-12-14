@@ -111,6 +111,8 @@ class GameRoom:
         self.started_at = None       # When the game started, for its Match record
         self.last_activity = time.time()
         self.game_over_announced = False
+        self.announcement = ''       # the host's pinned note, shown in the room
+        self.last_game = None        # {'winner', 'seconds'} of the game before, for the room's chat
         if practice:
             self._seat_bot()
 

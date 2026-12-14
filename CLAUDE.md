@@ -19,11 +19,15 @@ From "The $0 budget" in ROADMAP.md:
 
 ## Where things are
 
-- `game/`: the lobby and game sockets (`consumers.py`), the game's state machine (`game_manager.py`), random matches (`matchmaking.py`), and `tasks.spawn` for timers.
+- `game/`: the room (the lobby page: seats, chat, the host's note) and game sockets (`consumers.py`), the game's state machine (`game_manager.py`), random matches (`matchmaking.py`), and `tasks.spawn` for timers.
 - `accounts/`: PIN and Google sign-in (`google.py`), profiles, the privacy page.
 - `social/`: friends and blocks (`rules.py`), who is online (`presence.py`), notices on every page over `/ws/me/` (`me.js`).
-- `voice/`: voice in games, peer to peer (`VoiceConsumer`, `ice.py`, `voice.js`), and voice rooms (`rooms.py`, `RoomConsumer`, `sfu.py`, `room.js`), with reports.
+- `voice/`: voice in the room and the game, peer to peer (`VoiceConsumer`, `ice.py`, `voice.js`). The older 8-person voice rooms (`rooms.py`, `RoomConsumer`, `sfu.py`, `room.js`, reports) are off the home page but still at `/rooms/`.
 - One stylesheet, `game/static/game/css/style.css`. No build step.
+
+## Who plays, and how
+
+Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Word Hunt to play. Leaving the page is normal: away is only shown, and no rule may remove or penalise a player for it. The in-app chat and voice are extras, so they must stay light. The owner wants it simple and stable: no over-engineering.
 
 ## Working here
 

@@ -476,9 +476,6 @@ html, body {
     .practice-btn .robo-face { --face: 32px; }
 }
 
-/* Robo's seat in the lobby */
-.player-avatar .robo-face { --face: 32px; }
-
 /* With reduced motion Robo holds still, and looks up while the lobby loads. */
 @media (prefers-reduced-motion: reduce) {
     .robo-face i { animation: none !important; }
@@ -570,66 +567,304 @@ html, body {
    LOBBY PAGE
    ============================================= */
 
-.lobby-container {
+/* The room (templates/game/lobby.html, js/lobby.js): seats, the host's note, chat, Start */
+.room {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 460px;
     min-height: 100vh;
-    padding: 30px 20px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 12px 14px 20px;
     position: relative;
     z-index: 1;
 }
 
-.lobby-header {
-    text-align: center;
-    margin-bottom: 24px;
-}
-
-/* Room Code Card */
-.room-code-card {
-    text-align: center;
-    margin-bottom: 20px;
-}
-
-.room-code-label {
-    font-family: var(--font-display);
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-}
-
-.room-code-display {
+.room-top {
     display: flex;
-    justify-content: center;
-    gap: 12px;
-    margin-bottom: 16px;
+    align-items: center;
+    gap: 10px;
 }
 
-.code-letter {
+.room-top .btn-exit-lobby {
+    position: static;
+}
+
+.room-top__name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+}
+
+.room-top__label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.room-top__code {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--accent-purple);
+}
+
+.room-top .btn-copy {
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Ten seats, five to a row */
+.seats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px 4px;
+    padding: 14px 8px;
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    border: 1px solid var(--border-glass);
+}
+
+.seat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+}
+
+.seat__avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 60px;
-    height: 70px;
-    background: linear-gradient(135deg, rgba(192, 132, 252, 0.2), rgba(255, 107, 157, 0.2));
-    border: 2px solid rgba(192, 132, 252, 0.3);
-    border-radius: var(--radius-md);
-    font-family: var(--font-display);
-    font-size: 2.2rem;
-    font-weight: 700;
-    color: var(--accent-purple);
-    animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    font-size: 1.6rem;
+    transition: box-shadow 0.1s;
 }
 
-.code-letter:nth-child(1) { animation-delay: 0.1s; }
-.code-letter:nth-child(2) { animation-delay: 0.2s; }
-.code-letter:nth-child(3) { animation-delay: 0.3s; }
+.seat__avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
 
-@keyframes popIn {
-    from { transform: scale(0) rotate(-10deg); opacity: 0; }
-    to { transform: scale(1) rotate(0); opacity: 1; }
+.seat__avatar .robo-face { --face: 44px; }
+
+/* Speaking (voice.js sets it on anything with data-voice) */
+.seat__avatar.is-speaking {
+    box-shadow: 0 0 0 2px var(--accent-green), 0 0 12px var(--accent-green);
+}
+
+.seat__name {
+    max-width: 100%;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.seat__tag {
+    min-height: 0.9rem;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+}
+
+/* Away: behind another app or a locked screen. Only shown: the seat stays theirs */
+.seat.is-away .seat__avatar,
+.seat.is-away .seat__name {
+    opacity: 0.4;
+}
+
+.seat.is-away .seat__tag {
+    color: var(--text-secondary);
+}
+
+.seat__host,
+.seat__mic,
+.seat__remove {
+    position: absolute;
+    top: 30px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.7rem;
+    background: #1c1b2b;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.seat__host {
+    top: -6px;
+    left: calc(50% - 30px);
+    color: var(--accent-yellow);
+}
+
+.seat__mic {
+    left: calc(50% + 10px);
+    color: var(--accent-green);
+}
+
+.seat__mic.is-muted {
+    color: var(--accent-red);
+}
+
+/* The host's way to free the seat of someone away who won't be back */
+.seat__remove {
+    top: -6px;
+    left: calc(50% + 10px);
+    padding: 0;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.seat--empty {
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.seat--empty .seat__avatar {
+    font-size: 1rem;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+}
+
+.seat--empty .seat__name {
+    font-weight: 600;
+}
+
+/* The host's pinned note */
+.room-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(192, 132, 252, 0.1);
+    border: 1px solid rgba(192, 132, 252, 0.25);
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.room-note[hidden],
+.room-note-add[hidden] {
+    display: none;
+}
+
+.room-note > i {
+    margin-top: 2px;
+    color: var(--accent-purple);
+}
+
+.room-note__text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.room-note__edit,
+.room-note-add {
+    border: none;
+    background: none;
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    cursor: pointer;
+}
+
+.room-note-add {
+    align-self: flex-start;
+    padding: 2px 4px;
+    font-size: 0.85rem;
+}
+
+/* Chat fills what's left of the screen */
+.room .room-chat {
+    flex: 1;
+    height: auto;
+    min-height: 130px;
+    max-height: 46vh;
+    margin-bottom: 0;
+}
+
+.chat-line--news {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.room-voice-row {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+}
+
+/* The seats show who is talking, so the bar's own row of people isn't needed here */
+.room-voice-row .voice-people {
+    display: none;
+}
+
+.room-bar {
+    display: flex;
+    gap: 8px;
+}
+
+.room-bar .text-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    font-size: 1rem;
+}
+
+.room-bar .btn {
+    flex: none;
+    width: auto;
+    padding: 0 18px;
+    font-size: 1.1rem;
+}
+
+.room .start-action-wrapper {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.room .btn-start {
+    max-width: none;
+}
+
+.room .btn-note {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.room .waiting-message {
+    margin-top: 0;
+}
+
+.room .invite-card {
+    max-width: none;
+    margin-top: 8px;
 }
 
 .btn-copy {
@@ -674,11 +909,6 @@ html, body {
     border-color: rgba(255, 107, 157, 0.3);
 }
 
-/* Players Card */
-.players-card {
-    margin-bottom: 24px;
-}
-
 .card-title {
     font-family: var(--font-display);
     font-size: 1.2rem;
@@ -692,105 +922,6 @@ html, body {
 .player-count {
     font-size: 0.9rem;
     color: var(--text-muted);
-}
-
-.player-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.player-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: var(--radius-sm);
-    animation: slideIn 0.3s ease-out;
-}
-
-@keyframes slideIn {
-    from { transform: translateX(-20px); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-}
-
-.player-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.3rem;
-    flex-shrink: 0;
-}
-
-.player-name {
-    font-weight: 700;
-    font-size: 1rem;
-    flex-grow: 1;
-}
-
-.player-badge {
-    font-size: 0.75rem;
-    padding: 3px 8px;
-    border-radius: 20px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.badge-host {
-    background: rgba(255, 107, 157, 0.2);
-    color: var(--accent-pink);
-    border: 1px solid rgba(255, 107, 157, 0.3);
-}
-
-.badge-you {
-    background: rgba(103, 232, 249, 0.2);
-    color: var(--accent-cyan);
-    border: 1px solid rgba(103, 232, 249, 0.3);
-}
-
-/* A player whose page is behind another app or a locked screen. Only shown: they keep their seat */
-.badge-away {
-    background: rgba(148, 163, 184, 0.15);
-    color: var(--text-muted);
-    border: 1px solid rgba(148, 163, 184, 0.3);
-}
-
-/* The row itself animates its opacity (slideIn), so dim what's inside it; the badge stays readable */
-.player-item.is-away .player-avatar,
-.player-item.is-away .player-name {
-    opacity: 0.5;
-}
-
-/* The host's way to free the seat of someone away who won't be back */
-.btn-remove-seat {
-    margin-left: 6px;
-    width: 28px;
-    height: 28px;
-    flex: none;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    border: 1px solid rgba(148, 163, 184, 0.3);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-}
-
-.btn-remove-seat:hover {
-    color: var(--text-primary);
-    border-color: var(--text-muted);
-}
-
-.player-placeholder {
-    text-align: center;
-    color: var(--text-muted);
-    font-style: italic;
-    padding: 20px;
 }
 
 /* Start Button */
@@ -811,6 +942,7 @@ html, body {
     margin-top: 20px;
 }
 
+/* The three dots on the random-match waiting page */
 .waiting-dots {
     display: flex;
     justify-content: center;
@@ -1696,14 +1828,6 @@ html, body {
     color: var(--accent-green);
 }
 
-/* A player's Google picture in place of their animal */
-.player-avatar img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
 /* --- Friends --- */
 .page-messages {
     width: 100%;
@@ -2061,11 +2185,6 @@ html, body {
 .voice-note {
     font-size: 0.75rem;
     color: var(--text-muted);
-}
-
-/* The floating voice bar never covers the end of the page: it can scroll above it */
-body.has-floating-voice .lobby-container {
-    padding-bottom: 88px;
 }
 
 /* In the game header the bar shares a row with the room code and Exit: smaller chips, and the

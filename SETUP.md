@@ -37,26 +37,31 @@ Still to do: check that Branding (step 2) is filled in and Audience (step 3) is 
 
 To try it on your computer, set the same variable before `python manage.py runserver`.
 
-## 3. Voice relay for mobile networks (Phase 5, about 5 minutes)
+## 3. Voice relay for mobile networks (about 5 minutes, no card)
 
-Voice in games works without this wherever phones can connect directly. Some mobile networks
-can't, and Cloudflare's TURN relays their sound (1,000 GB a month free).
+Voice in a room works without this wherever phones can connect directly. Some mobile networks
+can't, and a relay carries their sound. Metered's Open Relay gives 20 GB a month free and asks
+for no card. That is plenty here: most players talk in another app, and a relayed pair uses
+roughly 30 to 70 MB an hour.
 
-Cloudflare asks for a card or PayPal before it turns Realtime on, even for the free part. You're
-only charged past 1,000 GB a month ($0.05 a GB), far more than the game uses. A Visa or
-Mastercard debit card with international online payments switched on in your bank app should do.
-The same setup also covers step 4. (No card yet? See "Where it stands" in ROADMAP.md.)
+1. Sign up at [metered.ca/tools/openrelay](https://www.metered.ca/tools/openrelay/) (**Signup for free account**). Pick an app name: it becomes your domain, `yourname.metered.live`.
+2. In the dashboard, open **TURN Server** and copy the **API Key**.
+3. Render → word-hunt-game → Environment: add `METERED_TURN_DOMAIN` = `yourname.metered.live` and `METERED_TURN_API_KEY` = the key. Save; Render redeploys.
+4. Check: two phones on mobile data (not the same Wi-Fi) join a room, both tap **Voice**, and hear each other.
 
-1. [Cloudflare dashboard](https://dash.cloudflare.com/) → **Realtime → TURN Server** → **Create**.
-2. Copy the **Turn Token ID** and the **API Token** it shows once.
-3. Render → Environment: add `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`.
+The key stays on the server. If 20 GB runs out before the month ends, voice goes back to direct
+connections only until the 1st; nothing is charged.
 
-The token stays on the server: browsers only ever get credentials that expire in four hours.
+**Only if you ever get a card:** Cloudflare's TURN gives 1,000 GB a month free instead.
+[Cloudflare dashboard](https://dash.cloudflare.com/) → **Realtime → TURN Server** → **Create**,
+then add `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` on Render. It is used instead
+of Metered when both are set. You don't need it.
 
-## 4. Voice in rooms (Phase 6, about 5 minutes)
+## 4. The old voice rooms (skip this)
 
-Voice rooms work without this, with text chat only. For voice, they use Cloudflare's Realtime
-SFU, which shares the 1,000 GB a month with TURN.
+The 8-person voice rooms are off the home page since December 2026: the room you get from
+**Create Room** replaced them. They still exist at `/rooms/` and would need Cloudflare's Realtime
+SFU (and so a card) for voice. Nothing to do here unless you bring them back:
 
 1. [Cloudflare dashboard](https://dash.cloudflare.com/) → **Realtime → Serverless SFU**, and create an app.
 2. Copy its **App ID** and **App Secret**.

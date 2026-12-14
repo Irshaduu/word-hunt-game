@@ -3,7 +3,7 @@
  *
  * The server (voice/consumers.py) only introduces players and passes their messages over
  * /ws/voice/<room>/: each pair's offer and answer, and their network candidates. The sound
- * goes straight between browsers, or through Cloudflare's TURN relay when a network won't
+ * goes straight between browsers, or through a TURN relay (voice/ice.py) when a network won't
  * allow that, never through our server.
  *
  * Being in voice survives moving between the lobby and game pages: the next page rejoins by
@@ -27,7 +27,7 @@
     const peers = {};        // name -> {pc, audio, pending candidates, muted}
     const levels = {};       // name -> AnalyserNode, for the speaking rings
 
-    // --- The bar: in the game page's header (#voice-slot), or floating in the lobby ---
+    // --- The bar: in the page's #voice-slot (the room, the game's header), or floating ---
 
     const bar = document.createElement('div');
     bar.className = 'voice-bar';
@@ -83,6 +83,13 @@
             words.textContent = note;
             bar.appendChild(words);
         }
+        // The room draws a microphone on each talker's seat (game/static/game/js/lobby.js).
+        const voices = {};
+        if (state === 'on') {
+            voices[ME] = muted;
+            Object.keys(peers).forEach(name => { voices[name] = peers[name].muted; });
+        }
+        window.dispatchEvent(new CustomEvent('wordhunt:voice', { detail: { voices } }));
     }
 
     bar.addEventListener('click', (event) => {
@@ -307,7 +314,7 @@
             let sum = 0;
             for (const sample of samples) sum += sample * sample;
             const speaking = Math.sqrt(sum / samples.length) > 0.02 && !(name === ME && muted);
-            bar.querySelectorAll(`[data-voice="${CSS.escape(name)}"]`).forEach(el => {
+            document.querySelectorAll(`[data-voice="${CSS.escape(name)}"]`).forEach(el => {
                 el.classList.toggle('is-speaking', speaking);
             });
         });

@@ -97,11 +97,26 @@ Voice is WebRTC, peer to peer: the sound goes straight between browsers and neve
 
 - **The server only introduces.** `/ws/voice/<room>/` (`voice/consumers.py`) keeps, in memory, who is in each room's voice chat. It passes each pair's offer, answer and ICE candidates only to the player they're addressed to: a few KB per pair. The newcomer calls everyone already talking, so two players never call each other at once.
 - **Up to four.** In a mesh, each phone uploads its voice once per listener, so a fifth is turned away. Bigger rooms use an SFU (section 11).
-- **ICE servers** (`voice/ice.py`): STUN finds a direct path for most pairs. For networks that won't allow one, many mobile carriers among them, Cloudflare's TURN relays the sound. Its credentials are made server-side (the API token never reaches a browser), last four hours, are fetched once an hour, and go only to players in a room with voice.
+- **ICE servers** (`voice/ice.py`): STUN finds a direct path for most pairs. For networks that won't allow one, many mobile carriers among them, a TURN relay carries the sound. Two are supported, and one is enough: Metered's Open Relay (20 GB a month free, no card) and Cloudflare's TURN (1,000 GB free, but it asks for a card; used first if both are set). The server asks the relay for credentials once an hour, so its key never reaches a browser, and hands them only to players in a room with voice, so nobody can fetch them to relay anything else. Cloudflare's last four hours; Metered's don't expire, which is the price of no card. A relayed pair uses roughly 30 to 70 MB an hour, so 20 GB is some hundreds of relayed pair-hours a month. Without keys, voice works wherever direct paths do.
 - **Across pages.** Lobby and game are separate pages (Phase 1 decision), so `voice.js` remembers in `sessionStorage` that the player is in voice, and the next page rejoins without asking for the microphone again. On the server, the newer socket replaces the older one, and the older one's close can't take the player out.
 - **Safety.** No voice in random matches. People who blocked each other are never introduced, and their sockets pass nothing between them, even if a page tried.
 
-## 11. Voice Rooms
+## 11. The Room (December 2026)
+
+Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Word Hunt to play. So the lobby became one room, laid out like the rooms they already know, and it must cost nothing when they don't use its extras.
+
+- **One page, one socket.** The room is the lobby page (`templates/game/lobby.html`, `lobby.js`) over the lobby socket it already had (`LobbyConsumer`). Seats, chat, the host's pinned note and Start all travel on it. After a game, Play Again brings everyone back to the same room, and its chat says who won.
+- **Ten seats**, five to a row, because a game holds ten. A seat shows the player, the host's crown, "Away" (section 5), and a microphone when they're in the voice chat. Empty seats open the phone's share sheet with a link to the room.
+- **Chat is passed along, never stored**: 300 characters, one message a second per page, the last 200 lines kept by each page. People who blocked each other don't read each other: each socket reads its player's blocks from Postgres once, when it opens (never on a timer, rule 2).
+- **The host's note** is one string on the room, up to 200 characters, sent with the player list.
+- **Voice is the game's own** (section 10): peer to peer, up to four talking, with a ring on the seat of whoever speaks. `voice.js` tells the page who is in voice with a `wordhunt:voice` event, so the room draws it without knowing how voice works.
+- **Not in random matches.** Strangers get no chat, as they get no voice: nobody there could be reported.
+- **An invite link survives signing in.** `/join/ABC/` opened by someone signed out lands on the home page as `?next=`. The room's code is kept in the session, and the home page sends them on once they're signed in. Only that one shape of link is followed.
+
+## 12. Voice Rooms (off the home page)
+
+Since December 2026 nothing links here: the room above replaced it for gathering, and a public list of rooms for strangers means moderation nobody has time for. The code and its tests stay, at `/rooms/`, as the way to more than four voices if that is ever wanted.
+
 
 Rooms of up to eight where people talk and type (`voice/rooms.py`, `/ws/rooms/<id>/`). In a mesh, each of eight phones would upload its voice seven times, so rooms use Cloudflare's Realtime SFU: each phone sends its voice once, and Cloudflare forwards it to the others.
 
