@@ -1,0 +1,247 @@
+<style>
+.let{background:#0c0716;color:#fff;font-family:Fredoka,'Trebuchet MS',sans-serif;font-weight:500;touch-action:none}
+.let .night{position:absolute;inset:0;background:radial-gradient(90% 46% at 50% 100%,#4a1450 0,#2a0f3a 36%,#0c071600 100%)}
+/* Ten stars, one for each seat. */
+.let .spark{position:absolute;width:13px;margin:-7px 0 0 -7px;opacity:.16;scale:.8;transition:scale .5s cubic-bezier(.3,2,.5,1),opacity .4s}
+.let .spark.big{width:24px;margin:-12px 0 0 -12px}
+.let .spark svg{display:block;width:100%;overflow:visible}
+.let .spark.lit{opacity:.9;scale:1}
+.let .spark.lit::before{content:'';position:absolute;inset:-90%;border-radius:50%;background:radial-gradient(closest-side,var(--c),#0000);opacity:.5;z-index:-1}
+/* A warm light behind everyone. It stands still and grows with each friend who comes. */
+.let .warm{position:absolute;left:-14%;width:128%;bottom:110px;height:60%;opacity:0;transition:opacity .9s;background:radial-gradient(34% 40% at 24% 66%,#3f94ff5c,#3f94ff00),radial-gradient(34% 46% at 76% 64%,#ff8a3d55,#ff8a3d00),radial-gradient(42% 43% at 50% 47%,#9d58ff5c,#9d58ff00),radial-gradient(36% 40% at 52% 84%,#ff4f975c,#ff4f9700)}
+/* A letter is drawn once, at its biggest. After that it is only moved. */
+.let .pit{position:absolute;inset:0}
+.let .ltr{position:absolute;left:0;top:0;width:116px;height:116px;margin:-58px 0 0 -58px;cursor:grab;touch-action:none;will-change:transform}
+.let .ltr:active{cursor:grabbing}
+.let .bob,.let .bob .animal{position:absolute;inset:0;width:100%;height:100%}
+.let .bob{inset:-9%;width:118%;height:118%;transform-origin:50% 88%}
+.let .is-talking .bob{animation:let-bob .34s ease-in-out infinite}
+.let .mouth{position:absolute;translate:-50% 0;border-radius:24% 24% 50% 50%/14% 14% 86% 86%;background:radial-gradient(60% 50% at 50% 100%,#ff8db0 60%,#ff8db000 64%) #7b1440;opacity:0;transform-origin:50% 0}
+.let .is-talking .mouth{opacity:1;animation:let-chat .24s ease-in-out infinite alternate}
+.let .paint{transition:opacity .4s}
+.let .is-away .paint{opacity:.62}
+.let .zz{position:absolute;right:4%;top:2%;font-size:19px;font-weight:700;line-height:1;color:#fff;opacity:0;pointer-events:none}
+.let .zz i{font-style:normal;font-size:.68em;margin-right:1px}
+.let .is-away .zz{opacity:.9}
+/* A name is a small badge in its letter's own colour. White is only ever for what someone says. */
+.let .tag,.let .said b,.let .all b{border-radius:11px;background:var(--c);color:#fff;font-weight:600;white-space:nowrap}
+.let .tag{position:absolute;left:0;top:0;padding:1px 9px;font-size:14px;line-height:20px;box-shadow:0 0 0 2px #0c0716;pointer-events:none;will-change:transform;z-index:5;transform-origin:0 0;transition:opacity .3s}
+.let .tag.you{box-shadow:0 0 0 2px #fff}
+.let .tag.off{opacity:.75}
+.let .tag.live{box-shadow:0 0 0 3px #5cf0b6}
+/* The jelly is the floor and the Start button at once. */
+.let .under{position:absolute;left:-12%;width:124%;height:184px;background:radial-gradient(closest-side,#ff4f9d8c,#ff4f9d00)}
+.let .jelly{position:absolute;left:0;width:100%;height:150px;pointer-events:none;overflow:visible;z-index:4}
+.let .boing{position:absolute;z-index:6;left:14px;right:14px;height:74px;display:grid;place-items:center;color:#fff!important;font-size:27px!important;font-weight:700!important;letter-spacing:.01em;text-shadow:0 2px 0 #8d1462;touch-action:manipulation}
+.let .boing:disabled{font-size:19px!important;color:#ffd9ee!important}
+/* Top to bottom: the code, the host's note, what people say. */
+.let .top{position:absolute;z-index:12;left:14px;right:14px;top:14px;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;justify-items:center;pointer-events:none}
+.let .top .rnd{pointer-events:auto;width:46px;height:46px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.let .code{display:flex;margin-top:-3px}
+.let .code svg{display:block;width:58px;overflow:visible}
+.let .note{grid-column:1/-1;margin-top:7px!important;padding:5px 15px;border-radius:16px;font-size:15px;line-height:1.25;color:#ffe3f0;outline:1.5px dashed #ff8fc0;outline-offset:-1.5px;max-width:290px;text-align:center}
+/* A long note is cut to two lines; a tap shows all of it. */
+.let .note{pointer-events:auto;cursor:pointer}
+.let .note span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.let .note.whole span{-webkit-line-clamp:none}
+.let .said{grid-column:1/-1;margin-top:9px}
+.let .foot{position:absolute;z-index:17;left:14px;right:14px;bottom:16px}
+.let form{display:flex;gap:9px}
+.let form input{flex:1;height:50px;padding:0 20px!important;border-radius:25px;background:#26143c!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.let form input::placeholder{color:#c3add9}
+.let .mic{width:50px;height:50px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.let .mic[aria-pressed=true]{background:#5cf0b6!important;color:#0c0716!important}
+.let.is-starting .top,.let.is-starting .foot,.let.is-starting .tag{opacity:0;transition:opacity .25s}
+.let.is-starting .boing{color:#fff0!important;text-shadow:none}
+@keyframes let-bob{50%{transform:scale(1.045,.945)}}
+@keyframes let-chat{from{transform:scaleY(.35)}to{transform:scaleY(1.06)}}
+</style>
+
+<template>
+<div class="night"></div><div class="sky"></div>
+<div class="warm"></div><div class="pit"></div>
+<div class="under"></div>
+<svg class="jelly" aria-hidden="true"><defs>
+  <linearGradient id="let-jel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff86bd"/><stop offset=".35" stop-color="#f7479a"/><stop offset="1" stop-color="#a81a7c"/></linearGradient>
+</defs><path class="b" fill="url(#let-jel)"/><g class="dots" fill="#fff" opacity=".28"></g><path class="s" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/></svg>
+<button type="button" class="boing" data-start data-line>Start</button>
+<div class="top"><button type="button" class="rnd" aria-label="Leave the room">${leave}</button><div class="code" role="img" aria-label="Room K Q Z"></div><button type="button" class="rnd" data-invite aria-label="Invite a friend">${invite}</button><p class="note"><span>no elbows in the pile</span></p><div class="said"></div></div>
+<div class="foot"><form autocomplete="off"><button type="button" class="mic" data-mic aria-pressed="false" aria-label="Voice">${mic}</button><input type="text" aria-label="Message" placeholder="Say something" maxlength="300"></form></div>
+</template>
+
+<script>
+/* Friends are soft letters that fall, squash and settle on a floor of jelly.
+   What keeps it light on a phone:
+   - a letter is drawn once, at its biggest (BIG); after that only its transform changes;
+   - eyes jump from spot to spot and blink one at a time, so a face is repainted now and then, not every frame;
+   - talking is two CSS animations the compositor runs by itself;
+   - when the pile lies still the loop stops, at the latest four seconds after the last thing that happened (wake). */
+const ROOM = { mount(root) {
+  const $ = s => root.querySelector(s), pit = $('.pit'), btn = $('.boing'), skin = $('.jelly .b'), shine = $('.jelly .s');
+  const BIG = 58, LIFT = 52;                                        // LIFT: how far above the floor the jelly's drawing starts
+  const N = 30, h = new Float32Array(N), hv = new Float32Array(N), drawn = new Float32Array(N).fill(99);   // the jelly's surface
+  const list = [];
+  let W = 390, H = 800, floor = 640, r = BIG, want = BIG, t = 0, launch = false;
+
+  /* ---- what stands still ---- */
+  const star = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3 6.7l7.3.7l-5.5 4.8l1.7 7.1L12 17l-6.5 3.8l1.7-7.1L1.7 8.9L9 8.2Z" fill="${c}" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const SKY = [[76, 27, 1], [15, 33, 1], [50, 24], [88, 37], [30, 27], [64, 34], [8, 44], [93, 48], [38, 36], [82, 43]];
+  $('.sky').innerHTML = SKY.map(([x, y, big], i) => `<i class="spark ${big ? 'big' : ''}" style="left:${x}cqw;top:${y}cqh;--c:${CANDY[i % 6][1]}">${star(CANDY[i % 6][1])}</i>`).join('');
+  $('.code').innerHTML = [...'KQZ'].map(c => `<svg viewBox="0 0 88 92" aria-hidden="true">${strokes(c, ['#7a5aa8', '#cdb8ee', '#e9ddfb', '#ffffff'], { size: 54, x: 44, y: 44 })}</svg>`).join('');
+
+  /* ---- sizes ---- */
+  function fit() {                                                  // as big as they fit, under the place where messages go
+    const sky = Math.min(212, H * .3);
+    want = clamp(Math.sqrt(W * (H - 152 - sky) * .47 / Math.max(list.length, 3) / Math.PI), 33, Math.min(BIG, W * .15));
+  }
+  function size() {
+    W = root.clientWidth; H = root.clientHeight; floor = H - 158;
+    btn.style.top = floor + 6 + 'px'; $('.under').style.top = floor - 42 + 'px'; $('.jelly').style.top = floor - LIFT + 'px'; $('.jelly').setAttribute('viewBox', `0 0 ${W} 150`);
+    $('.dots').innerHTML = [[.14, 46, 6], [.2, 30, 3], [.82, 52, 7], [.88, 32, 3.5], [.72, 60, 3], [.3, 60, 4]].map(([x, y, s]) => `<circle cx="${W * x}" cy="${LIFT + y}" r="${s}"/>`).join('');
+    drawn.fill(99); fit(); draw(0); wake();
+  }
+
+  /* ---- the jelly ---- */
+  const node = x => clamp((x - 14) / (W - 28) * (N - 1), 0, N - 1);
+  const dip = x => { const i = node(x), a = Math.floor(i), b = Math.min(N - 1, a + 1); return h[a] + (h[b] - h[a]) * (i - a); };
+  const push = (x, f, wide = 2.6) => { const c = node(x); for (let i = 0; i < N; i++) { const d = (i - c) / wide; hv[i] += f * Math.exp(-d * d); } };
+
+  /* ---- one small step of physics ---- */
+  function step(dt) {
+    for (let i = 0; i < N; i++) hv[i] += ((h[Math.max(0, i - 1)] + h[Math.min(N - 1, i + 1)] - 2 * h[i]) * 900 - h[i] * 190 - hv[i] * 5.5) * dt;
+    for (let i = 0; i < N; i++) h[i] = clamp(h[i] + hv[i] * dt, -34, 46);
+    for (const b of list) {
+      if (b.held) { b.vx = clamp((b.tx - b.x) * 16, -1700, 1700); b.vy = clamp((b.ty - b.y) * 16, -1700, 1700); } else b.vy += 1900 * dt;
+      b.px = b.x; b.py = b.y; b.x += b.vx * dt; b.y += b.vy * dt; b.hit = null;
+    }
+    const reach = r * 2.65;
+    for (let k = 0; k < 6; k++) {
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;      // too far apart to touch
+        const d = Math.sqrt(dx * dx + dy * dy) || .01;
+        const low = dy > 0 ? b : a, up = clamp((Math.abs(dy) / d - .3) / .5, 0, 1);      // ears need a little room above them
+        const gap = r * (a.fat + b.fat + low.ears * up) - d; if (gap <= 0) continue;
+        const nx = dx / d, ny = dy / d, wa = a.held ? .12 : b.held ? .88 : .5;
+        if (!k) { const v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (v > 110) { knock(a, v, nx, ny); knock(b, v, -nx, -ny); } }
+        a.x -= nx * gap * wa; a.y -= ny * gap * wa; b.x += nx * gap * (1 - wa); b.y += ny * gap * (1 - wa);
+      }
+      for (const b of list) {
+        if (b.x < r + 3) { if (!k && b.vx < -150) knock(b, -b.vx, -1, 0); b.x = r + 3; }
+        if (b.x > W - r - 3) { if (!k && b.vx > 150) knock(b, b.vx, 1, 0); b.x = W - r - 3; }
+        const f = floor + dip(b.x) - r * b.fat;
+        if (b.y > f && !launch) { if (!k) { if (b.vy > 130) { knock(b, b.vy, 0, 1); push(b.x, b.vy * .34); } push(b.x, 1800 * dt); } b.y = f; }
+      }
+    }
+    for (const b of list) {
+      b.vx = (b.x - b.px) / dt; b.vy = (b.y - b.py) / dt;
+      if (b.hit) { b.vx -= b.hit.nx * b.hit.v * .3; b.vy -= b.hit.ny * b.hit.v * .34; }
+      b.vx *= Math.exp(-dt * (b.held ? 0 : 1.5));
+      const s = Math.hypot(b.vx, b.vy); if (s > 2300 && !launch) { b.vx *= 2300 / s; b.vy *= 2300 / s; }
+      b.va += (-b.a * 70 - b.va * 6.5 + clamp(b.vx, -700, 700) * .05) * dt; b.a = clamp(b.a + b.va * dt, -1.2, 1.2);
+      b.qv += (-b.q * 520 - b.qv * 13) * dt; b.q = clamp(b.q + b.qv * dt, -.3, .34);
+      b.fat += ((b.p.gone ? .74 : 1) - b.fat) * Math.min(1, dt * 9);
+    }
+  }
+  function knock(b, v, nx, ny) {
+    if (!b.hit || v > b.hit.v) b.hit = { v, nx, ny };
+    b.qv += clamp(v / 900, 0, 1.2) * 7 * (Math.abs(ny) > .6 ? 1 : -.8); b.va += nx * -ny * v * .004 + rand(-1, 1) * .4;
+    if (v > 320 && t - (b.rang || 0) > .12) { b.rang = t; sound.tone(150 + Math.random() * 40, { to: 78, d: .13, v: Math.min(.16, v / 6500), type: 'triangle' }); }
+  }
+
+  /* ---- drawing: only what moved, and it says how far ---- */
+  function draw(dt) {
+    let most = 0;
+    if (Math.abs(want - r) > .04) { r += (want - r) * Math.min(1, dt * 4); most = 1; }
+    const k = r / BIG;
+    for (const b of list) {
+      const sy = (1 - b.q) * (1 - (1 - b.fat) * 1.15), sx = (1 + b.q * .8) * (1 + (1 - b.fat) * .35), y = b.y + r * b.fat - r * sy;
+      const far = Math.max(Math.abs(b.x - b.dx), Math.abs(y - b.dy), Math.abs(b.a - b.da) * r, Math.abs(sy - b.ds) * r, Math.abs(k - b.dk) * r);
+      if (far < .15) continue; most = Math.max(most, far); b.dx = b.x; b.dy = y; b.da = b.a; b.ds = sy; b.dk = k;
+      b.el.style.transform = `translate(${b.x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${b.a.toFixed(3)}rad) scale(${(k * sx).toFixed(3)},${(k * sy).toFixed(3)})`;
+      const s = Math.min(1, r * 2.1 / b.tw), wide = b.tw * s; b.tag.style.transform = `translate(${clamp(b.x - wide / 2, 3, W - wide - 3).toFixed(1)}px,${(y + r * sy * .6).toFixed(1)}px) scale(${s.toFixed(3)})`;
+    }
+    let wave = 0; for (let i = 0; i < N; i++) wave = Math.max(wave, Math.abs(h[i] - drawn[i]));
+    if (wave > .25) { drawn.set(h); jelly(); most = Math.max(most, wave); }
+    return most;
+  }
+  function jelly() {
+    const P = Array.from(h, (y, i) => [14 + i / (N - 1) * (W - 28), LIFT + y]), f = n => n.toFixed(1), R = W - 14, low = LIFT + 78;
+    const top = `${P[0][0] + 22} ${f(P[1][1])}`; let d = '';
+    for (let i = 2; i < N - 2; i++) d += `Q${f(P[i][0])} ${f(P[i][1])} ${f((P[i][0] + P[i + 1][0]) / 2)} ${f((P[i][1] + P[i + 1][1]) / 2)}`;
+    skin.setAttribute('d', `M${top}${d}L${R - 22} ${f(P[N - 2][1])}Q${R + 3} ${f(P[N - 1][1] + 2)} ${R + 2} ${LIFT + 34}Q${R + 1} ${low} ${R - 34} ${low}H48Q13 ${low} 12 ${LIFT + 34}Q11 ${f(P[0][1] + 2)} ${top}Z`);
+    shine.setAttribute('d', `M${f(P[2][0])} ${f(P[2][1] + 12)}${P.slice(3, 10).map(([x, y]) => `L${f(x)} ${f(y + 11)}`).join('')}M${f(P[11][0])} ${f(P[11][1] + 11)}L${f(P[12][0])} ${f(P[12][1] + 11)}`);
+    btn.style.transform = `translateY(${f(h[N >> 1] * .55)}px)`;
+  }
+
+  /* ---- the loop: awake while something moves, asleep when it all lies still ---- */
+  let raf = 0, last = 0, calm = 0, stirred = 0, shown = false, looked = 0;      // stirred: when something last happened
+  function frame(now) {
+    const dt = clamp((now - last) / 1000, .001, .05), n = clamp(Math.round(dt * 120), 1, 5); last = now; t += dt;
+    for (let i = 0; i < n; i++) step(dt / n);
+    const since = launch ? 0 : t - stirred;
+    if (since > 1.5) { const slow = Math.exp(-dt * 7 * (since - 1.5)); for (const b of list) { b.vx *= slow; b.vy *= slow; b.va *= slow; b.qv *= slow; } for (let i = 0; i < N; i++) hv[i] *= slow; }
+    calm = draw(dt) > .2 || launch ? 0 : calm + dt;
+    if (t - looked > .1) { looked = t; eyes(); }
+    if (calm < .25 && since < 4) { raf = requestAnimationFrame(frame); return; }
+    raf = 0; for (const b of list) b.vx = b.vy = b.va = b.qv = 0; hv.fill(0);
+  }
+  function wake() { calm = 0; stirred = t; if (!raf && shown) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  new ResizeObserver(size).observe(root);
+
+  /* ---- eyes: on whoever just came in, is being carried, or speaks ---- */
+  let watched = null, till = 0;
+  function watch(b, ms) { watched = b; till = performance.now() + ms; eyes(); setTimeout(eyes, ms + 20); }
+  function eyes() {
+    if (watched && !watched.held && performance.now() > till) watched = null;
+    for (const b of list) {
+      const at = watched && watched !== b ? watched : b; turnEyes(b.look, at.x - b.x, at.y - b.y);
+    }
+  }
+  /* Between friends coming and going, one small thing at a time: a blink, a star, a breath of sleep. */
+  const alive = life(root, [
+    () => { const s = pick([...root.querySelectorAll('.spark.lit')]); s?.animate([{ opacity: .9, scale: 1 }, { opacity: .4, scale: .8 }, { opacity: .9, scale: 1 }], { duration: 1300, easing: 'ease-in-out' }); },
+    () => { const z = pick([...root.querySelectorAll('.is-away .zz')]); z?.animate([{ opacity: .9, transform: 'none' }, { opacity: 0, transform: 'translate(12px,-26px) scale(1.2)', offset: .7 }, { opacity: 0, transform: 'none', offset: .72 }, { opacity: .9, transform: 'none' }], { duration: 2000, easing: 'ease-out' }); },
+  ]);
+
+  /* ---- fingers ---- */
+  const at = e => { const b = root.getBoundingClientRect(), k = b.width / root.clientWidth || 1; return { x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k }; };
+  const held = e => list.find(x => x.held && x.el === e.target.closest('.ltr'));
+  pit.addEventListener('pointerdown', e => {
+    const b = list.find(x => x.el === e.target.closest('.ltr')); if (!b || launch) return;
+    sound.wake(); const p = at(e); Object.assign(b, { held: true, moved: 0, ox: p.x - b.x, oy: p.y - b.y, sx: p.x, sy: p.y, tx: b.x, ty: b.y });
+    b.el.style.zIndex = 3; b.el.setPointerCapture(e.pointerId); watch(b, 1e6); wake();
+  });
+  pit.addEventListener('pointermove', e => { const b = held(e); if (!b) return; const p = at(e); b.tx = p.x - b.ox; b.ty = Math.min(floor - r * .6, p.y - b.oy); b.moved = Math.max(b.moved, Math.hypot(p.x - b.sx, p.y - b.sy)); wake(); });
+  const drop = e => { const b = held(e); if (!b) return; b.held = false; b.el.style.zIndex = ''; watch(b, 700); if (b.moved < 7) hop(b, 560); if (b.moved < 7) sound.chime(list.indexOf(b)); wake(); };
+  pit.addEventListener('pointerup', drop); pit.addEventListener('pointercancel', drop);
+  const hop = (b, v) => { b.qv += 6; b.vy = -v; b.vx += rand(-40, 40); wake(); };
+
+  size();
+  return {
+    add(p, i, fast) {
+      const c = CANDY[i % CANDY.length], name = p.you ? 'You' : p.name; p.colour = c[0];
+      p.el = make(`<div class="ltr"><div class="bob">${laceLetter(p.name[0], c, { kind: p.kind, crown: p.host })}${openMouth(p.name[0])}</div><span class="zz"><i>z</i>z</span></div>`);
+      p.tag = make(`<span class="tag ${p.you ? 'you' : ''}" style="--c:${c[0]}">${esc(name)}</span>`);
+      pit.append(p.el, p.tag);
+      const b = { p, el: p.el, tag: p.tag, look: p.el.querySelector('.look'), tw: p.tag.offsetWidth, x: i ? rand(W * .24, W * .76) : W / 2, y: -70, vx: rand(-60, 60), vy: 260, a: rand(-.5, .5), va: 0, q: -.12, qv: 0, fat: 1, dx: 1e4, dy: 0, da: 0, ds: 0, dk: 0, ears: { rabbit: .62, fox: .4, dog: .08 }[p.kind] ?? .3 };
+      p.body = b; list.push(b); fit(); root.querySelectorAll('.spark')[i].classList.add('lit');
+      if (!fast) { sound.chime(i); watch(b, 1300); wake(); return; }
+      r = want; b.x = W * (.14 + (i * .37 % .76)); b.y = floor - 60 - Math.floor(i / 3) * 110; b.vy = 0; b.a = 0;
+      const was = sound.on; sound.on = false; for (let k = 0; k < 260; k++) { t += .008; step(.008); } sound.on = was; draw(0);
+    },
+    count(n) { $('.warm').style.opacity = Math.min(1, n / 6); btn.textContent = n < 2 ? 'One more friend' : 'Start'; },
+    away(p, gone) { p.el.classList.toggle('is-away', gone); p.tag.classList.toggle('off', gone); if (gone) sound.hush({ d: .5, f: 1400, to: 300, v: .08 }); else { p.body.qv -= 9; p.body.vy = -300; } wake(); },
+    talk(p, ms) { p.tag.classList.add('live'); clearTimeout(p.calm); p.calm = setTimeout(() => p.tag.classList.remove('live'), ms); },
+    say(p) { watch(p.body, 1500); hop(p.body, 300); return { x: p.body.x, y: p.body.y }; },
+    async start() {
+      sound.tone(300, { to: 70, d: .3, v: .2, type: 'triangle' }); for (let i = 0; i < N; i++) hv[i] += 620 * Math.sin(Math.PI * i / (N - 1)); list.forEach(b => { b.qv += 8; b.vy += 300; }); wake(); await wait(230);
+      for (let i = 0; i < N; i++) hv[i] -= 1500 * Math.sin(Math.PI * i / (N - 1)); sound.tone(140, { to: 900, d: .5, v: .2, type: 'triangle' }); launch = true; wake();
+      list.forEach((b, i) => { b.held = false; b.vy = -rand(1650, 2250); b.vx = rand(-260, 260); b.va = rand(-5, 5); b.qv = -13; sound.tone(520 + i * 70, { at: .1 + i * .04, d: .2, v: .05 }); }); await wait(1050);
+    },
+    clear() { root.querySelectorAll('.spark').forEach(x => x.classList.remove('lit')); launch = false; watched = null; list.splice(0).forEach(b => { b.el.remove(); b.tag.remove(); }); h.fill(0); hv.fill(0); r = want = BIG; wake(); },
+    pause() { shown = false; cancelAnimationFrame(raf); raf = 0; alive.stop(); },
+    resume() { shown = true; alive.play(); wake(); },
+    asleep: () => !raf,
+  };
+} };
+</script>

@@ -1,0 +1,31 @@
+.screen{position:absolute;inset:0;overflow:hidden;container-type:size;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;line-height:1.2}
+.screen *,.screen *::before,.screen *::after{box-sizing:border-box;margin:0}
+.screen button,.screen input{font:inherit;color:inherit;border:0;background:none;padding:0}
+.screen button{cursor:pointer;touch-action:manipulation}
+.screen button:disabled{cursor:default}
+.screen button:focus-visible,.screen input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.screen input{font-size:16px;min-width:0}
+.screen .icon{width:20px;height:20px;display:block}
+.screen .animal{display:block;width:100%;height:auto;overflow:visible}
+.screen .animal .shut{opacity:0}
+.screen .is-away .animal .open,.screen .is-blink .open{opacity:0}.screen .is-away .animal .shut,.screen .is-blink .shut{opacity:1}
+.screen .is-talking .animal .smile{opacity:0}
+.screen.is-paused *,.screen.is-paused *::before,.screen.is-paused *::after{animation-play-state:paused!important}
+
+/* What people say has a place of its own above everyone, so it never covers a name: the name's badge, then the words. */
+.said{--say:#fff;--ink:#2a1040;--hush:#ffffff1a;--hushed:#efe3ff;width:100%;display:grid;justify-items:center;gap:6px;pointer-events:none}
+.said .line{pointer-events:auto;position:relative;max-width:min(100%,340px);padding:5px 14px 5px 5px!important;border-radius:17px;background:var(--say)!important;color:var(--ink)!important;font-size:16px;font-weight:500;line-height:24px;text-align:left;will-change:transform;transition:background .5s,color .5s}
+.said b,.all b{flex:none;display:inline-block;padding:0 9px;border-radius:12px;background:var(--c);color:#fff;font-size:14px;font-weight:600;line-height:24px;white-space:nowrap}
+.said b{margin-right:4px;text-indent:0}.said span{padding-left:7px;text-indent:-7px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.said .icon{display:none;position:absolute;right:9px;bottom:5px;width:18px;height:24px}
+.said.quiet .line{background:var(--hush)!important;color:var(--hushed)!important}.said.quiet .line{padding-right:31px!important}.said.quiet .icon{display:block}
+.all{--sheet:#1a0f2e;position:absolute;z-index:16;left:10px;right:10px;top:82px;bottom:78px;border-radius:26px;background:var(--sheet);box-shadow:inset 0 0 0 1.5px #ffffff2e;animation:k-up .28s cubic-bezier(.3,1.3,.5,1) both;touch-action:pan-y}
+.all ol{height:100%;margin:0;padding:18px 16px 18px!important;list-style:none;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000}
+.all li{flex:none;display:flex;align-items:flex-start;gap:9px;font-size:16px;font-weight:500;line-height:24px;overflow-wrap:anywhere}.all li+li{margin-top:9px!important}.all li:first-child{margin-top:auto!important}.all li span{min-width:0}
+.all li.news{justify-content:center;font-size:14px;opacity:.72}
+.all .x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sheet)!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+@container (max-height:680px){.said .line:not(:last-child){display:none}}
+@keyframes k-up{from{transform:translateY(26px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.screen *,.screen *::before,.screen *::after{animation:none!important;transition-duration:.01ms!important}}
+
+.lace{font:700 100px Fredoka,'Trebuchet MS',sans-serif}
