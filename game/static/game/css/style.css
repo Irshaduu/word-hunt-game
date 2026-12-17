@@ -1,9 +1,110 @@
 /* ===========================================
-   Word Hunt — "Candy Pop" Theme
-   A cute, glassmorphic, mobile-first design
+   Word Hunt
+   Two looks live here while the pages move from one to the other (ROADMAP, Phase 8):
+   "Squishy Letters", soft lace letters in a dark night: the room so far;
+   "Candy Pop", the first look: every other page.
    =========================================== */
 
-/* --- CSS Variables (Design Tokens) --- */
+/* --- Squishy Letters: every colour of the look, in one place ---
+   Another theme, or a Christmas one, is a change here and nowhere else. The letters are kept
+   soft on purpose: the night is almost black, so anything close to white would glare. */
+:root {
+    /* The letters. For each colour: 0 the dark edge (and the name's badge), 1 the outline,
+       2 the ring, 3 the body. */
+    --pink0: #9d0f4b;  --pink1: #e43782;  --pink2: #da739f;  --pink3: #e88fb7;
+    --peach0: #a14406; --peach1: #ee8030; --peach2: #ea9554; --peach3: #f3a96c;
+    --grape0: #5114a5; --grape1: #8841e4; --grape2: #a47adc; --grape3: #bf9ee9;
+    --sky0: #0b48a0;   --sky1: #297ee5;   --sky2: #6aa0db;   --sky3: #8abbee;
+    --mint0: #036f55;  --mint1: #07be8c;  --mint2: #5cc5a4;  --mint3: #78d4ba;
+    --honey0: #976304; --honey1: #eaaf12; --honey2: #e5b941; --honey3: #eecc6c;
+    --code0: #62448c;  --code1: #a08ac4;  --code2: #b9a8d6;  --code3: #d0c5e6;
+    --robo0: #0f4ba3;                      /* Robo's badge */
+    --lace: 0.52;                          /* how strong the white flowers are */
+    --shine: 0.34;                         /* the light from above */
+    --shade: 0.26;                         /* the dark below */
+    --bunny: #d3c1cb;                      /* a rabbit's ears, and their inside */
+    --bunny-in: #e391a8;
+
+    /* The night, with a warm glow where the ground is */
+    --night: #0c0716;
+    --night-glow: #4a1450;
+    --night-far: #2a0f3a;
+    --star-off: #3a2a57;                   /* a star whose seat is empty */
+
+    /* Buttons and panels, the thin line around them, and the words on them */
+    --panel: #26143c;
+    --panel-high: #1a0f2e;                 /* what opens over the page */
+    --edge: #ffffff2e;
+    --word: #ffffff;
+    --word-soft: #cdb8e6;
+    --word-faint: #c3add9;
+    --word-pink: #ffdff0;
+    --pin: #ff8fc0;
+    --yes: #5cf0b6;                        /* done, talking, open microphone */
+    --yes-ink: #0c2a20;
+    --no: #ff9db4;                         /* muted, leave voice */
+
+    /* What people say: the only pale thing above the letters */
+    --say: #ebe2f6;
+    --say-ink: #2a1040;
+
+    /* The three jellies: the light on top, the middle, the bottom, the side, the words' shadow */
+    --jelly-top: #ff86bd; --jelly-mid: #f7479a; --jelly-low: #a81a7c; --jelly-ink: #8d1462; --jelly-glow: #ff4f9d8c;
+    --tang-top: #ffb970;  --tang-mid: #ee7415;  --tang-low: #b84a05;  --tang-ink: #833603;
+    --grape-top: #c8a3ff; --grape-mid: #8a48f0; --grape-low: #5820b4; --grape-ink: #330f78;
+}
+
+/* --- The letters, Robo and the icons, as letters.js draws them --- */
+.lace {
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 700;
+}
+
+.animal {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.animal .shut,
+.is-away .animal .open,
+.is-blink .open {
+    visibility: hidden;
+}
+
+.is-away .animal .shut,
+.is-blink .shut {
+    visibility: visible;
+}
+
+/* Robo's eyes slide round his ball */
+.robo .eye,
+.robo .open,
+.robo .shut {
+    transition: transform 0.28s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.robo .open {
+    transform: rotate(var(--lean)) scale(var(--w), var(--h));
+}
+
+.robo .shut {
+    transform: scaleX(var(--w));
+}
+
+.icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* --- Candy Pop: the first look, for the pages that haven't moved yet --- */
 :root {
     --bg-primary: #0f0e17;
     --bg-gradient-1: #1a1a2e;
