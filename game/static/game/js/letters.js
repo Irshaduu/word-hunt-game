@@ -282,11 +282,11 @@
     }
 
     /**
-     * Run `draw` once the letters' font is here. After three seconds it runs anyway, with the
-     * font the phone has, and once more if Fredoka still comes.
+     * Run `draw` once the letters' font is here (and the names', which are measured). After three
+     * seconds it runs anyway, with the font the phone has, and once more if Fredoka still comes.
      */
     function whenDrawable(draw) {
-        const font = document.fonts ? document.fonts.load(`700 100px ${FONT}`) : Promise.resolve();
+        const font = document.fonts ? Promise.all([700, 600].map(weight => document.fonts.load(`${weight} 100px ${FONT}`))) : Promise.resolve();
         let late = false;
         const first = new Promise(done => {
             const timer = setTimeout(() => { late = true; done(); }, 3000);

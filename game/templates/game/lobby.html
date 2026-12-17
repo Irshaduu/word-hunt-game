@@ -2,88 +2,113 @@
 {% load static %}
 
 {% block title %}Room {{ room_code }} | Word Hunt{% endblock %}
+{% block theme_color %}#0c0716{% endblock %}
+{# On Android the keyboard then makes the page smaller instead of covering it (lobby.js, "The keyboard"). #}
+{% block viewport_more %}, interactive-widget=resizes-content{% endblock %}
 
 {% block content %}
-{# The room: where people gather before a game and come back to after it (lobby.js). #}
-<div class="landing-bg">
-    <div class="room">
-        <header class="room-top">
-            <a href="/" class="btn-exit-lobby" title="Leave the room">
-                <i class="ph-duotone ph-sign-out"></i> Leave
-            </a>
-            <div class="room-top__name">
-                <span class="room-top__label">Room</span>
-                <span class="room-top__code" id="room-code" data-code="{{ room_code }}">{{ room_code }}</span>
-                <span class="player-count" id="player-count"></span>
-            </div>
-            <button type="button" class="btn-copy" id="btn-copy" title="Share a link to this room">
-                <i class="ph-duotone ph-share-network"></i> Invite
-            </button>
-        </header>
+{# The room: where people gather before a game and come back to after it. Everyone is a lace letter #}
+{# on a floor of jelly, which is the Start button (pile.js). lobby.js does the rest. #}
+<div class="room-page">
+<main class="room{% if not voice %} room--bare{% endif %}" id="room">
+    <header class="room-top">
+        <a href="/" class="room-round" id="btn-leave">
+            <span class="room-round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-leave"/></svg></span>
+            Leave
+        </a>
 
-        <!-- Ten seats, filled by lobby.js: who is here, who is away, who is talking -->
-        <div class="seats" id="player-list" aria-live="polite"></div>
-
-        <!-- The host's pinned note -->
-        <div class="room-note" id="room-note" hidden>
-            <i class="ph-duotone ph-megaphone" aria-hidden="true"></i>
-            <span class="room-note__text" id="room-note-text"></span>
-            <button type="button" class="room-note__edit" id="btn-note-edit" aria-label="Change the note" hidden><i class="ph-bold ph-pencil-simple"></i></button>
-        </div>
-        <button type="button" class="room-note-add" id="btn-note-add" hidden>
-            <i class="ph-duotone ph-megaphone" aria-hidden="true"></i> Pin a note for the room
+        <!-- One big button: the letters to say out loud, and under them what a tap does -->
+        <button type="button" class="room-code" id="btn-code" aria-label="Room code {% for letter in room_code %}{{ letter }} {% endfor %}. Copy it">
+            <span class="room-code__letters" id="code-letters"></span>
+            <span class="room-copy">
+                <svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>
+                <span id="copy-text">Copy code</span>
+            </span>
         </button>
 
-        {% if voice %}
-        <!-- Chat and voice: only in rooms people join by code or invite, not in random matches -->
-        <div class="room-chat" id="chat-lines" aria-live="polite"></div>
-        <div class="room-voice-row" id="voice-slot"></div>
-        <form class="room-bar" id="chat-form" autocomplete="off">
-            <input type="text" class="text-input" id="chat-input" maxlength="300" placeholder="Say something" aria-label="Message">
-            <button type="submit" class="btn btn-accent" aria-label="Send"><i class="ph-bold ph-paper-plane-right"></i></button>
-        </form>
-        {% endif %}
+        <button type="button" class="room-round" id="btn-invite">
+            <span class="room-round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-invite"/></svg></span>
+            <span id="invite-text">Invite</span>
+        </button>
 
-        <!-- Start (the host's) -->
-        <div class="start-action-wrapper" id="start-action-wrapper" style="display: {% if is_creator and not auto_start %}flex{% else %}none{% endif %};">
-            <button class="btn btn-primary btn-start" id="btn-start" disabled>
-                <i class="ph-duotone ph-rocket-launch" style="font-size: 1.4rem; margin-right: 8px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); color: white;"></i>
-                Start Game
+        <!-- The host's pinned message. Nothing is shown while nothing is pinned -->
+        <div class="pinned" id="pinned" hidden>
+            <button type="button" class="pinned__text" id="pinned-text" aria-expanded="false">
+                <svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg>
+                <span id="pinned-words"></span>
             </button>
-            <div class="btn-note" id="btn-start-note">Need at least 2 players</div>
+            <button type="button" class="pinned__off" id="pinned-off">Take it down</button>
         </div>
 
-        <!-- Everyone else waits for the host -->
-        <div class="waiting-message" id="waiting-message" style="display: {% if is_creator and not auto_start %}none{% else %}block{% endif %};">
-            <p>{% if auto_start %}A random match: it starts by itself once everyone is here.{% else %}Waiting for the host to start the game...{% endif %}</p>
-        </div>
+        <!-- What people say, in one place above everyone, so it never covers a name -->
+        <div class="said" id="said" role="log" aria-label="Messages"></div>
+    </header>
 
-        {% if friends %}
-        <!-- Friends who are online get an Invite button; their status is kept current by social/me.js -->
-        <div class="card glass-card invite-card">
-            <h2 class="card-title"><i class="ph-duotone ph-paper-plane-tilt"></i> Invite friends</h2>
+    <div class="room-stage">
+        <div class="room-sky" aria-hidden="true"></div>
+        <div class="room-warm"></div>
+        <div class="pile" role="list" aria-label="Who is here"></div>
+        <div class="room-glow"></div>
+        <canvas class="room-jelly" aria-hidden="true"></canvas>
+        <button type="button" class="room-start" id="btn-start" aria-disabled="true">
+            <span id="start-text"></span>
+            <small id="start-note"></small>
+        </button>
+    </div>
+
+    {% if voice %}
+    <!-- Chat and voice: only in rooms people join by code or invite, not in random matches -->
+    <div class="room-foot" id="room-foot">
+        <form class="room-field" id="chat-form" autocomplete="off">
+            <input type="text" id="chat-input" maxlength="300" placeholder="Say something" aria-label="Message" enterkeyhint="send">
+            <button type="submit" class="room-send" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg></button>
+        </form>
+        <div class="room-voice-slot" id="voice-slot"></div>
+    </div>
+
+    <section class="sheet" id="messages" aria-label="Everything said here" hidden>
+        <ol class="sheet__list" id="message-list" tabindex="0"></ol>
+        <button type="button" class="sheet__close" aria-label="Close the messages"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </section>
+    {% endif %}
+
+    {% if friends %}
+    <!-- Friends who are online; their status is kept current by social/me.js -->
+    <section class="sheet" id="invite-sheet" aria-label="Invite friends" hidden>
+        <div class="sheet__list sheet__list--friends">
+            <button type="button" class="jelly-btn" id="btn-share"><svg class="icon" aria-hidden="true"><use href="#icon-share"/></svg> Share a link</button>
+            <p class="sheet__note">Online now</p>
             {% for friend in friends %}
-            <div class="friend-row">
-                <div class="friend-row__who">
-                    <span class="friend-row__name">{{ friend.name }}</span>
-                    <span class="friend-status" data-friend="{{ friend.name }}" data-status="{{ friend.status }}"></span>
-                </div>
-                <button type="button" class="btn-small invite-btn" data-invite="{{ friend.name }}" data-friend="{{ friend.name }}" data-status="{{ friend.status }}">Invite</button>
+            <div class="invite-row" data-friend="{{ friend.name }}" data-status="{{ friend.status }}">
+                <span class="invite-row__face"></span>
+                <b class="badge">{{ friend.name }}</b>
+                <button type="button" class="lace-btn" data-invite="{{ friend.name }}">Invite</button>
             </div>
             {% endfor %}
-            <p class="form-note invite-result" id="invite-result" role="status"></p>
+            <p class="sheet__note" id="invite-result" role="status"></p>
         </div>
-        {% endif %}
+        <button type="button" class="sheet__close" aria-label="Close the invites"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </section>
+    {% endif %}
+
+    <!-- The host frees the seat of someone who won't be back: a tap on the sleeping letter asks first -->
+    <div class="ask" id="ask" role="dialog" aria-labelledby="ask-words" hidden>
+        <b id="ask-words"></b>
+        <button type="button" class="lace-btn" id="ask-keep">Keep</button>
+        <button type="button" class="jelly-btn" id="ask-remove">Remove</button>
     </div>
+</main>
 </div>
 
 <script>
     const ROOM_CODE = '{{ room_code }}';
     const USERNAME = '{{ username }}';
-    const IS_CREATOR = {{ is_creator|yesno:"true,false" }};
     const AUTO_START = {{ auto_start|yesno:"true,false" }};  // a random match: nobody presses Start
     const CSRF_TOKEN = '{{ csrf_token }}';
 </script>
+<script src="{% static 'game/js/letters.js' %}?v=1"></script>
+<script src="{% static 'game/js/pile.js' %}?v=1"></script>
+<script src="{% static 'game/js/lobby.js' %}?v=12"></script>
 {% if voice %}{% include "voice/voice_bar.html" %}{% endif %}
-<script src="{% static 'game/js/lobby.js' %}?v=11"></script>
 {% endblock %}

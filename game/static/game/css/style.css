@@ -30,6 +30,16 @@
     --night-glow: #4a1450;
     --night-far: #2a0f3a;
     --star-off: #3a2a57;                   /* a star whose seat is empty */
+    --pink: #ff4f97;   --pink-halo: #ff4f9780;     /* the stars, and the light around them */
+    --peach: #ff9a45;  --peach-halo: #ff9a4580;
+    --grape: #9d58ff;  --grape-halo: #9d58ff80;
+    --sky: #3f94ff;    --sky-halo: #3f94ff80;
+    --mint: #2fd6a0;   --mint-halo: #2fd6a080;
+    --honey: #ffc62e;  --honey-halo: #ffc62e80;
+    --warm-sky: #3f94ff5c;                 /* the light behind everyone */
+    --warm-peach: #ff8a3d55;
+    --warm-grape: #9d58ff5c;
+    --warm-pink: #ff4f975c;
 
     /* Buttons and panels, the thin line around them, and the words on them */
     --panel: #26143c;
@@ -38,7 +48,9 @@
     --word: #ffffff;
     --word-soft: #cdb8e6;
     --word-faint: #c3add9;
+    --word-dim: #8f7bb0;
     --word-pink: #ffdff0;
+    --pinned: #ffffff17;                   /* the host's message, and its pin */
     --pin: #ff8fc0;
     --yes: #5cf0b6;                        /* done, talking, open microphone */
     --yes-ink: #0c2a20;
@@ -47,11 +59,13 @@
     /* What people say: the only pale thing above the letters */
     --say: #ebe2f6;
     --say-ink: #2a1040;
+    --hush: #ffffff1a;                     /* the same a while later */
+    --hushed: #efe3ff;
 
     /* The three jellies: the light on top, the middle, the bottom, the side, the words' shadow */
-    --jelly-top: #ff86bd; --jelly-mid: #f7479a; --jelly-low: #a81a7c; --jelly-ink: #8d1462; --jelly-glow: #ff4f9d8c;
-    --tang-top: #ffb970;  --tang-mid: #ee7415;  --tang-low: #b84a05;  --tang-ink: #833603;
-    --grape-top: #c8a3ff; --grape-mid: #8a48f0; --grape-low: #5820b4; --grape-ink: #330f78;
+    --jelly-top: #ff86bd; --jelly-mid: #f7479a; --jelly-low: #a81a7c; --jelly-side: #7d0f58; --jelly-ink: #8d1462; --jelly-glow: #ff4f9d8c;
+    --tang-top: #ffb970;  --tang-mid: #ee7415;  --tang-low: #b84a05;  --tang-side: #733005;  --tang-ink: #833603;
+    --grape-top: #c8a3ff; --grape-mid: #8a48f0; --grape-low: #5820b4; --grape-side: #330f78; --grape-ink: #330f78;
 }
 
 /* --- The letters, Robo and the icons, as letters.js draws them --- */
@@ -102,6 +116,59 @@
     stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* --- Its two buttons: jelly for what most people are here to do, lace for the rest ---
+   Jelly is shown by the light on its edge, never by a straight white line. */
+.jelly-btn,
+.lace-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 0;
+    border-radius: 22px;
+    color: var(--word);
+    font: 600 18px/1.13 Fredoka, 'Trebuchet MS', sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.12s;
+}
+
+.jelly-btn {
+    background: linear-gradient(var(--jelly-top), var(--jelly-mid) 40%, var(--jelly-low));
+    box-shadow: 0 5px 0 var(--jelly-side), inset 0 3px 0 #ffffff59, inset 0 12px 12px -6px #ffffff4d;
+    text-shadow: 0 2px 0 var(--jelly-ink);
+}
+
+.lace-btn {
+    outline: 2px dashed var(--word-dim);
+    outline-offset: -5px;
+    background: var(--panel);
+    box-shadow: 0 5px 0 var(--night);
+}
+
+.jelly-btn:active,
+.lace-btn:active {
+    transform: translateY(4px);
+}
+
+.jelly-btn:disabled,
+.lace-btn:disabled {
+    color: var(--word-dim);
+    text-shadow: none;
+    cursor: default;
+}
+
+/* Only for someone who hears the page instead of seeing it */
+.for-reader {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* --- Candy Pop: the first look, for the pages that haven't moved yet --- */
@@ -776,408 +843,969 @@ form + .button-group {
 }
 
 /* =============================================
-   LOBBY PAGE
+   THE ROOM
+   Everyone as a lace letter on a floor of jelly
+   (templates/game/lobby.html, js/lobby.js, js/pile.js)
+
+   What keeps it light on a cheap phone, and must stay true: nothing here moves by itself, only
+   transform and opacity are animated, there is no blur and no filter, and what stands still has
+   no transform, opacity or will-change.
    ============================================= */
 
-/* The room (templates/game/lobby.html, js/lobby.js): seats, the host's note, chat, Start */
-.room {
+/* As tall as what can be seen, also on phones where 100vh is more than that */
+.room-page {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    max-width: 460px;
-    min-height: 100vh;
-    min-height: 100dvh;
-    margin: 0 auto;
-    padding: 12px 14px 20px;
-    position: relative;
-    z-index: 1;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: radial-gradient(90% 46% at 50% 100%, var(--night-glow) 0, var(--night-far) 36%, var(--night) 100%);
+    color: var(--word);
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 500;
+    line-height: 1.2;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
-.room-top {
+/* On a computer: a column in the middle of the night sky */
+.room {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    max-height: 900px;
+}
+
+.room-round,
+.room-code,
+.room-start,
+.room-send,
+.pinned button,
+.said__line,
+.sheet__close,
+.sheet__pin {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.room a:focus-visible,
+.room button:focus-visible,
+.sheet__list:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
+}
+
+/* Its height is in pixels, from pile.js, so a keyboard that makes the page smaller moves nothing here.
+   --under is what stands below the jelly: the text field, or in a random match nothing (pile.js, UNDER) */
+.room-stage {
+    --under: 80px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.room--bare .room-stage {
+    --under: 24px;
+}
+
+.room-sky,
+.pile {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* Ten stars, one for each seat. Standing still they are only part of the sky */
+.room-star {
+    position: absolute;
+    width: 13px;
+    margin: -7px 0 0 -7px;
+}
+
+.room-star.is-big {
+    width: 24px;
+    margin: -12px 0 0 -12px;
+}
+
+.room-star svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.room-star path {
+    fill: var(--star-off);
+    stroke: var(--star-off);
+}
+
+.room-star.is-lit path {
+    fill: var(--star);
+    stroke: var(--star);
+}
+
+.room-star.is-lit::before {
+    content: '';
+    position: absolute;
+    top: -90%;
+    right: -90%;
+    bottom: -90%;
+    left: -90%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--halo), transparent);
+}
+
+/* A warm light behind everyone. It grows with each friend who comes. Each light ends inside this
+   box, or a computer would show the edge */
+.room-warm {
+    position: absolute;
+    bottom: calc(110px - 15%);
+    left: -30%;
+    width: 160%;
+    height: 75%;
+    opacity: 0;
+    transition: opacity 0.9s;
+    background:
+        radial-gradient(27% 32% at 29% 53%, var(--warm-sky), transparent),
+        radial-gradient(27% 37% at 71% 51%, var(--warm-peach), transparent),
+        radial-gradient(34% 34% at 50% 38%, var(--warm-grape), transparent),
+        radial-gradient(29% 32% at 52% 67%, var(--warm-pink), transparent);
+}
+
+/* --- The letters. Each is drawn once, at its biggest; after that pile.js only moves it --- */
+.pile__letter {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 116px;
+    height: 116px;
+    margin: -58px 0 0 -58px;
+    cursor: grab;
+    touch-action: none;
+    will-change: transform;
+}
+
+.pile__letter:active {
+    cursor: grabbing;
+}
+
+.pile__body {
+    position: absolute;
+    top: -9%;
+    left: -9%;
+    width: 118%;
+    height: 118%;
+    transform-origin: 50% 88%;
+}
+
+.pile__body .animal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.pile__letter .paint {
+    transition: opacity 0.4s;
+}
+
+.pile__letter.is-away .paint {
+    opacity: 0.62;
+}
+
+/* Talking: the voice chat marks it is-speaking (voice.js), a message is-talking (pile.js) */
+.pile__letter.is-talking .pile__body,
+.pile__letter.is-speaking .pile__body {
+    animation: pile-bob 0.34s ease-in-out infinite;
+}
+
+.pile__letter .mouth {
+    position: absolute;
+    border-radius: 24% 24% 50% 50% / 14% 14% 86% 86%;
+    background: radial-gradient(60% 50% at 50% 100%, #ff8db0 60%, transparent 64%) #7b1440;
+    visibility: hidden;
+    transform-origin: 50% 0;
+}
+
+.pile__letter.is-talking .mouth,
+.pile__letter.is-speaking .mouth {
+    visibility: visible;
+    animation: pile-chat 0.24s ease-in-out infinite alternate;
+}
+
+.pile__letter.is-talking .smile,
+.pile__letter.is-speaking .smile {
+    visibility: hidden;
+}
+
+@keyframes pile-bob {
+    50% { transform: scale(1.045, 0.945); }
+}
+
+@keyframes pile-chat {
+    from { transform: scaleY(0.35); }
+    to { transform: scaleY(1.06); }
+}
+
+.pile__zz {
+    position: absolute;
+    top: 2%;
+    right: 4%;
+    visibility: hidden;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.pile__zz i {
+    margin-right: 1px;
+    font-size: 0.68em;
+    font-style: normal;
+}
+
+.is-away .pile__zz {
+    visibility: visible;
+}
+
+/* A name is a small badge in its letter's own colour. White is only ever for what someone says */
+.pile__name,
+.badge {
+    border-radius: 12px;
+    background: var(--badge);
+    color: var(--word);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pile__name {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
     display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 9px;
+    border-radius: 11px;
+    line-height: 20px;
+    box-shadow: 0 0 0 2px var(--night);
+    pointer-events: none;
+    transform-origin: 0 0;
+    will-change: transform;
+}
+
+.pile__name .icon {
+    width: 14px;
+    height: 14px;
+    margin-right: -3px;
+    stroke-width: 2.6;
+}
+
+.pile__name.is-you {
+    box-shadow: 0 0 0 2px var(--word);
+}
+
+.is-talking + .pile__name,
+.is-speaking + .pile__name {
+    box-shadow: 0 0 0 3px var(--yes);
+}
+
+.badge {
+    flex: none;
+    display: inline-block;
+    padding: 0 9px;
+    line-height: 24px;
+}
+
+/* --- The jelly: the floor and the Start button at once --- */
+.room-glow {
+    position: absolute;
+    bottom: calc(var(--under) - 64px);
+    left: -12%;
+    width: 124%;
+    height: 184px;
+    background: radial-gradient(closest-side, var(--jelly-glow), transparent);
+    pointer-events: none;
+}
+
+.room-jelly {
+    position: absolute;
+    bottom: calc(var(--under) - 20px);
+    left: 0;
+    z-index: 4;
+    width: 100%;
+    height: 150px;
+    pointer-events: none;
+}
+
+.room-start {
+    position: absolute;
+    right: 14px;
+    bottom: calc(var(--under) - 2px);
+    left: 14px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 74px;
+    padding: 0 18px;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    text-align: center;
+    text-shadow: 0 2px 0 var(--jelly-ink);
+}
+
+.room-start small {
+    font-size: 14px;
+    font-weight: 600;
+    text-shadow: 0 1px 0 var(--jelly-ink);
+}
+
+.room-start small:empty {
+    display: none;
+}
+
+/* Waiting for the host, or for one more friend */
+.room-start[aria-disabled="true"] {
+    font-size: 19px;
+    font-weight: 600;
+    cursor: default;
+}
+
+/* --- Top to bottom: the code and its copy button, the pinned message, what people say --- */
+.room-top {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    left: 14px;
+    z-index: 12;
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) 50px;
+    justify-items: center;
+    pointer-events: none;
+}
+
+.room-top a,
+.room-top button {
+    pointer-events: auto;
+}
+
+.room-round {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 5px;
+    color: var(--word-soft);
+    font: 700 11px/1 Nunito, sans-serif;
+    text-align: center;
+    text-decoration: none;
+}
+
+.room-round__circle {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--word);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.room-code {
+    display: grid;
+    justify-items: center;
+    margin-top: -5px;
+    line-height: 1;
+}
+
+.room-code__letters {
+    display: flex;
+    height: 60px;
+}
+
+.room-code__letters svg {
+    display: block;
+    width: 58px;
+    height: 60px;
+    overflow: visible;
+}
+
+.room-copy {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    margin-top: -2px;
+    padding: 0 11px 0 9px;
+    border-radius: 13px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word-soft);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.room-copy .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.room-copy .icon + .icon,
+.is-copied .room-copy .icon {
+    display: none;
+}
+
+.is-copied .room-copy {
+    background: var(--yes);
+    box-shadow: none;
+    color: var(--yes-ink);
+}
+
+.is-copied .room-copy .icon + .icon {
+    display: block;
+}
+
+/* The host's pinned message: one line, and a tap shows all of it */
+.pinned {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    max-width: min(100%, 320px);
+    margin-top: 8px;
+    border-radius: 14px;
+    background: var(--pinned);
+    color: var(--word-pink);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.pinned[hidden] {
+    display: none;
+}
+
+.pinned__text {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 100%;
+    padding: 4px 13px 4px 9px;
+    text-align: left;
+}
+
+.pinned .icon {
+    flex: none;
+    width: 15px;
+    height: 20px;
+    fill: currentColor;
+    color: var(--pin);
+}
+
+.pinned__text span {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+}
+
+.pinned.is-open {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.pinned.is-open .pinned__text span {
+    -webkit-line-clamp: none;
+}
+
+/* Only the host can take it down, and only once it is open */
+.pinned__off {
+    display: none;
+    margin-bottom: 8px;
+    padding: 6px 14px;
+    border-radius: 13px;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word);
+    font-weight: 600;
+}
+
+.is-host .pinned.is-open .pinned__off {
+    display: block;
+}
+
+/* What people say: two lines at most, and then the newest stays, quietly */
+.said {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 9px;
+}
+
+.said__line {
+    position: relative;
+    max-width: min(100%, 340px);
+    padding: 5px 14px 5px 5px;
+    border-radius: 17px;
+    background: var(--say);
+    color: var(--say-ink);
+    font-size: 16px;
+    line-height: 24px;
+    text-align: left;
+    transition: background 0.5s, color 0.5s;
+}
+
+.said__line > span {
+    display: -webkit-box;
+    overflow: hidden;
+    padding-left: 7px;
+    overflow-wrap: anywhere;
+    text-indent: -7px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.said__line .badge {
+    margin-right: 4px;
+    text-indent: 0;
+}
+
+.said__line .icon {
+    position: absolute;
+    right: 9px;
+    bottom: 5px;
+    display: none;
+    width: 18px;
+    height: 24px;
+}
+
+.said.is-quiet .said__line {
+    padding-right: 31px;
+    background: var(--hush);
+    color: var(--hushed);
+}
+
+.said.is-quiet .said__line .icon {
+    display: block;
+}
+
+/* Something that happened, not something someone said: no name, and nothing to open in a random match */
+.said__line--news {
+    padding-left: 14px;
+    font-size: 15px;
+}
+
+.said__line--news > span {
+    padding-left: 0;
+    text-indent: 0;
+}
+
+.said.is-quiet div.said__line {
+    padding-right: 14px;
+}
+
+.has-pin .said__line:not(:last-child),
+.pinned.is-open + .said,
+.has-sheet .pinned,
+.has-sheet .said {
+    visibility: hidden;
+}
+
+.has-pin .said__line:not(:last-child) {
+    display: none;
+}
+
+/* On a small phone they take less room, so the letters can be bigger (pile.js, LOW) */
+@media (max-height: 680px) {
+    .said__line:not(:last-child) { display: none; }
+    .has-pin .said__line > span { -webkit-line-clamp: 1; }
+}
+
+/* --- Bottom: the text field, and the microphone under the thumb --- */
+.room-foot {
+    position: absolute;
+    right: 14px;
+    bottom: 16px;
+    left: 14px;
+    z-index: 17;
+    display: flex;
+    gap: 12px;
+}
+
+.room-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.room-field input {
+    width: 100%;
+    min-width: 0;
+    height: 52px;
+    padding: 0 54px 0 20px;
+    border: 0;
+    border-radius: 26px;
+    outline: none;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word);
+    font: inherit;
+    font-size: 16px; /* any smaller and an iPhone zooms in */
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.room-field input:focus {
+    box-shadow: inset 0 0 0 2px var(--word-faint);
+}
+
+.room-field input::placeholder {
+    color: var(--word-faint);
+    opacity: 1;
+}
+
+/* The arrow is inside the field, and only there while something is written */
+.room-send {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.5);
+    transition: opacity 0.15s, transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.room-send::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
+    left: 3px;
+    border-radius: 50%;
+    background: linear-gradient(var(--jelly-top), var(--jelly-mid));
+}
+
+.room-send .icon {
+    position: relative;
+}
+
+.has-text .room-send {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+
+/* The voice chat's buttons, which voice.js draws: the microphone, and Leave voice while in it */
+.room-voice-slot .voice-bar {
+    gap: 8px;
+}
+
+.room-voice-slot .voice-people,
+.room-voice-slot .voice-btn span {
+    display: none; /* the letters show who talks */
+}
+
+.room-voice-slot .voice-btn {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word);
+    touch-action: manipulation;
+}
+
+.room-voice-slot .voice-btn[data-act="mute"] {
+    background: var(--yes);
+    box-shadow: none;
+    color: var(--yes-ink);
+}
+
+.room-voice-slot .voice-btn.is-muted {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--no);
+    color: var(--no);
+}
+
+.room-voice-slot .voice-btn--leave {
+    order: -1;
+    width: 44px;
+    color: var(--no);
+    background: none;
+    box-shadow: none;
+}
+
+.room-voice-slot .voice-btn[disabled] {
+    color: var(--word-faint);
+    cursor: default;
+}
+
+/* What voice has to say stands over the text field for a moment, so it covers nothing else */
+.room-voice-slot .voice-note,
+.room-voice-slot .voice-btn--hear {
+    position: absolute;
+    top: 0;
+    right: 64px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: 52px;
+    padding: 0 20px;
+    border-radius: 26px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--word-faint);
+    color: var(--word-pink);
+    font-size: 15px;
+    line-height: 18px;
+}
+
+.room-voice-slot .voice-note {
+    pointer-events: none;
+}
+
+.room-field:focus-within + .room-voice-slot .voice-note {
+    display: none;
+}
+
+.room-voice-slot .voice-btn--hear {
+    right: 116px;
+    gap: 8px;
+    background: var(--yes);
+    box-shadow: none;
+    color: var(--yes-ink);
+    font-weight: 600;
+}
+
+.room-voice-slot .voice-btn--hear span {
+    display: inline;
+}
+
+/* --- What opens over the room: everything that was said, or the friends to invite --- */
+.sheet {
+    position: absolute;
+    top: 112px;
+    right: 10px;
+    bottom: 80px;
+    left: 10px;
+    z-index: 16;
+    border-radius: 26px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    animation: sheet-up 0.28s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.sheet[hidden] {
+    display: none;
+}
+
+@keyframes sheet-up {
+    from { transform: translateY(26px); opacity: 0; }
+}
+
+.sheet__list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    height: 100%;
+    padding: 18px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    scrollbar-color: var(--edge) transparent;
+    scrollbar-width: thin;
+    touch-action: pan-y;
+}
+
+.sheet__list li {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+/* A few messages stand at the bottom, next to the field */
+.sheet__list li:first-child {
+    margin-top: auto;
+}
+
+.sheet__list li > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.sheet__list .is-news,
+.sheet__note {
+    justify-content: center;
+    color: var(--word-soft);
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Only the host sees the pins */
+.sheet__pin {
+    flex: none;
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px auto;
+    color: var(--word-dim);
+}
+
+.is-host .sheet__pin {
+    display: grid;
+}
+
+.sheet__pin[aria-pressed="true"] {
+    color: var(--pin);
+}
+
+.sheet__pin[aria-pressed="true"] .icon {
+    fill: currentColor;
+}
+
+.sheet__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+/* The friends who are online, each as their own letter. Only as tall as it has to be */
+#invite-sheet {
+    bottom: auto;
+}
+
+.sheet__list--friends {
+    gap: 12px;
+    height: auto;
+    max-height: calc(100vh - 192px);
+    padding: 20px 16px;
+}
+
+.sheet__list--friends .jelly-btn {
+    flex: none;
+    align-self: center;
+    margin-bottom: 6px;
+    padding: 14px 26px;
+}
+
+.invite-row {
+    flex: none;
+    display: none;
     align-items: center;
     gap: 10px;
 }
 
-.room-top .btn-exit-lobby {
-    position: static;
-}
-
-.room-top__name {
-    flex: 1;
-    min-width: 0;
+.invite-row[data-status="online"] {
     display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 6px;
 }
 
-.room-top__label {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
+.invite-row[hidden] {
+    display: none;
 }
 
-.room-top__code {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-    letter-spacing: 4px;
-    color: var(--accent-purple);
-}
-
-.room-top .btn-copy {
-    padding: 6px 10px;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-/* Ten seats, five to a row */
-.seats {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 14px 4px;
-    padding: 14px 8px;
-    border-radius: var(--radius-md);
-    background: var(--bg-card);
-    border: 1px solid var(--border-glass);
-}
-
-.seat {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    min-width: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--text-primary);
-    font-family: var(--font-body);
-}
-
-.seat__avatar {
+.invite-row__face {
     width: 48px;
-    height: 48px;
-    border-radius: 50%;
+}
+
+.invite-row .lace-btn {
+    margin-left: auto;
+    padding: 11px 18px;
+    font-size: 16px;
+}
+
+/* "Remove Theo?", above the sleeping letter */
+.ask {
+    position: absolute;
+    z-index: 15;
     display: flex;
     align-items: center;
-    justify-content: center;
-    font-size: 1.6rem;
-    transition: box-shadow 0.1s;
-}
-
-.seat__avatar img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.seat__avatar .robo-face { --face: 44px; }
-
-/* Speaking (voice.js sets it on anything with data-voice) */
-.seat__avatar.is-speaking {
-    box-shadow: 0 0 0 2px var(--accent-green), 0 0 12px var(--accent-green);
-}
-
-.seat__name {
-    max-width: 100%;
-    font-size: 0.72rem;
-    font-weight: 700;
+    gap: 9px;
+    padding: 10px 10px 13px 16px;
+    border-radius: 24px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+    font-size: 16px;
+    font-weight: 600;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.seat__tag {
-    min-height: 0.9rem;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--accent-cyan);
-}
-
-/* Away: behind another app or a locked screen. Only shown: the seat stays theirs */
-.seat.is-away .seat__avatar,
-.seat.is-away .seat__name {
-    opacity: 0.4;
-}
-
-.seat.is-away .seat__tag {
-    color: var(--text-secondary);
-}
-
-.seat__host,
-.seat__mic,
-.seat__remove {
-    position: absolute;
-    top: 30px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-size: 0.7rem;
-    background: #1c1b2b;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.seat__host {
-    top: -6px;
-    left: calc(50% - 30px);
-    color: var(--accent-yellow);
-}
-
-.seat__mic {
-    left: calc(50% + 10px);
-    color: var(--accent-green);
-}
-
-.seat__mic.is-muted {
-    color: var(--accent-red);
-}
-
-/* The host's way to free the seat of someone away who won't be back */
-.seat__remove {
-    top: -6px;
-    left: calc(50% + 10px);
-    padding: 0;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.seat--empty {
-    cursor: pointer;
-    color: var(--text-muted);
-}
-
-.seat--empty .seat__avatar {
-    font-size: 1rem;
-    border: 1px dashed rgba(255, 255, 255, 0.2);
-}
-
-.seat--empty .seat__name {
-    font-weight: 600;
-}
-
-/* The host's pinned note */
-.room-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: rgba(192, 132, 252, 0.1);
-    border: 1px solid rgba(192, 132, 252, 0.25);
-    font-size: 0.9rem;
-    line-height: 1.4;
-}
-
-.room-note[hidden],
-.room-note-add[hidden] {
+.ask[hidden] {
     display: none;
 }
 
-.room-note > i {
-    margin-top: 2px;
-    color: var(--accent-purple);
+.ask .jelly-btn,
+.ask .lace-btn {
+    padding: 11px 15px;
+    font-size: 16px;
 }
 
-.room-note__text {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
+/* The game starts: only the letters and the jelly are left */
+.is-starting .room-top,
+.is-starting .room-foot,
+.is-starting .pile__name {
+    opacity: 0;
+    transition: opacity 0.25s;
 }
 
-.room-note__edit,
-.room-note-add {
-    border: none;
-    background: none;
-    color: var(--text-secondary);
-    font-family: var(--font-body);
-    cursor: pointer;
+.is-starting .room-start {
+    color: transparent;
+    text-shadow: none;
 }
 
-.room-note-add {
-    align-self: flex-start;
-    padding: 2px 4px;
-    font-size: 0.85rem;
+@media (prefers-reduced-motion: reduce) {
+    .room *,
+    .room *::before,
+    .room *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
 }
-
-/* Chat fills what's left of the screen */
-.room .room-chat {
-    flex: 1;
-    height: auto;
-    min-height: 130px;
-    max-height: 46vh;
-    margin-bottom: 0;
-}
-
-.chat-line--news {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-}
-
-.room-voice-row {
-    display: flex;
-    align-items: center;
-    min-height: 30px;
-}
-
-/* The seats show who is talking, so the bar's own row of people isn't needed here */
-.room-voice-row .voice-people {
-    display: none;
-}
-
-.room-bar {
-    display: flex;
-    gap: 8px;
-}
-
-.room-bar .text-input {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 14px;
-    font-size: 1rem;
-}
-
-.room-bar .btn {
-    flex: none;
-    width: auto;
-    padding: 0 18px;
-    font-size: 1.1rem;
-}
-
-.room .start-action-wrapper {
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-
-.room .btn-start {
-    max-width: none;
-}
-
-.room .btn-note {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    text-align: center;
-}
-
-.room .waiting-message {
-    margin-top: 0;
-}
-
-.room .invite-card {
-    max-width: none;
-    margin-top: 8px;
-}
-
-.btn-copy {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-family: var(--font-body);
-    font-size: 0.85rem;
-    padding: 8px 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-copy:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--text-primary);
-}
-
-.btn-exit-lobby {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    color: var(--text-secondary);
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-weight: 600;
-    font-size: 0.75rem;
-    background: rgba(255, 255, 255, 0.05);
-    padding: 6px 10px;
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: all 0.2s ease;
-    z-index: 10;
-}
-
-.btn-exit-lobby:hover {
-    background: rgba(255, 107, 157, 0.15);
-    color: var(--accent-pink);
-    border-color: rgba(255, 107, 157, 0.3);
-}
-
-.card-title {
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.player-count {
-    font-size: 0.9rem;
-    color: var(--text-muted);
-}
-
-/* Start Button */
-.btn-start {
-    width: 100%;
-    max-width: 400px;
-    padding: 14px;
-    font-size: 1.2rem;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-/* Waiting Message */
-.waiting-message {
-    text-align: center;
-    color: var(--text-secondary);
-    margin-top: 20px;
-}
-
-/* The three dots on the random-match waiting page */
-.waiting-dots {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-
-.waiting-dots span {
-    width: 10px;
-    height: 10px;
-    background: var(--accent-purple);
-    border-radius: 50%;
-    animation: dotPulse 1.4s ease-in-out infinite;
-}
-
-.waiting-dots span:nth-child(2) { animation-delay: 0.2s; }
-.waiting-dots span:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes dotPulse {
-    0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
-    40% { transform: scale(1); opacity: 1; }
-}
-
 
 /* =============================================
    GAME PAGE
@@ -1754,6 +2382,21 @@ form + .button-group {
 }
 
 /* --- Pages: profile, privacy --- */
+.card-title {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.player-count {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
 .page-container {
     display: flex;
     flex-direction: column;
@@ -2414,29 +3057,38 @@ form + .button-group {
 }
 
 /* --- Play together --- */
-/* Invite and Play buttons show only while the friend is online (data-status from social/me.js) */
-.invite-btn[data-status="offline"],
-.invite-btn[data-status="in_game"],
+/* Play shows only while the friend is online (data-status from social/me.js) */
 .invite-form[data-status="offline"],
 .invite-form[data-status="in_game"] {
     display: none;
 }
 
-.invite-card {
-    margin-top: 24px;
-}
-
-.invite-result:empty {
-    display: none;
-}
-
-.invite-result {
-    margin: 12px 0 0;
-}
-
-
 .waiting-card {
     text-align: center;
+}
+
+/* The three dots on the random-match waiting page */
+.waiting-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.waiting-dots span {
+    width: 10px;
+    height: 10px;
+    background: var(--accent-purple);
+    border-radius: 50%;
+    animation: dotPulse 1.4s ease-in-out infinite;
+}
+
+.waiting-dots span:nth-child(2) { animation-delay: 0.2s; }
+.waiting-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotPulse {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+    40% { transform: scale(1); opacity: 1; }
 }
 
 .waiting-card .waiting-title {
@@ -2520,6 +3172,12 @@ form + .button-group {
 .voice-note {
     font-size: 0.75rem;
     color: var(--text-muted);
+}
+
+/* In the game's header only the words say that voice is connecting, and the speaker says enough */
+.header-top .voice-btn--wait,
+.header-top .voice-btn--hear span {
+    display: none;
 }
 
 /* In the game header the bar shares a row with the room code and Exit: smaller chips, and the
