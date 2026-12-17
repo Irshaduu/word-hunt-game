@@ -197,11 +197,22 @@
 }
 
 .lace-btn {
-    outline: 2px dashed var(--dash, var(--word-dim));
-    outline-offset: -5px;
+    position: relative;
     border-radius: 26px;
     background: var(--panel-low);
     box-shadow: 0 5px 0 var(--night);
+}
+
+.lace-btn::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
+    left: 3px;
+    border: 2px dashed var(--dash, var(--word-dim));
+    border-radius: 23px;
+    pointer-events: none;
 }
 
 .jelly-btn:active,
@@ -746,6 +757,12 @@ html, body {
     user-select: none;
 }
 
+.home a:focus-visible,
+.home button:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
+}
+
 /* A little coloured dust in the sky */
 .home-dust i {
     position: absolute;
@@ -1008,19 +1025,18 @@ html, body {
     display: grid;
     place-items: center;
     height: min(28vw, 100px);
+    border: 2px dashed var(--place-line);
     border-radius: 30px;
-    outline: 2px dashed var(--place-line);
-    outline-offset: -2px;
     background: var(--panel-low);
 }
 
 .join__places .is-next {
-    outline-color: var(--tang-top);
+    border-color: var(--tang-top);
     background: var(--place);
 }
 
 .join__places .is-full {
-    outline-color: transparent;
+    border-color: transparent;
     background: var(--place-full);
 }
 

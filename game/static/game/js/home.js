@@ -104,7 +104,6 @@
     document.addEventListener('visibilitychange', liveOrRest);
     veil.addEventListener('click', over.close);
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') over.close(); });
-    home.addEventListener('pointerdown', () => sound.wake());
 
     const FILLS = { ranks: () => fillRanks(1), live: fillLive };  // what a sheet asks the server for
 

@@ -410,7 +410,7 @@
     function life(root, extra = [], every = [350, 1000]) {
         let timer = 0;
         const blink = () => {
-            const awake = [...root.querySelectorAll('.animal')].filter(a => a.querySelector('.open') && !a.closest('.is-away'));
+            const awake = [...root.querySelectorAll('.animal')].filter(a => a.querySelector('.open') && !a.closest('.is-away, [hidden]'));
             const one = pick(awake);
             if (!one) return;
             one.classList.add('is-blink');
