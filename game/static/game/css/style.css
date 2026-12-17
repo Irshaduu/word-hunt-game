@@ -84,6 +84,7 @@
 /* --- The letters, Robo and the icons, as letters.js draws them --- */
 .lace {
     font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-style: normal;
     font-weight: 700;
 }
 
@@ -810,24 +811,21 @@ html, body {
     transition: transform 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 
-.logo button {
+.logo i {
     --down: 0%;
     width: var(--l);
     height: calc(var(--l) * 0.95);
     margin: 0 calc(var(--l) * -0.055);
-    padding: 0;
-    border: 0;
-    background: none;
     cursor: pointer;
     touch-action: manipulation;
     transform: translateY(var(--down)) rotate(var(--lean));
 }
 
-.logo button:nth-child(1),
-.logo button:nth-child(4) { --down: 7%; }
-.logo button:nth-child(2),
-.logo button:nth-child(3) { --down: -5%; }
-.logo button:nth-child(6) { --down: 5%; }
+.logo i:nth-child(1),
+.logo i:nth-child(4) { --down: 7%; }
+.logo i:nth-child(2),
+.logo i:nth-child(3) { --down: -5%; }
+.logo i:nth-child(6) { --down: 5%; }
 
 .logo span {
     display: block;
@@ -1235,6 +1233,7 @@ html, body {
     justify-items: center;
     gap: 12px;
     max-height: calc(100vh - 100px);
+    max-height: calc(100dvh - 100px);
     padding: 22px 18px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1255,6 +1254,10 @@ html, body {
 .sheet__body > .jelly-btn,
 .sheet__body > .lace-btn {
     padding: 13px 26px;
+}
+
+.home .sheet:focus {
+    outline: none;
 }
 
 .home .sheet--menu {
@@ -1543,9 +1546,14 @@ html, body {
     cursor: pointer;
 }
 
-/* A phone held sideways: the page scrolls, and the name is one row */
+/* A tablet or a computer has room for a bigger name */
+@media (min-width: 768px) {
+    .logo { --l: min(25.5vw, 15.5vh, 150px); }
+}
+
+/* Very low: the forms need the room, so the name is one row there */
 @media (max-height: 480px) {
-    .logo,
+    .logo { --l: min(25.5vw, 13vh); }
     .home--out .logo {
         --l: min(11vw, 20vh);
         grid-template-columns: repeat(8, auto);
@@ -1554,6 +1562,16 @@ html, body {
     .join { top: 78px; }
     .home .sheet { top: 10px; }
     .sheet__body { max-height: calc(100vh - 20px); }
+}
+
+/* A phone held sideways: one row for everyone, and the page scrolls */
+@media (max-height: 480px) and (orientation: landscape) {
+    .logo {
+        --l: min(11vw, 20vh);
+        grid-template-columns: repeat(8, auto);
+        min-height: calc(var(--l) * 0.95);
+    }
+    .is-joining .logo { visibility: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2433,6 +2451,7 @@ html, body {
     gap: 12px;
     height: auto;
     max-height: calc(100vh - 192px);
+    max-height: calc(100dvh - 192px);
     padding: 20px 16px;
 }
 

@@ -33,7 +33,7 @@
     const ready = whenDrawable(() => {
         // Coming back with an answer about a room, they are simply there. Otherwise they drop in, one by one.
         logo.classList.toggle('is-dropping', !letters.length && !(join && 'answer' in join.dataset));
-        logo.innerHTML = NAME.map(([ch, colour, lean], i) => `<button type="button" tabindex="-1" aria-hidden="true" style="--lean:${lean}deg;--i:${i}"><span>${letter(ch, colour)}</span></button>`).join('');
+        logo.innerHTML = NAME.map(([ch, colour, lean], i) => `<i aria-hidden="true" style="--lean:${lean}deg;--i:${i}"><span>${letter(ch, colour)}</span></i>`).join('');
         letters = [...logo.children].map(el => ({ el, toy: el.firstElementChild, look: el.querySelector('.look') }));
         all('[data-letter]').forEach(el => { el.innerHTML = person(el.dataset.letter); });
         all('[data-robo]').forEach(el => { el.innerHTML = robo(); });
@@ -41,7 +41,7 @@
     });
 
     logo.addEventListener('click', (event) => {
-        const i = letters.findIndex(one => one.el === event.target.closest('button'));
+        const i = letters.findIndex(one => one.el.contains(event.target));
         if (i < 0) return;
         sound.wake();
         sound.tone(TUNE[i], { d: 0.4 });
@@ -120,7 +120,8 @@
             return;
         }
         over.open(sheet);
-        sheet.scrollTop = 0;
+        sheet.tabIndex = -1;
+        sheet.focus({ preventScroll: true });  // for the keyboard and a screen reader
         if (FILLS[sheet.id]) FILLS[sheet.id]();
     });
 
@@ -223,9 +224,10 @@
         };
 
         const openJoin = (byTap) => {
-            // The name hops down, out of the way of the three places.
+            // The name hops down, below everything that Join needs.
             const top = logo.getBoundingClientRect().top - home.getBoundingClientRect().top;
-            home.style.setProperty('--drop', `${Math.round(home.clientHeight * 0.73 - top - logo.offsetHeight / 2)}px`);
+            const middle = Math.max(home.clientHeight * 0.73, join.offsetTop + join.offsetHeight + logo.offsetHeight * 0.46);
+            home.style.setProperty('--drop', `${Math.round(middle - top - logo.offsetHeight / 2)}px`);
             over.open(join, byTap);
             show();
             setTimeout(show, 600);  // and looks again once it is there
@@ -273,13 +275,12 @@
             say('A room code has three letters.', true);
         });
 
-        ready.then(() => {
-            show();
-            if (!('answer' in join.dataset)) return;
+        show();
+        if ('answer' in join.dataset) {
             openJoin(false);
-            if (still()) return;
-            places.forEach(place => place.animate([0, -7, 7, -5, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380 }));
-        });
+            ready.then(show);
+            if (!still()) places.forEach(place => place.animate([0, -7, 7, -5, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380 }));
+        }
 
         // Back in this page from the browser's cache: everything can be pressed again.
         window.addEventListener('pageshow', (event) => { if (event.persisted) empty(); });
@@ -294,8 +295,8 @@
             if (create.dataset.sent) event.preventDefault();  // one tap, one room
             create.dataset.sent = 'yes';
             squish(get('btn-create'));
+            setTimeout(() => delete create.dataset.sent, 5000);  // in case the page never left
         });
-        window.addEventListener('pageshow', () => delete create.dataset.sent);
     }
 
     const practice = get('btn-practice');
