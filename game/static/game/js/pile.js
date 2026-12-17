@@ -66,8 +66,8 @@
         let clock = 0;                            // seconds the loop has run
         let launched = false;                     // the game starts: no floor any more
         let held = false;                         // the sizes stay as they are (the keyboard is open)
-        let tight = 1;                            // smaller letters, when the pile came too high
-        let tidied = 0;
+        let tight = 1;                            // under 1: smaller letters, as the pile came too high (tidy)
+        let tidied = 0;                           // how often it was tidied since somebody came or went
         let jellyFill = null;
         let jellyLight = null;
 
@@ -179,7 +179,6 @@
                 one.x += one.vx * dt;
                 one.y += one.vy * dt;
                 one.hit = null;
-                one.lies = false;
             }
             for (let round = 0; round < 6; round++) {
                 for (let i = 0; i < friends.length; i++) {
@@ -209,6 +208,17 @@
             }
         }
 
+        /* A sleeper is lower, but not narrower: half its size in the direction nx, ny. */
+        const half = (one, nx, ny) => (one.up > 0.99 ? 1 : Math.sqrt(nx * nx + ny * ny * one.up * one.up));
+
+        /* How far apart the middles of two letters must be, when the lower one is in the direction nx, ny. */
+        function spaceFor(a, b, nx, ny) {
+            // The ears of the lower one need a little room above them.
+            const lower = ny > 0 ? b : a;
+            const above = clamp((Math.abs(ny) - 0.3) / 0.5, 0, 1);
+            return size * (half(a, nx, ny) + half(b, nx, ny) + lower.ears * above);
+        }
+
         /* Two letters never overlap. */
         function apart(a, b, first) {
             const dx = b.x - a.x;
@@ -218,13 +228,8 @@
             const far = Math.sqrt(dx * dx + dy * dy) || 0.01;
             const nx = dx / far;
             const ny = dy / far;
-            // The ears of the lower one need a little room above them. A sleeper is lower, but not narrower.
-            const lower = dy > 0 ? b : a;
-            const above = clamp((Math.abs(ny) - 0.3) / 0.5, 0, 1);
-            const part = one => (one.up > 0.99 ? 1 : Math.sqrt(nx * nx + ny * ny * one.up * one.up));
-            const gap = size * (part(a) + part(b) + lower.ears * above) - far;
+            const gap = spaceFor(a, b, nx, ny) - far;
             if (gap <= 0) return;
-            a.lies = b.lies = true;
             if (first) {
                 const speed = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
                 if (speed > 110) {
@@ -253,7 +258,6 @@
             }
             const ground = floor + dipAt(one.x) - size * one.up;
             if (one.y <= ground || launched) return;
-            one.lies = true;
             if (first) {
                 if (one.vy > 130) {
                     knock(one, one.vy, 0, 1);
@@ -262,6 +266,25 @@
                 push(one.x, 1800 * dt);  // its weight
             }
             one.y = ground;
+        }
+
+        /* Who lies on the jelly, or on someone who does. Everyone else is still in the air. */
+        function everyoneLies() {
+            const near = 3;
+            for (const one of friends) one.lies = one.held || one.y > floor + dipAt(one.x) - size * one.up - near;
+            const lying = friends.filter(one => one.lies);
+            for (const below of lying) {  // grows while it is gone through
+                for (const one of friends) {
+                    if (one.lies || one.y > below.y) continue;
+                    const dx = below.x - one.x;
+                    const dy = below.y - one.y;
+                    const far = Math.sqrt(dx * dx + dy * dy) || 0.01;
+                    if (far > spaceFor(one, below, dx / far, dy / far) + near) continue;
+                    one.lies = true;
+                    lying.push(one);
+                }
+            }
+            return lying.length === friends.length;
         }
 
         function knock(one, speed, nx, ny) {
@@ -364,15 +387,16 @@
         let playing = false;
 
         function frame(now) {
-            const dt = clamp((now - last) / 1000, 0.001, 0.05);
+            const dt = clamp((now - last) / 1000, 0.004, 0.05);
             last = now;
             clock += dt;
             const steps = clamp(Math.round(dt * 120), 1, 5);
             for (let i = 0; i < steps; i++) step(dt / steps);
+            const falling = !launched && !everyoneLies();
 
             // A second and a half after the last thing that happened, everything that lies slows down.
-            const since = launched ? 0 : clock - stirred;
-            if (since > 1.5) {
+            const since = clock - stirred;
+            if (since > 1.5 && !launched) {
                 const slow = Math.exp(-dt * 7 * (since - 1.5));
                 for (const one of friends) {
                     if (!one.lies) continue;
@@ -383,10 +407,9 @@
                 }
                 for (let i = 0; i < NODES; i++) pulls[i] *= slow;
             }
-            calm = draw(dt) > 0.2 || launched ? 0 : calm + dt;
+            calm = draw(dt) > 0.2 ? 0 : calm + dt;
             if (clock - looked > 0.1) eyes();
-            const falling = friends.some(one => !one.lies && !one.held);  // nobody is left hanging in the air
-            if (falling || (calm < 0.25 && since < 4)) {
+            if (falling || (calm < 0.25 && since < 4)) {  // nobody is left hanging in the air
                 raf = requestAnimationFrame(frame);
                 return;
             }
@@ -425,7 +448,10 @@
         function stop() {
             cancelAnimationFrame(raf);
             raf = 0;
-            for (const one of friends) one.vx = one.vy = one.turn = one.wobble = 0;
+            for (const one of friends) {
+                one.vx = one.vy = one.turn = one.wobble = 0;
+                one.goal = null;
+            }
             pulls.fill(0);
         }
 
@@ -433,29 +459,25 @@
             calm = 0;
             stirred = clock;
             if (raf || !playing) return;
-            last = performance.now();
+            last = performance.now() - 16;  // a first step of no time at all would count as great speed
             raf = requestAnimationFrame(frame);
         }
 
         /* Let everything fall into place without showing it. */
         function settle() {
-            const until = sound.until;
+            const loud = sound.until;
             sound.until = 0;
             for (let again = 0; again < 6; again++) {
                 size = want;
                 for (const one of friends) one.up = one.away ? 0.74 : 1;
-                for (let i = 0; i < 120 || (i < 400 && friends.some(one => !one.lies)); i++) step(0.008);
+                for (let i = 0; i < 100 || (i < 500 && !everyoneLies()); i++) step(0.008);
                 if (!friends.length || Math.min(...friends.map(one => one.y - size * (one.up + one.ears))) >= skyline()) break;
                 tight *= 0.94;
                 fit();
             }
-            sound.until = until;
+            sound.until = loud;
             stop();
-            dips.fill(0);
-            for (const one of friends) {
-                one.angle = one.squash = 0;
-                one.goal = null;
-            }
+            for (const one of friends) one.angle = one.squash = 0;
             draw(0);
             eyes();
         }
@@ -533,22 +555,23 @@
             one.words.innerHTML = html;
         }
 
-        function add(person, quiet) {
-            const look = lookOf(person.name);
+        function add(who, quiet) {
+            const look = lookOf(who.name);
             const one = {
-                ...person,
+                ...who,
                 robo: look.animal === 'robo',
                 animal: look.animal,
                 el: make(`<div class="pile__letter" role="listitem"><div class="pile__body" aria-hidden="true"></div><span class="pile__zz" aria-hidden="true"><i>z</i>z</span><span class="for-reader"></span></div>`),
-                tag: make(`<span class="pile__name${person.you ? ' is-you' : ''}" style="--badge:${badgeOf(person.name)}" aria-hidden="true"></span>`),
+                tag: make(`<span class="pile__name${who.you ? ' is-you' : ''}" style="--badge:${badgeOf(who.name)}" aria-hidden="true"></span>`),
                 x: W / 2, y: -70, vx: 0, vy: 260, angle: rand(-0.5, 0.5), turn: 0, squash: -0.12, wobble: 0,
-                up: person.away ? 0.74 : 1, lies: false, goal: null, rang: 0,
+                up: who.away ? 0.74 : 1, lies: false, goal: null, rang: 0,
                 drawn: { x: 1e4, y: 0, angle: 0, tall: 0, scale: 0 },
             };
             one.body = one.el.querySelector('.pile__body');
             one.words = one.el.querySelector('.for-reader');
             one.el.dataset.voice = one.name;  // voice.js marks it while they speak
             one.el.classList.toggle('is-away', !!one.away);
+            one.el.style.transform = one.tag.style.transform = 'translate(-500px,0)';  // nowhere, until it is drawn
             dress(one);
             pit.append(one.el, one.tag);
             write(one);
@@ -610,7 +633,7 @@
             warm.style.opacity = Math.min(1, friends.length / 6);
         }
 
-        let resettle = false;   // someone came, went or turned while the pile couldn't be seen
+        let resettle = false;   // something changed while the page was behind another app
 
         /**
          * Make the pile match this list: [{name, you, host, away}], in the order they came. The
@@ -624,46 +647,43 @@
             quiet = quiet || !playing || still();
             const came = [];
             const left = [];
-            let moved = false;
+            let turned = false;  // someone fell asleep or woke up
             for (const one of [...friends]) {
                 if (people.some(p => p.name === one.name)) continue;
                 remove(one, quiet);
                 left.push(one.name);
-                moved = true;
             }
-            for (const person of people) {
-                const one = friends.find(f => f.name === person.name);
+            for (const who of people) {
+                const one = friends.find(f => f.name === who.name);
                 if (!one) {
                     // On a fresh page everyone else is here already, and you drop in.
-                    const drop = playing && !still() && person.you;
-                    add(person, quiet && !drop);
-                    came.push(person.name);
-                    moved = true;
+                    const drop = playing && !still() && who.you;
+                    add(who, quiet && !drop);
+                    came.push(who.name);
                     continue;
                 }
-                if (one.host !== person.host) {
-                    one.host = person.host;
+                if (one.host !== who.host) {
+                    one.host = who.host;
                     dress(one);
                 }
-                if (one.away !== person.away) {
-                    one.away = person.away;
+                if (one.away !== who.away) {
+                    one.away = who.away;
                     setAway(one, quiet);
-                    moved = true;
+                    turned = true;
                 }
             }
             friends.forEach(tell);
-            if (!moved) return { came, left };
-            count(quiet);
-            tidied = 0;
-            tight = 1;
-            fit();
-            if (!quiet) {
-                wake();
-            } else if (playing || still()) {
-                settleAround();
-            } else {
-                resettle = true;
+            if (came.length || left.length) {
+                count(quiet);
+                tight = 1;
+                fit();
+            } else if (!turned) {
+                return { came, left };
             }
+            tidied = 0;
+            if (!quiet) wake();
+            else if (document.hidden) resettle = true;
+            else settleAround();
             return { came, left };
         }
 
@@ -745,7 +765,7 @@
         const inHand = event => friends.find(one => one.finger === event.pointerId);
 
         stage.addEventListener('pointerdown', event => {
-            if (launched) return;
+            if (launched || event.button > 0) return;
             const one = letterOf(event);
             const at = point(event);
             if (!one) {
@@ -783,6 +803,7 @@
             one.held = false;
             one.finger = null;
             one.el.style.zIndex = '';
+            tidied = 0;
             watch(one, 700);
             wake();
             if (one.moved > 7 || event.type === 'pointercancel' || onTap(one.name)) return;

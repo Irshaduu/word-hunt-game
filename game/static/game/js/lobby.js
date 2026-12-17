@@ -56,6 +56,7 @@
         clearTimeout(retry);
         const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const socket = new WebSocket(`${scheme}//${window.location.host}/ws/lobby/${ROOM_CODE}/`);
+        let listed = false;  // this connection has said who is here
         ws = socket;
         fresh = true;
 
@@ -79,7 +80,9 @@
 
         socket.onmessage = (event) => {
             const message = JSON.parse(event.data);
-            if (message.type === 'game_starting') startGame();
+            if (message.type === 'player_update') listed = true;
+            // A start before any list: it started while this page was away, and its clock is running.
+            if (message.type === 'game_starting' && !listed) goToGame();
             else ready.then(() => handle(message));
         };
     }
@@ -106,6 +109,9 @@
                 break;
             case 'chat':
                 heard(message.from, message.text);
+                break;
+            case 'game_starting':
+                startGame();
                 break;
             case 'match_cancelled':
                 // A random match the others never arrived at: back into the queue.
@@ -224,7 +230,7 @@
 
     start.addEventListener('click', () => {
         // A second tap while the first is on its way would start the game twice.
-        if (start.getAttribute('aria-disabled') === 'true' || Date.now() - pressedAt < 3000) return;
+        if (start.getAttribute('aria-disabled') === 'true' || !connected() || Date.now() - pressedAt < 3000) return;
         pressedAt = Date.now();
         send({ type: 'start_game' });
     });
@@ -234,8 +240,7 @@
     function startGame() {
         if (starting) return;
         starting = true;
-        // It started while this page was away: the game's clock is running, so straight on to it.
-        if (fresh || hidden()) {
+        if (hidden()) {
             goToGame();
             return;
         }
@@ -324,7 +329,8 @@
 
     function keepRow(row) {
         if (!list) return;
-        const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+        // Whoever scrolled up to read stays there. Closed, the list isn't measured at all.
+        const atEnd = !messages.hidden && list.scrollHeight - list.scrollTop - list.clientHeight < 60;
         list.appendChild(row);
         while (list.children.length > KEPT) list.firstElementChild.remove();
         if (atEnd) toEnd();
@@ -515,6 +521,7 @@
                 typing = true;
                 clearTimeout(letGoTimer);
                 pile.hold(true);
+                messages.classList.add('is-typing');
                 openMessages(false);
             }
             // An iPhone's keyboard lies over the page; Android's makes the page smaller.
@@ -528,6 +535,7 @@
             typing = false;
             if (document.activeElement === field) field.blur();  // put away with the phone's own key
             foot.style.bottom = messages.style.top = messages.style.bottom = '';
+            messages.classList.remove('is-typing');
             if (!byTap) closeSheet();
             letGoTimer = setTimeout(letGo, 1000);
         }

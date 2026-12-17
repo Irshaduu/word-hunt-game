@@ -1632,6 +1632,11 @@ form + .button-group {
     display: none;
 }
 
+/* With the keyboard open there is only the night around it, not pieces of letters */
+.sheet.is-typing {
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 0 0 100vmax var(--night);
+}
+
 @keyframes sheet-up {
     from { transform: translateY(26px); opacity: 0; }
 }
