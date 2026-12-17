@@ -14,9 +14,11 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 | 5. Voice in games | Talk to up to 3 others during a game | Done; try on two phones |
 | 6. Voice rooms | Rooms where up to 8 people talk | Built, then taken off the home page |
 | 7. The room | One room to gather, chat, talk and play, like the apps players already use | Done; try on phones |
+| 8. The new look | Squishy Letters: the logo's own letters, alive, on every page | Picked; next to build |
 
-## Where it stands (14 December 2026)
+## Where it stands (17 December 2026)
 
+- **The new look is picked, not built yet.** The owner saw live models of six rooms and two whole-app themes, and chose Squishy Letters. The model, its code and the build guide are in [design/squishy-letters](design/squishy-letters/README.md). Next: the room (Phase 8).
 - **A cleaner home page (branch `ui-polish`, not merged yet).** Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. A guest stays, and a PIN or Google on the profile page makes the account theirs for good. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. The round buttons at the top have small names under them. On phones the floating words are gone.
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
 - **One room.** The lobby page is now the room: ten seats, chat, the host's pinned note, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
@@ -170,6 +172,24 @@ Done:
 - Budget: a full 8-person room uses roughly 1–1.3 GB an hour of Cloudflare's 1,000 GB, so about 800 room-hours a month fit. Render only carries a room's small messages: who is in it, chat lines, and the SFU offers and answers.
 
 Done when: 8 people talk in a room for an hour, and the owner can mute and kick. Checked in the browser with two players: the room listed and joined, chat both ways, mute (still on after a reload), remove (told, sent back, can't return), lock, and the owner's reload keeping the room. The check found three bugs, now fixed: the chat box covered the member menu, a reload undid a mute, and a reload cost the owner the room. Voice through the SFU needs the Cloudflare keys and real people: 8 people for an hour is still to do.
+
+## Phase 8 — The new look
+
+Decided with the owner, from live models:
+
+- **Squishy Letters, on every page.** The app was already dark, pink and in Fredoka, and its icon is these letters, so the app moves to the look instead of the room being fitted to the app.
+- **Names and messages never mix.** A name is a badge in its letter's own colour; what people say is white, in one place above everyone.
+- **It must be lighter than what it replaces.** Measured as a slow phone, today's home page never stops working, because its background is redrawn forever. The rules and the numbers are in [the build guide](design/squishy-letters/README.md).
+- **One theme.** Its colours live in one place, so another can come later. No theme switch for now.
+
+To do, one step at a time, each shown to the owner before the next:
+
+- [ ] The letters and the room.
+- [ ] Home, signed in and signed out.
+- [ ] The top of the game, the chosen word, GO! and the winner.
+- [ ] Sign-in, the waiting page, profile, friends, ranks and privacy.
+
+Done when: a room of ten friends on real phones feels smooth and calm, and the owner is proud to show it.
 
 ## How each phase is built
 

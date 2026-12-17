@@ -24,6 +24,7 @@ From "The $0 budget" in ROADMAP.md:
 - `social/`: friends and blocks (`rules.py`), who is online (`presence.py`), notices on every page over `/ws/me/` (`me.js`).
 - `voice/`: voice in the room and the game, peer to peer (`VoiceConsumer`, `ice.py`, `voice.js`). The older 8-person voice rooms (`rooms.py`, `RoomConsumer`, `sfu.py`, `room.js`, reports) are off the home page but still at `/rooms/`.
 - One stylesheet, `game/static/game/css/style.css`. No build step.
+- `design/`: the look being built, Squishy Letters (a live model, its code and the build guide), and `slow-phone.mjs`, which measures how hard a page works on a slow phone. `design/library/` holds the other designs and is never committed.
 
 ## Who plays, and how
 
