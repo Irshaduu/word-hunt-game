@@ -106,11 +106,11 @@ Voice is WebRTC, peer to peer: the sound goes straight between browsers and neve
 
 Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Word Hunt to play. So the lobby became one room, laid out like the rooms they already know, and it must cost nothing when they don't use its extras.
 
-- **One page, one socket.** The room is the lobby page (`templates/game/lobby.html`, `lobby.js`) over the lobby socket it already had (`LobbyConsumer`). Seats, chat, the host's pinned note and Start all travel on it. After a game, Play Again brings everyone back to the same room, and its chat says who won.
-- **Ten seats**, five to a row, because a game holds ten. A seat shows the player, the host's crown, "Away" (section 5), and a microphone when they're in the voice chat. Empty seats open the phone's share sheet with a link to the room.
+- **One page, one socket.** The room is the lobby page (`templates/game/lobby.html`, `lobby.js`) over the lobby socket it already had (`LobbyConsumer`). Who is here, the chat, the host's pinned message and Start all travel on it. After a game, Play Again brings everyone back to the same room, and its first line says who won.
+- **Ten places**, because a game holds ten. How everyone looks, sleeps (section 5) and talks is section 14.
 - **Chat is passed along, never stored**: 300 characters, one message a second per page, the last 200 lines kept by each page. People who blocked each other don't read each other: each socket reads its player's blocks from Postgres once, when it opens (never on a timer, rule 2).
-- **The host's note** is one string on the room, up to 200 characters, sent with the player list.
-- **Voice is the game's own** (section 10): peer to peer, up to four talking, with a ring on the seat of whoever speaks. `voice.js` tells the page who is in voice with a `wordhunt:voice` event, so the room draws it without knowing how voice works.
+- **The host's pinned message** is one string on the room, up to 200 characters, sent with the player list. The host pins something that was said; an empty string takes it down.
+- **Voice is the game's own** (section 10): peer to peer, up to four talking. `voice.js` tells the page who is in voice with a `wordhunt:voice` event, and marks whoever speaks on any element with their name in `data-voice`, so the room draws both without knowing how voice works.
 - **Not in random matches.** Strangers get no chat, as they get no voice: nobody there could be reported.
 - **An invite link survives signing in.** `/join/ABC/` opened by someone signed out lands on the home page as `?next=`. The room's code is kept in the session, and the home page sends them on once they're signed in. Only that one shape of link is followed.
 
@@ -138,6 +138,26 @@ The owner asked for a home page with no clutter: nothing to read twice, nothing 
 - **Signed in, four even buttons** in a grid: Create and Join, then Random match and Practice with Robo. On phones each label breaks into two short lines so all four read the same.
 - **The round buttons at the top** each have a small name under them (Menu, Live, Ranks, Friends, Profile): one class, `.top-btn`, in place of five copies of an inline style. The Menu button scrolls with the page like the rest.
 - **The floating words** are down to four, fainter, and hidden under 768px, where they drifted behind the buttons.
+
+## 14. The New Look: Squishy Letters (December 2026)
+
+The owner picked the look from live models. The model, its code, and the rules that keep it light are in [design/squishy-letters](design/squishy-letters/README.md). It moves into the app page by page (Phase 8 in [ROADMAP.md](ROADMAP.md)), and the room came first.
+
+- **One file draws everyone** (`js/letters.js`). A player is the first letter of their name: seven layers of the same SVG text make the lace, with a face and the ears of their animal. Robo is a ball of glass. There are no pictures and no library. Animal and colour come from the name alone (`lookOf`), with the sum the room always used, so everyone sees the same friend and nobody lost their animal. Google pictures stay on the profile and friends pages.
+- **Every colour is a variable** at the top of `style.css`, so another theme is a change in one place.
+- **The pile** (`js/pile.js`) is a small physics loop: up to ten balls on a surface of thirty points. A letter is drawn once, at its biggest, and after that only its transform changes. The jelly changes its shape on every frame, so it has a canvas of its own. The loop stops when everything lies still, behind another app, and while a list is open over it.
+- **Only what changed is touched.** The server sends the whole list each time somebody switches apps. `show()` compares it with who is there, and adds, removes, wakes or puts to sleep. The first list after connecting says who is here, not who just came, so those are placed unseen: nobody falls from the sky for something that happened while nobody looked.
+- **Names and messages never mix.** A name is a badge in its letter's colour, never wider than the letter. What people say is in one place above everyone, two lines at most, and the pile stays below it: a newcomer takes the lowest free place, and a letter that still lies too high hops down. If there is no lower place, everyone gets a little smaller (`tidy()`).
+- **A start needs no second page.** `game_starting` throws the letters into the sky for 1.3 seconds (it was a wait of 2.5), and then the game opens. A page that was away goes straight on, because the game's clock is running.
+- **The keyboard** covers half a phone. While someone types, the pile rests and keeps its place, and the messages stand right above the field. Android makes the page smaller (`interactive-widget=resizes-content`), an iPhone lays the keyboard over it, and `followKeyboard()` in `lobby.js` places both from what `visualViewport` says can be seen.
+- **The connection** is retried for as long as the page is open (it gave up after ten tries), at once when the phone is back online or back in front. After a second and a half without it, the jelly says "Reconnecting…", and what was typed waits in the field.
+- **Lighter than what it replaced.** Measured as a phone six times slower than the owner's laptop (`design/slow-phone.mjs`, the middle of three runs, plugged in, 18 December 2026):
+
+| | The room before | The lace room |
+|---|---|---|
+| Work in every second, ten friends just standing there | 101 ms | 12 ms |
+| Late frames while nine friends arrive within two seconds | 2% (a list that grew) | 4% (nine letters falling) |
+| Late frames while a message comes in | 0% (a line of text) | 2% (it flies, the letter hops) |
 
 ---
 *By constraining the system to $0 and acknowledging the <200 user limit, these constraints led to custom state machines and a hybrid audio synthesis model, resulting in a lightweight and efficient MVP without introducing unnecessary infrastructure complexity.*

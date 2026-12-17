@@ -113,7 +113,7 @@ Easy to miss:
 
 One step at a time on a branch, each with small commits, tests, pictures for the owner, and their yes.
 
-1. **The letters and the room.** The biggest step, and the one the owner cares about most.
+1. **The letters and the room.** The biggest step, and the one the owner cares about most. Built on 18 December 2026: section 14 in [ARCHITECTURE.md](../../ARCHITECTURE.md) has what it does beyond the model and its numbers. `node design/friends.mjs KQZ` fills a local room with pretend friends, for this and the next steps.
 2. **Home**, signed in and signed out, with Join.
 3. **The top of the game, the chosen word, GO!, and the winner.** Ten players need two rows of five small letters, or something better: show it.
 4. **The rest in the same colours and buttons:** sign-in, choosing a name, the random match waiting page, profile, friends, ranks, privacy. There is no model of these yet: make a quick one first.

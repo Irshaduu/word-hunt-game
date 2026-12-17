@@ -14,14 +14,15 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 | 5. Voice in games | Talk to up to 3 others during a game | Done; try on two phones |
 | 6. Voice rooms | Rooms where up to 8 people talk | Built, then taken off the home page |
 | 7. The room | One room to gather, chat, talk and play, like the apps players already use | Done; try on phones |
-| 8. The new look | Squishy Letters: the logo's own letters, alive, on every page | Picked; next to build |
+| 8. The new look | Squishy Letters: the logo's own letters, alive, on every page | The room is built; home is next |
 
-## Where it stands (17 December 2026)
+## Where it stands (18 December 2026)
 
-- **The new look is picked, not built yet.** The owner saw live models of six rooms and two whole-app themes, and chose Squishy Letters. The model, its code and the build guide are in [design/squishy-letters](design/squishy-letters/README.md). Next: the room (Phase 8).
+- **The room has the new look** (branch `squishy-letters`, not merged yet). Everyone is a soft lace letter on a floor of jelly, and the jelly is Start. The server, its messages and the rules did not change. Section 14 in [ARCHITECTURE.md](ARCHITECTURE.md) says how it works. Next, after the owner's yes: the home page (Phase 8).
+- **The look itself** was chosen from live models of six rooms and two whole-app themes. The model, its code and the build guide are in [design/squishy-letters](design/squishy-letters/README.md). `node design/friends.mjs KQZ` fills a room on this computer with pretend friends.
 - **A cleaner home page (branch `ui-polish`, not merged yet).** Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. A guest stays, and a PIN or Google on the profile page makes the account theirs for good. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. The round buttons at the top have small names under them. On phones the floating words are gone.
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
-- **One room.** The lobby page is now the room: ten seats, chat, the host's pinned note, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
+- **One room.** The lobby page is now the room: ten places, chat, the host's pinned message, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
 - **A relay with no card.** Voice can use Metered's free Open Relay (20 GB a month) instead of Cloudflare's. It needs a free Metered account: step 3 in [SETUP.md](SETUP.md).
 - **Merged.** Phases 1–6 and the room went into `main` on 14 December 2026 (pull request #2), and Render deploys `main`.
 - **Versions are pinned.** Every package has an exact version in `requirements.txt`, and `.python-version` sets Python 3.12 for Render and CI. Nothing was upgraded.
@@ -184,7 +185,7 @@ Decided with the owner, from live models:
 
 To do, one step at a time, each shown to the owner before the next:
 
-- [ ] The letters and the room.
+- [x] The letters and the room.
 - [ ] Home, signed in and signed out, with Join as a second main button where the code is typed in lace letters.
 - [ ] The top of the game, the chosen word, GO! and the winner.
 - [ ] Sign-in, the waiting page, profile, friends, ranks and privacy.
