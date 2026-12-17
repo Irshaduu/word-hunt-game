@@ -167,7 +167,7 @@ The home page:
 - **Who you would be.** Signed out, your own letter stands in the field as you type a name, because animal and colour come from the name alone. The eight letters watch you type, and look away from your PIN.
 - **What opens over a page** is one helper for both pages (`overlays()` in `letters.js`): one thing at a time, and the phone's own Back closes it instead of leaving the page.
 - **No icon font.** Home and the room draw their own icons (`ICONS` in `letters.js`), so a first visit loads 70 KB from other websites and not 258. The page itself went from 9.4 to 3.4 KB zipped, since its script is a cached file now. The pages that haven't moved yet still load the font, through a block in `base.html`.
-- **Measured the same way**, but both on battery: left alone, the old home page worked 127 ms in every second signed in and 87 ms signed out, as its background was drawn again forever. The new one works 28 ms and 6 ms.
+- **Measured the same way**: left alone, the old home page worked 133 ms in every second signed in and 91 ms signed out, as its background was drawn again forever. The new one works 30 ms and 14 ms.
 
 ---
 *By constraining the system to $0 and acknowledging the <200 user limit, these constraints led to custom state machines and a hybrid audio synthesis model, resulting in a lightweight and efficient MVP without introducing unnecessary infrastructure complexity.*
