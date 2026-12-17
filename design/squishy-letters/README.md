@@ -33,7 +33,7 @@ Put the colours in variables at the top of `style.css` (night, panels, lines, th
 
 Suggestions, in the spirit of what the owner liked. Tell them which you used.
 
-- **The same friend looks the same everywhere, to everyone.** Animal and colour come from the name, not from the order of sitting. Keep `getAvatarForName` in `lobby.js` as it is, special names too, so nobody loses their animal: 🐱 cat, 🐶 dog, 🦊 fox, 🐰 rabbit, 🐻 bear, 🐼 panda, 🐨 koala, 🦁 lion, 🐸 frog, 🐵 monkey. Take the colour from another part of the same number (`Math.floor(hash / 10) % 6`).
+- **The same friend looks the same everywhere, to everyone.** Animal and colour come from the name, not from the order of sitting as in the model. Move `getAvatarForName` from `lobby.js` into the shared file, with the same sum, the same order and the same special names, so nobody loses their animal: 🐱 cat, 🐶 dog, 🦊 fox, 🐰 rabbit, 🐻 bear, 🐼 panda, 🐨 koala, 🦁 lion, 🐸 frog, 🐵 monkey. Take the colour from another part of the same number: `Math.floor(Math.abs(hash) / 10) % 6`.
 - **`player_update` comes all the time**, each time someone switches apps. Never rebuild the pile. Compare with who is there, and only add, remove, wake or put to sleep what changed.
 - **Coming back to the page** must not replay what was missed: whoever came meanwhile is simply there, with no rain of letters and no sounds.
 - **Not the host:** the jelly is still the floor, but it says "Waiting for Asha" (the host's name) and can't be pressed. If they become the host, it becomes Start.
@@ -66,7 +66,7 @@ What made the difference, and must stay true in the game:
 
 1. **When nothing moves, nothing runs.** No endless animations and no loop at rest. One timer (`life`) does one small thing at a time: a blink, a star. The pile stops at the latest four seconds after the last thing that happened.
 2. **A letter is drawn once**, at its biggest. After that only `transform` and `opacity` change. Never change its width, a CSS variable it inherits, or anything inside it on every frame.
-3. **Moving transforms use pixels**, not %, `vw` or `cqh`, and an element has one animation at a time (nest two elements for two). Otherwise the browser quietly moves the work to the page's own thread. Both happened here.
+3. **One animation on an element at a time** (nest two elements for two), with its distances in pixels, not %, `vw` or `cqh`. Otherwise the browser can quietly move the work to the page's own thread. It did here, when the winner's letters hopped and squashed at once.
 4. **No `backdrop-filter`, no `filter` on things that move, nothing animated but `transform` and `opacity`.** Today's pages break this: `gradientShift` redraws the background of every page but the game, forever; `confettiFall` moves 60 pieces with `top`; `shrink` animates a width; and blur sits in 14 places. The new look has no use for any of them.
 5. **In the game the word board comes first.** Make each player's card once, then change only its number and classes. Today `renderScoreboard` builds all cards again at every event, which would draw every letter again. Give the clock a box of fixed size (`contain: strict`).
 6. **A hidden page does nothing:** stop the pile and the timer when the page goes behind another app.
