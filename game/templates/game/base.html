@@ -3,9 +3,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no{% block viewport_more %}{% endblock %}">
     <meta name="description" content="Word Hunt — A real-time multiplayer word-finding game for friends!">
-    <meta name="theme-color" content="#1E1E2D">
+    <meta name="theme-color" content="{% block theme_color %}#1E1E2D{% endblock %}">
     <link rel="manifest" href="{% static 'game/manifest.json' %}">
     <title>{% block title %}Word Hunt{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,8 +14,8 @@
     <!-- Phosphor icons: only the two weights the pages use, at a fixed version -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css">
-    <link rel="preload" href="{% static 'game/css/style.css' %}?v=25" as="style">
-    <link rel="stylesheet" href="{% static 'game/css/style.css' %}?v=25">
+    <link rel="preload" href="{% static 'game/css/style.css' %}?v=26" as="style">
+    <link rel="stylesheet" href="{% static 'game/css/style.css' %}?v=26">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -69,8 +69,14 @@
             }
         });
     </script>
-    {% if request.user.is_authenticated %}
-    <!-- PWA Install Prompt -->
+    {% if request.user.is_authenticated and request.resolver_match.url_name != 'landing' %}
+    <script>
+        // Only the home page asks to install the app (below). Anywhere else the browser's own banner
+        // would cover the buttons at the bottom, where Start and the text field are.
+        window.addEventListener('beforeinstallprompt', (e) => e.preventDefault());
+    </script>
+    {% elif request.user.is_authenticated %}
+    <!-- PWA Install Prompt: the home page's -->
     <div id="pwa-install-prompt" style="position: fixed; bottom: -100px; opacity: 0; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: rgba(30, 30, 45, 0.95); backdrop-filter: blur(10px); padding: 15px 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: space-between; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
         <div style="display: flex; align-items: center; gap: 12px;">
             <img src="{% static 'game/icons/icon-144x144.png' %}" alt="App Icon" style="width: 48px; height: 48px; border-radius: 12px;">
