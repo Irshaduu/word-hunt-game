@@ -135,13 +135,13 @@ The owner asked for a home page with no clutter: nothing to read twice, nothing 
 - **Guest replaced "Try the demo".** A guest picks a free name (the same rules as any name, `accounts/names.py`) and is signed in with no PIN, then lands on the home page like anyone else, or goes on to the room an invite link named. The limits are the demo's: off the leaderboard, no friends, no voice rooms, 10 an hour per address.
 - **A guest stays, and can be kept.** The profile page offers a guest a PIN (`set_pin`) or Google (the link a PIN player already had). Either one is a way back in, so `is_guest` goes off: same name, same stats, now on the leaderboard and able to add friends. A guest with neither can't be signed in to again, so two things delete it: signing out (the page asks first), and its sign-in running out after a year (cleared when the next guest is made, never on a timer).
 - **Google's button is Google's.** It draws itself in an iframe at a fixed width, so `google_button.html` measures its half of the row and tells Google that width (`google_fit`). The text is "Sign in", the shortest Google offers, so it fits beside Guest on a 320px phone.
-- **Signed in, four even buttons** in a grid: Create and Join, then Random match and Practice with Robo. On phones each label breaks into two short lines so all four read the same.
-- **The round buttons at the top** each have a small name under them (Menu, Live, Ranks, Friends, Profile): one class, `.top-btn`, in place of five copies of an inline style. The Menu button scrolls with the page like the rest.
-- **The floating words** are down to four, fainter, and hidden under 768px, where they drifted behind the buttons.
+- **Signed in, four even buttons** in a grid: Create and Join, then Random match and Practice with Robo. Each label is two short lines, so all four read the same.
+- **The round buttons at the top** each have a small name under them (Menu, Live, Ranks, Friends, Profile).
+- How it looks since December 2026, and how Join works, is in section 14.
 
 ## 14. The New Look: Squishy Letters (December 2026)
 
-The owner picked the look from live models. The model, its code, and the rules that keep it light are in [design/squishy-letters](design/squishy-letters/README.md). It moves into the app page by page (Phase 8 in [ROADMAP.md](ROADMAP.md)), and the room came first.
+The owner picked the look from live models. The model, its code, and the rules that keep it light are in [design/squishy-letters](design/squishy-letters/README.md). It moves into the app page by page (Phase 8 in [ROADMAP.md](ROADMAP.md)): the room first, then the home page.
 
 - **One file draws everyone** (`js/letters.js`). A player is the first letter of their name: seven layers of the same SVG text make the lace, with a face and the ears of their animal. Robo is a ball of glass. There are no pictures and no library. Animal and colour come from the name alone (`lookOf`), with the sum the room always used, so everyone sees the same friend and nobody lost their animal. Google pictures stay on the profile and friends pages.
 - **Every colour is a variable** at the top of `style.css`, so another theme is a change in one place.
@@ -158,6 +158,16 @@ The owner picked the look from live models. The model, its code, and the rules t
 | Work in every second, ten friends just standing there | 101 ms | 12 ms |
 | Late frames while nine friends arrive within two seconds | 2% (a list that grew) | 4% (nine letters falling) |
 | Late frames while a message comes in | 0% (a line of text) | 2% (it flies, the letter hops) |
+
+The home page:
+
+- **One parent for both** (`home.html`): the eight letters of the name, the round buttons and what opens behind them. `landing_auth.html` and `landing.html` fill in the middle, and `js/home.js` moves all of it. The menu, About, Share and installing the app moved there from `base.html`.
+- **Join is today's form.** Three places, and each typed letter wakes up in the pale lace a code has in the room. The third one sends `action=join`. What the server answers about a room (not found, full, already playing) is in the session as before, and the page opens Join again with those words.
+- **The field can take the cursor at once.** A phone only opens its keyboard inside the tap itself and only for a field that can be seen, so Join is visible from the first moment and fades in, and all of it stands in the half the keyboard leaves free.
+- **Who you would be.** Signed out, your own letter stands in the field as you type a name, because animal and colour come from the name alone. The eight letters watch you type, and look away from your PIN.
+- **What opens over a page** is one helper for both pages (`overlays()` in `letters.js`): one thing at a time, and the phone's own Back closes it instead of leaving the page.
+- **No icon font.** Home and the room draw their own icons (`ICONS` in `letters.js`), so a first visit loads 70 KB from other websites and not 258. The page itself went from 9.4 to 3.4 KB zipped, since its script is a cached file now. The pages that haven't moved yet still load the font, through a block in `base.html`.
+- **Measured the same way**, but both on battery: left alone, the old home page worked 127 ms in every second signed in and 87 ms signed out, as its background was drawn again forever. The new one works 28 ms and 6 ms.
 
 ---
 *By constraining the system to $0 and acknowledging the <200 user limit, these constraints led to custom state machines and a hybrid audio synthesis model, resulting in a lightweight and efficient MVP without introducing unnecessary infrastructure complexity.*
