@@ -10,7 +10,8 @@
 .screen .animal .shut{visibility:hidden}
 .screen .is-away .animal .open,.screen .is-blink .open{visibility:hidden}.screen .is-away .animal .shut,.screen .is-blink .shut{visibility:visible}
 .screen .is-talking .animal .smile{visibility:hidden}
-.screen .robo .on{transition:transform .28s cubic-bezier(.3,1.25,.5,1)}
+.screen .robo .on,.screen .robo .open,.screen .robo .shut{transition:transform .28s cubic-bezier(.3,1.25,.5,1)}
+.screen .robo .open{transform:rotate(var(--lean)) scale(var(--w),var(--h))}.screen .robo .shut{transform:scaleX(var(--w))}
 .screen.is-paused *,.screen.is-paused *::before,.screen.is-paused *::after{animation-play-state:paused!important}
 
 /* What people say has a place of its own above everyone, so it never covers a name: the name's badge, then the words. */

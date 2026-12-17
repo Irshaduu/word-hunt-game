@@ -41,7 +41,7 @@ Put the colours in variables at the top of `style.css` (night, panels, lines, th
 - **The microphone is on the right,** under the thumb. The send arrow is inside the text field and only there while something is written, so nobody opens the microphone when they meant to send.
 - **The host's note is now a pinned message.** When nothing is pinned, which is nearly always, nothing is shown. In the list of messages the host sees a pin beside each one: it sends `announce` with that text (200 characters at most), and an empty text to take it down. Whoever comes later sees it, as today.
 - **Only the host starts.** For everyone else the jelly says "Waiting for Kai" (the host's name) and can't be pressed. If they become the host, it becomes Start.
-- **Robo** is a ball of blue glass with the letters' eyes, and an antenna where friends have ears. Looking aside, his face slides round the ball and gets narrower (`turnRobo`). The old white eyes stayed flat and slid off it. He replaces `.robo-face` everywhere.
+- **Robo** keeps his own face, a ball of blue glass with two white eyes, as the owner's portfolio agent has. The owner chose it over the letters' eyes. What changed: looking aside, the eyes now slide round the ball, lean with its curve and get narrower (`turnRobo`). Today they stay flat and slide to its edge. He replaces `.robo-face` everywhere.
 
 **Winner**
 - **The two sounds are right under the podium,** where both thumbs are, and far from Home, so nobody leaves by mistake. They say that everyone hears them. Both rest for two seconds after a tap, as the server already demands. A friend's sound flies up with the friend's name, in place of today's toast.

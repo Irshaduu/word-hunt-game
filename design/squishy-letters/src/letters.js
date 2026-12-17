@@ -48,27 +48,25 @@ function openMouth(ch) {
 /* The lace of a room's code: white, so nobody takes it for a friend. */
 const CODE_LACE = ['#7a5aa8', '#cdb8ee', '#e9ddfb', '#ffffff'];
 
-/* Robo, who plays with you when nobody is around: a ball of blue glass with the letters' own eyes, and an antenna where friends have ears.
-   His face sits on the ball. When he looks to a side it slides round and gets narrower, as on a real ball, so it never leaves it. */
-const ROBO_BLUE = '#0f4ba3', ROBO_FACE = [[-18, 4], [18, 4], [-32, -9], [32, -9], [0, -13]];      // in degrees on the ball: two eyes, two cheeks, the smile
+/* Robo, who plays with you when nobody is around: a ball of blue glass with two white eyes.
+   The eyes sit on the ball. When he looks to a side they slide round it, lean with its curve and get narrower, as on a real ball, so they never leave it. */
+const ROBO_BLUE = '#0f4ba3', ROBO_EYES = [[-17, 18], [17, 18]];      // where on the ball, in degrees from the middle of his face
+/* For each eye: its place, its lean, and how narrow and how low it looks from the front. */
 function roboPose(yaw, pitch) {
   const D = Math.PI / 180;
-  return ROBO_FACE.map(([a, b]) => {
+  return ROBO_EYES.map(([a, b]) => {
     const x = (a + yaw) * D, y = (b + pitch) * D;
-    return `translate(${(60 + 40 * Math.sin(x) * Math.cos(y)).toFixed(1)}px,${(62 - 40 * Math.sin(y)).toFixed(1)}px) rotate(${(-Math.atan(Math.sin(x) * Math.tan(y)) / D).toFixed(1)}deg) scale(${Math.cos(x).toFixed(2)},${Math.cos(y).toFixed(2)})`;
+    return `transform:translate(${(60 + 40 * Math.sin(x) * Math.cos(y)).toFixed(1)}px,${(62 - 40 * Math.sin(y)).toFixed(1)}px);--lean:${(-Math.atan(Math.sin(x) * Math.tan(y)) / D).toFixed(1)}deg;--w:${Math.cos(x).toFixed(2)};--h:${Math.cos(y).toFixed(2)}`;
   });
 }
 function robo() {
-  const ink = '#1a1030', line = `fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"`, at = roboPose(10, 0);
-  const eye = `<g class="open"><ellipse rx="6.6" ry="8" fill="${ink}"/><circle cx="2" cy="-3.2" r="2.6" fill="#fff"/><circle cx="-2.4" cy="2.8" r="1.2" fill="#fff" fill-opacity=".85"/></g><path class="shut" d="M-6.5-1q6.5 6.500 13 0" ${line}/>`.replace('6.500', '6.5');
-  const cheek = '<ellipse rx="6" ry="3.7" fill="#ff6fb0" fill-opacity=".75"/>', smile = `<path class="smile" d="M-6 0q3 4.2 6 0q3 4.2 6 0" ${line}/>`;
-  return `<svg class="animal robo" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 18V4" stroke="#123a86" stroke-width="6" stroke-linecap="round"/><path d="M60 18V4" stroke="#5aabff" stroke-width="3" stroke-linecap="round"/><circle cx="60" r="8.5" fill="#a06a05"/><circle cx="60" cy="-1" r="7.4" fill="#ffd23f"/><circle cx="57.5" cy="-3.5" r="2.2" fill="#fff" fill-opacity=".9"/>
-    <g class="paint"><circle cx="60" cy="65" r="50" fill="#123a86"/><circle cx="60" cy="62" r="48.5" fill="url(#robo-ball)"/><ellipse cx="60" cy="36" rx="30" ry="17" fill="url(#robo-gloss)"/><path d="M24 88a46 46 0 0 0 72 0" fill="none" stroke="#9fd0ff" stroke-width="3" stroke-linecap="round" stroke-opacity=".5"/></g>${[eye, eye, cheek, cheek, smile].map((part, i) => `<g class="on" style="transform:${at[i]}">${part}</g>`).join('')}</svg>`;
+  const eye = '<rect class="open" x="-4.6" y="-10.5" width="9.2" height="21" rx="4.6" fill="#fff"/><rect class="shut" x="-5" y="-1.3" width="10" height="2.6" rx="1.3" fill="#fff"/>';
+  return `<svg class="animal robo" viewBox="0 0 120 120" aria-hidden="true"><g class="paint"><circle cx="60" cy="65" r="50" fill="#123a86"/><circle cx="60" cy="62" r="48.5" fill="url(#robo-ball)"/><ellipse cx="60" cy="36" rx="30" ry="17" fill="url(#robo-gloss)"/><path d="M24 88a46 46 0 0 0 72 0" fill="none" stroke="#9fd0ff" stroke-width="3" stroke-linecap="round" stroke-opacity=".5"/></g>${roboPose(13, 0).map(at => `<g class="on" style="${at}">${eye}</g>`).join('')}</svg>`;
 }
-/* dx and dy say where to look, as for turnEyes; nothing means straight ahead. */
+/* dx and dy say where to look, as for turnEyes; nothing means his usual look, a little to the right. */
 function turnRobo(svg, dx, dy) {
-  const d = Math.hypot(dx, dy), yaw = d ? Math.round(dx / d * 3) * 12 : 10, pitch = d ? Math.round(-dy / d * 2) * 6 : 0, key = yaw + ' ' + pitch; if (svg.dataset.to === key) return;
-  svg.dataset.to = key; const at = roboPose(yaw, pitch); svg.querySelectorAll('.on').forEach((g, i) => { g.style.transform = at[i]; });
+  const d = Math.hypot(dx, dy), yaw = d ? Math.round(dx / d * 3) * 12 : 13, pitch = d ? Math.round(-dy / d * 2) * 6 : 0, key = yaw + ' ' + pitch; if (svg.dataset.to === key) return;
+  svg.dataset.to = key; const at = roboPose(yaw, pitch); svg.querySelectorAll('.on').forEach((g, i) => { g.style.cssText = at[i]; });
 }
 const CROWN = '<path d="M-17 11L-20-9L-9 0L0-13L9 0L20-9L17 11Z" fill="#ffd23f" stroke="#a06a05" stroke-width="2.5" stroke-linejoin="round"/>';
 /* o: kind (whose ears), crown, plain (no face) */

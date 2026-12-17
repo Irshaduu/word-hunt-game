@@ -238,7 +238,7 @@ const ROOM = { mount(root) {
       p.el = make(`<div class="ltr"><div class="bob">${p.robo ? robo() : laceLetter(p.name[0], c, { kind: p.kind, crown: p.host }) + openMouth(p.name[0])}</div><span class="zz"><i>z</i>z</span></div>`);
       p.tag = make(`<span class="tag ${p.you ? 'you' : ''}" style="--c:${p.colour}">${esc(name)}</span>`);
       pit.append(p.el, p.tag);
-      const b = { p, el: p.el, tag: p.tag, look: p.el.querySelector(p.robo ? '.robo' : '.look'), tw: p.tag.offsetWidth, x: i ? rand(W * .24, W * .76) : W / 2, y: -70, vx: rand(-60, 60), vy: 260, a: rand(-.5, .5), va: 0, q: -.12, qv: 0, fat: 1, dx: 1e4, dy: 0, da: 0, ds: 0, dk: 0, ears: { rabbit: .62, fox: .4, dog: .08 }[p.kind] ?? .3 };
+      const b = { p, el: p.el, tag: p.tag, look: p.el.querySelector(p.robo ? '.robo' : '.look'), tw: p.tag.offsetWidth, x: i ? rand(W * .24, W * .76) : W / 2, y: -70, vx: rand(-60, 60), vy: 260, a: rand(-.5, .5), va: 0, q: -.12, qv: 0, fat: 1, dx: 1e4, dy: 0, da: 0, ds: 0, dk: 0, ears: p.robo ? .03 : { rabbit: .62, fox: .4, dog: .08 }[p.kind] ?? .3 };
       p.body = b; list.push(b); fit(); const s = root.querySelectorAll('.spark')[i]; s.classList.add('lit'); if (!fast && !still.matches) s.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.5)', offset: .45 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
       if (!fast) { sound.chime(i); watch(b, 1300); wake(); return; }
       r = want; b.x = W * (.14 + (i * .37 % .76)); b.y = floor - 60 - Math.floor(i / 3) * 110; b.vy = 0; b.a = 0;
