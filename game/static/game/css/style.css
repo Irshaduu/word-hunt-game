@@ -1174,6 +1174,7 @@ form + .button-group {
     line-height: 1.15;
     letter-spacing: 0.01em;
     text-align: center;
+    text-wrap: balance;
     text-shadow: 0 2px 0 var(--jelly-ink);
 }
 

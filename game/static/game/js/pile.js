@@ -167,7 +167,11 @@
             }
             for (let i = 0; i < NODES; i++) dips[i] = clamp(dips[i] + pulls[i] * dt, -34, 46);
 
+            // Two or three friends slide to the middle of the jelly together. More than that fill it.
+            const few = friends.length < 4 && !launched && !friends.some(one => one.held);
+            const aside = few ? W / 2 - friends.reduce((sum, one) => sum + one.x, 0) / friends.length : 0;
             for (const one of friends) {
+                one.vx += aside * 12 * dt;
                 if (one.held) {
                     one.vx = clamp((one.tx - one.x) * 16, -1700, 1700);
                     one.vy = clamp((one.ty - one.y) * 16, -1700, 1700);
