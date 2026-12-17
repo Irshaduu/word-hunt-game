@@ -25,8 +25,7 @@ ${css}
 </style>
 </head>
 <body>
-<header class="a-head"><div class="a-words"><h1>Squishy Letters</h1><p class="a-say">The look for the whole app, as a live model. The big button on each phone leads to the next one.</p></div>
-<div class="a-tools"><div class="a-tone" role="group" aria-label="How bright the letters are">${[['', 'Bright'], ['soft', 'Soft'], ['softer', 'Softer']].map(([k, t], i) => `<button type="button" data-tone-pick="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div><button type="button" class="a-fill" data-fill>Ten friends<span> in the room</span></button></div></header>
+<header class="a-head"><div><h1>Squishy Letters</h1><p class="a-say">The look for the whole app, as a live model. The big button on each phone leads to the next one.</p></div><button type="button" class="a-fill" data-fill>Ten friends in the room</button></header>
 <main class="a-strip" tabindex="0" aria-label="Four screens of the app, in order">
 ${PHONES.map(([id, name, note]) => `<article class="a-phone" id="${id}"><div class="a-case"><div class="a-glass"></div></div><h2>${name}</h2><p>${note}</p></article>`).join('\n')}
 </main>

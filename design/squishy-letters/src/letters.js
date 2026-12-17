@@ -46,7 +46,7 @@ function openMouth(ch) {
   const [x, y, s, hole] = FACE[ch.toUpperCase()] || [60, 60, 1], at = n => (n / 1.2).toFixed(1) + '%';
   return hole ? '' : `<i class="mouth" style="left:${at(x)};top:${at(y + 4.5 * s)};width:${at(12 * s)};height:${at(10 * s)}"></i>`;
 }
-/* The lace of a room's code: white, so nobody takes it for a friend. */
+/* The lace of a room's code: pale lilac, so nobody takes it for a friend. */
 const CODE_LACE = lace('code');
 
 /* Robo, who plays with you when nobody is around: a ball of blue glass with two white eyes.

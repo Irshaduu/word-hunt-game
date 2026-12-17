@@ -1,29 +1,9 @@
 /* The colours of the letters, in one place. For each letter colour: 0 the dark edge (its name badge too), 1 the outline, 2 the ring, 3 the body.
-   --lace is how strong the white flowers are, --shine the light from above, --shade the dark below.
-   The night around the letters is almost black, so pale lace seems to glow. The softer sets are the same colours with less light in them. */
+   --lace is how strong the white flowers are, --shine the light from above, --shade the dark below, --say the bubble of a message.
+   The night around the letters is almost black, so paler lace seems to glow. The owner chose this, the softest of three levels. */
 :root{
-  --pink0:#a3124f;--pink1:#ff4f97;--pink2:#ff9cc4;--pink3:#ffd0e3;
-  --peach0:#a94a0c;--peach1:#ff9a45;--peach2:#ffc695;--peach3:#ffe9d4;
-  --grape0:#5419a8;--grape1:#9d58ff;--grape2:#c8a2ff;--grape3:#e9daff;
-  --sky0:#0f4ba3;--sky1:#3f94ff;--sky2:#93c6ff;--sky3:#d4e9ff;
-  --mint0:#0b7258;--mint1:#2fd6a0;--mint2:#8cebcb;--mint3:#d2f9ec;
-  --honey0:#a06a05;--honey1:#ffc62e;--honey2:#ffe07f;--honey3:#fff4cc;
-  --code0:#7a5aa8;--code1:#cdb8ee;--code2:#e9ddfb;--code3:#ffffff;
-  --lace:1;--shine:.78;--shade:.22;--bunny:#f6ebee;--bunny-in:#ffbccb;--say:#ffffff;
-}
-:root[data-tone=soft]{
-  --pink1:#f2428c;--pink2:#ec84b0;--pink3:#f5aecd;
-  --peach1:#f48f38;--peach2:#f1ac70;--peach3:#f7cba0;
-  --grape1:#934cf3;--grape2:#b38aed;--grape3:#d2b9f5;
-  --sky1:#3389f3;--sky2:#79b0ec;--sky3:#acd1f7;
-  --mint1:#17ca96;--mint2:#6dd5b4;--mint3:#a2e6d0;
-  --honey1:#f5bb1d;--honey2:#f2cd5c;--honey3:#f8e096;
-  --code0:#6e4e9b;--code1:#b39cd6;--code2:#cfc0e6;--code3:#e8e0f6;
-  --lace:.72;--shine:.5;--shade:.24;--bunny:#e5d6dd;--bunny-in:#f4a7ba;--say:#f6f0fc;
-}
-:root[data-tone=softer]{
   --pink0:#9d0f4b;--pink1:#e43782;--pink2:#da739f;--pink3:#e88fb7;
-  --peach0:#a14406;--peach1:#e98231;--peach2:#e2965a;--peach3:#ecac76;
+  --peach0:#a14406;--peach1:#ee8030;--peach2:#ea9554;--peach3:#f3a96c;
   --grape0:#5114a5;--grape1:#8841e4;--grape2:#a47adc;--grape3:#bf9ee9;
   --sky0:#0b48a0;--sky1:#297ee5;--sky2:#6aa0db;--sky3:#8abbee;
   --mint0:#036f55;--mint1:#07be8c;--mint2:#5cc5a4;--mint3:#78d4ba;

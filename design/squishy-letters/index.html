@@ -9,31 +9,11 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css">
 <style>
 /* The colours of the letters, in one place. For each letter colour: 0 the dark edge (its name badge too), 1 the outline, 2 the ring, 3 the body.
-   --lace is how strong the white flowers are, --shine the light from above, --shade the dark below.
-   The night around the letters is almost black, so pale lace seems to glow. The softer sets are the same colours with less light in them. */
+   --lace is how strong the white flowers are, --shine the light from above, --shade the dark below, --say the bubble of a message.
+   The night around the letters is almost black, so paler lace seems to glow. The owner chose this, the softest of three levels. */
 :root{
-  --pink0:#a3124f;--pink1:#ff4f97;--pink2:#ff9cc4;--pink3:#ffd0e3;
-  --peach0:#a94a0c;--peach1:#ff9a45;--peach2:#ffc695;--peach3:#ffe9d4;
-  --grape0:#5419a8;--grape1:#9d58ff;--grape2:#c8a2ff;--grape3:#e9daff;
-  --sky0:#0f4ba3;--sky1:#3f94ff;--sky2:#93c6ff;--sky3:#d4e9ff;
-  --mint0:#0b7258;--mint1:#2fd6a0;--mint2:#8cebcb;--mint3:#d2f9ec;
-  --honey0:#a06a05;--honey1:#ffc62e;--honey2:#ffe07f;--honey3:#fff4cc;
-  --code0:#7a5aa8;--code1:#cdb8ee;--code2:#e9ddfb;--code3:#ffffff;
-  --lace:1;--shine:.78;--shade:.22;--bunny:#f6ebee;--bunny-in:#ffbccb;--say:#ffffff;
-}
-:root[data-tone=soft]{
-  --pink1:#f2428c;--pink2:#ec84b0;--pink3:#f5aecd;
-  --peach1:#f48f38;--peach2:#f1ac70;--peach3:#f7cba0;
-  --grape1:#934cf3;--grape2:#b38aed;--grape3:#d2b9f5;
-  --sky1:#3389f3;--sky2:#79b0ec;--sky3:#acd1f7;
-  --mint1:#17ca96;--mint2:#6dd5b4;--mint3:#a2e6d0;
-  --honey1:#f5bb1d;--honey2:#f2cd5c;--honey3:#f8e096;
-  --code0:#6e4e9b;--code1:#b39cd6;--code2:#cfc0e6;--code3:#e8e0f6;
-  --lace:.72;--shine:.5;--shade:.24;--bunny:#e5d6dd;--bunny-in:#f4a7ba;--say:#f6f0fc;
-}
-:root[data-tone=softer]{
   --pink0:#9d0f4b;--pink1:#e43782;--pink2:#da739f;--pink3:#e88fb7;
-  --peach0:#a14406;--peach1:#e98231;--peach2:#e2965a;--peach3:#ecac76;
+  --peach0:#a14406;--peach1:#ee8030;--peach2:#ea9554;--peach3:#f3a96c;
   --grape0:#5114a5;--grape1:#8841e4;--grape2:#a47adc;--grape3:#bf9ee9;
   --sky0:#0b48a0;--sky1:#297ee5;--sky2:#6aa0db;--sky3:#8abbee;
   --mint0:#036f55;--mint1:#07be8c;--mint2:#5cc5a4;--mint3:#78d4ba;
@@ -296,11 +276,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .a-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:14px 40px;padding:22px clamp(16px,3.4vw,48px) 6px}
 .a-head h1{margin:0;font:700 clamp(28px,3.4vw,40px)/1.05 Fredoka,'Trebuchet MS',sans-serif}
 .a-say{margin:8px 0 0;max-width:62ch;color:#b9aec6;font-size:17px;text-wrap:pretty}
-.a-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
-.a-tone{display:flex;padding:4px;border-radius:26px;background:#2a2136}
-.a-tone button,.a-fill{height:44px;padding:0 20px;border:0;border-radius:22px;background:none;font:600 16px/1 Fredoka,sans-serif;white-space:nowrap}
-.a-tone button[aria-pressed=true]{background:#f7f1fb;color:#151019}
-.a-fill{height:52px;padding:0 22px;border-radius:26px;background:#2a2136}
+.a-fill{height:48px;padding:0 22px;border:0;border-radius:24px;background:#f7f1fb;color:#151019;font:600 16px/1 Fredoka,sans-serif}
 .a-strip{display:flex;gap:clamp(18px,2vw,30px);overflow-x:auto;scroll-snap-type:x proximity;padding:14px clamp(16px,3.4vw,48px) 26px;scroll-padding-inline:clamp(16px,3.4vw,48px);scrollbar-width:thin;--ph:clamp(590px,calc(100dvh - 240px),780px)}
 .a-strip:focus-visible{outline-offset:-4px}
 .a-phone{flex:none;width:clamp(326px,calc((100vw - 2*clamp(16px,3.4vw,48px) - 3*clamp(18px,2vw,30px))/4),378px);scroll-snap-align:start}
@@ -311,20 +287,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .a-phone>h2{margin:14px 4px 0;font:700 21px/1.1 Fredoka,sans-serif}.a-phone>p{margin:4px 4px 0;color:#b9aec6;font-size:15px;line-height:1.4;text-wrap:pretty}
 .a-tabs{display:none}
 @media (max-width:560px){
-  .a-strip{gap:0;padding:0;scroll-padding:0;scroll-snap-type:x mandatory;scrollbar-width:none;--ph:max(540px,calc(100dvh - 116px))}
+  .a-strip{gap:0;padding:0;scroll-padding:0;scroll-snap-type:x mandatory;scrollbar-width:none;--ph:max(540px,calc(100dvh - 60px))}
   .a-phone{width:100vw}.a-case{height:var(--ph);padding:0;border-radius:0;background:none;box-shadow:none!important}.a-glass{border-radius:0}
   .a-phone>h2{margin:16px 16px 0}.a-phone>p{margin:4px 16px 24px}
-  body{display:flex;flex-direction:column}.a-head{display:contents}.a-words{order:3;padding:6px 16px 28px}
-  .a-tools{order:-1;position:sticky;top:0;z-index:70;flex-wrap:nowrap;justify-content:space-between;gap:6px;padding:4px 8px;background:#151019}
-  .a-tone{padding:2px}.a-tone button{padding:0 14px;font-size:15px}.a-fill{height:48px;padding:0 14px;font-size:15px}.a-fill span{display:none}
+  .a-head{order:3}body{display:flex;flex-direction:column}
   .a-tabs{order:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:sticky;bottom:0;z-index:70;padding:5px 8px;background:#151019}
   .a-tabs button{height:48px;border:0;border-radius:15px;background:none;color:#b9aec6;font:600 15px/1 Fredoka,sans-serif}.a-tabs button[aria-current=true]{background:#241d2e;color:#f7f1fb}
 }
 </style>
 </head>
 <body>
-<header class="a-head"><div class="a-words"><h1>Squishy Letters</h1><p class="a-say">The look for the whole app, as a live model. The big button on each phone leads to the next one.</p></div>
-<div class="a-tools"><div class="a-tone" role="group" aria-label="How bright the letters are"><button type="button" data-tone-pick="" aria-pressed="true">Bright</button><button type="button" data-tone-pick="soft" aria-pressed="false">Soft</button><button type="button" data-tone-pick="softer" aria-pressed="false">Softer</button></div><button type="button" class="a-fill" data-fill>Ten friends<span> in the room</span></button></div></header>
+<header class="a-head"><div><h1>Squishy Letters</h1><p class="a-say">The look for the whole app, as a live model. The big button on each phone leads to the next one.</p></div><button type="button" class="a-fill" data-fill>Ten friends in the room</button></header>
 <main class="a-strip" tabindex="0" aria-label="Four screens of the app, in order">
 <article class="a-phone" id="home"><div class="a-case"><div class="a-glass"></div></div><h2>Home</h2><p>The eight letters of your logo, awake. Tap Join Room and type three letters.</p></article>
 <article class="a-phone" id="room"><div class="a-case"><div class="a-glass"></div></div><h2>Room</h2><p>Names sit on the letters, messages stay above everyone. Tap the code to copy it, or a message to read them all.</p></article>
@@ -460,7 +433,7 @@ function openMouth(ch) {
   const [x, y, s, hole] = FACE[ch.toUpperCase()] || [60, 60, 1], at = n => (n / 1.2).toFixed(1) + '%';
   return hole ? '' : `<i class="mouth" style="left:${at(x)};top:${at(y + 4.5 * s)};width:${at(12 * s)};height:${at(10 * s)}"></i>`;
 }
-/* The lace of a room's code: white, so nobody takes it for a friend. */
+/* The lace of a room's code: pale lilac, so nobody takes it for a friend. */
 const CODE_LACE = lace('code');
 
 /* Robo, who plays with you when nobody is around: a ball of blue glass with two white eyes.
@@ -844,7 +817,7 @@ const homePage = () => `<div class="hs">
   </form>
 </div>`;
 
-/* Each letter of the code becomes a lace letter as it is typed, the same white lace it has in the room. The third one knocks on the door. */
+/* Each letter of the code becomes a lace letter as it is typed, the same pale lace it has in the room. The third one knocks on the door. */
 function joinPage(root, done) {
   const page = $('.hs', root), logo = $('.logo', root), letters = $$('.lg', root), box = $('.slots input', root), slots = $$('.slots span', root), help = $('.joins .help', root), ASK = 'Your friend sees it at the top of their room.'; let had = '', busy = false;
   const tell = (text, bad) => { help.textContent = text; help.classList.toggle('bad', !!bad); };
@@ -1035,8 +1008,6 @@ function mountAgain(root) { for (const a of $('.conf', root).getAnimations({ sub
   strip.addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); document.addEventListener('visibilitychange', () => shown.length && watch());
   tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
   strip.addEventListener('keydown', e => { const d = e.target === strip && { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(clamp(at + d, 0, 3)); } });
-  /* How bright the letters are: only the colours change, everyone stays where they are. */
-  const tones = $$('[data-tone-pick]'); tones.forEach((b, i) => b.addEventListener('click', () => { document.documentElement.dataset.tone = b.dataset.tonePick; tones.forEach(x => x.setAttribute('aria-pressed', x === b)); sound.wake(); sound.pop(4 - i); }));
   $('[data-fill]').addEventListener('click', () => { sound.wake(); if (at !== 1) go(1); setTimeout(() => shown[1].fill(), 500); });
 
   // The letters are drawn with Fredoka, so the first one waits for the font (three seconds at most).

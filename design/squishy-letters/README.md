@@ -30,14 +30,14 @@ The rules, the server, the socket messages, the word board (its words, colours, 
 
 Put the colours in variables at the top of `style.css` and use only those: the lace colours are ready in `colours.css`, and the night, the panels, the lines and the three jellies should join them. Then another theme, or a Christmas one, is a change in one place. Don't build a theme switch now.
 
-**How bright the letters are:** the owner found them a little too bright on the dark night. `colours.css` has three levels of the same colours, with a switch at the top of the model: Bright (the first design), Soft (19% less light) and Softer (36% less). Only the one the owner chooses goes into the game. If this line is still here, they haven't chosen yet: ask them.
+**How bright the letters are:** the first design glared a little on the dark night. The owner saw three levels of the same colours and chose the softest, with about a third less light. It is the only one in `colours.css` now. Keep new things in that range too: nothing close to white except small text.
 
 ## What the model shows, and why
 
 **Home**
 - **Create Room and Join Room are both jelly,** because both are main buttons: one person creates, everyone else joins. Random match and Practice stay quieter, with a dashed edge.
 - **Jelly is shown by light on its edge and small bubbles,** never by a straight white line: the owner took one for a scroll bar.
-- **Join Room** turns the page into three places for the code, in the upper half, because the keyboard covers the lower one. Each typed letter wakes up as a lace letter, the same white lace the code has in the room. The third letter sends today's form (`action=join`, `room_code`). When the server sends the player back with an error ("Room "XXX" not found", full, already playing), open Join at once and show that text there.
+- **Join Room** turns the page into three places for the code, in the upper half, because the keyboard covers the lower one. Each typed letter wakes up as a lace letter, the same pale lace the code has in the room. The third letter sends today's form (`action=join`, `room_code`). When the server sends the player back with an error ("Room "XXX" not found", full, already playing), open Join at once and show that text there.
 
 **Room**
 - **The code is one big button** that copies it, and says so. **Invite** shares the link, as today.

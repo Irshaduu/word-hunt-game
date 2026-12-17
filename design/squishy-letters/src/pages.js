@@ -37,7 +37,7 @@ const homePage = () => `<div class="hs">
   </form>
 </div>`;
 
-/* Each letter of the code becomes a lace letter as it is typed, the same white lace it has in the room. The third one knocks on the door. */
+/* Each letter of the code becomes a lace letter as it is typed, the same pale lace it has in the room. The third one knocks on the door. */
 function joinPage(root, done) {
   const page = $('.hs', root), logo = $('.logo', root), letters = $$('.lg', root), box = $('.slots input', root), slots = $$('.slots span', root), help = $('.joins .help', root), ASK = 'Your friend sees it at the top of their room.'; let had = '', busy = false;
   const tell = (text, bad) => { help.textContent = text; help.classList.toggle('bad', !!bad); };
