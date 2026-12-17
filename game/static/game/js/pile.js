@@ -29,6 +29,8 @@
     const LOW = 680;          // a small phone: there the messages take less room (the same number in style.css)
     const SKY = 226;          // the code, the pinned message and what people say. The pile stays below
     const SKY_LOW = 174;
+    const FLAT = 480;         // a phone held sideways: everything at the top is in two rows (style.css)
+    const SKY_FLAT = 112;
 
     const NODES = 30;         // points on the jelly's surface
     const BUBBLES = [[0.14, 46, 6], [0.2, 30, 3], [0.82, 52, 7], [0.88, 32, 3.5], [0.72, 60, 3], [0.3, 60, 4]];
@@ -79,11 +81,11 @@
 
         // --- Sizes ---
 
-        const skyline = () => (H > LOW ? SKY : SKY_LOW);
+        const skyline = () => (H > LOW ? SKY : H > FLAT ? SKY_LOW : SKY_FLAT);
 
         /* As big as they fit, below the place where messages go. */
         function fit() {
-            const space = W * (floor + 6 - skyline()) * 0.47;
+            const space = W * Math.max(floor + 6 - skyline(), 0) * 0.47;
             want = clamp(Math.sqrt(space / Math.max(friends.length, 3) / Math.PI) * tight, SMALL * tight, Math.min(BIG, W * 0.15));
         }
 
@@ -443,7 +445,9 @@
                 highest.wobble += 5;
                 watch(highest, 900);
             } else {
-                tight *= 0.94;
+                // Right away as small as it takes, by how much it is too high.
+                const tall = floor - top(highest);
+                tight *= clamp((floor - skyline()) / tall, 0.8, 0.96);
                 fit();
             }
             wake();
@@ -780,10 +784,7 @@
                 }
                 return;
             }
-            if (still()) {
-                onTap(one.name);
-                return;
-            }
+            if (still()) return;  // they only stand there: a tap is heard below, as a click
             Object.assign(one, { held: true, finger: event.pointerId, moved: 0, ox: at.x - one.x, oy: at.y - one.y, sx: at.x, sy: at.y, tx: one.x, ty: one.y });
             one.el.style.zIndex = 3;
             one.el.setPointerCapture(event.pointerId);
@@ -817,9 +818,10 @@
         stage.addEventListener('pointerup', letGo);
         stage.addEventListener('pointercancel', letGo);
 
-        // The host's button for a sleeper, from the keyboard (tell).
+        // The host's button for a sleeper, from the keyboard (tell), and any tap with less motion.
         pit.addEventListener('click', event => {
-            if (event.target.closest('.for-reader button')) onTap(letterOf(event).name);
+            const one = letterOf(event);
+            if (one && (still() || event.target.closest('.for-reader button'))) onTap(one.name);
         });
 
         // --- Ready ---

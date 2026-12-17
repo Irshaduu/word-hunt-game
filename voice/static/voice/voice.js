@@ -23,6 +23,7 @@
     let muted = false;
     let state = 'off';
     let note = '';
+    let silent = false;      // the browser wants a tap before it plays the others (autoplay rules)
     let audioContext = null;
     const peers = {};        // name -> {pc, audio, pending candidates, muted}
     const levels = {};       // name -> AnalyserNode, to see who is speaking
@@ -83,6 +84,11 @@
             const join = button('join', 'mic', 'Join voice chat', 'voice-btn--join');
             join.insertAdjacentHTML('beforeend', '<span>Voice</span>');
             bar.appendChild(join);
+        }
+        if (silent && state === 'on') {
+            const hear = button('hear', 'speaker', 'Tap to hear the others', 'voice-btn--hear');
+            hear.insertAdjacentHTML('beforeend', '<span>Tap to hear the others</span>');
+            bar.appendChild(hear);
         }
         if (note) {
             const words = document.createElement('span');
@@ -293,17 +299,15 @@
 
     // A page that rejoined by itself may not play sound until it's tapped (autoplay rules).
     function offerToHear() {
-        if (bar.querySelector('[data-act="hear"]')) return;
-        const hear = button('hear', 'speaker', 'Tap to hear the others', 'voice-btn--hear');
-        hear.insertAdjacentHTML('beforeend', '<span>Tap to hear the others</span>');
-        bar.appendChild(hear);
+        silent = true;
+        render();
     }
 
     function hearEveryone() {
+        silent = false;
         Object.values(peers).forEach(peer => peer.audio.play().catch(() => {}));
         if (audioContext) audioContext.resume();
-        const hear = bar.querySelector('[data-act="hear"]');
-        if (hear) hear.remove();
+        render();
     }
 
     // --- Who is speaking: a ring on their chip, or their letter talks (anything with data-voice) ---

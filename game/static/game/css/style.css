@@ -1030,6 +1030,12 @@ form + .button-group {
     opacity: 0.62;
 }
 
+/* The host's Remove button for a sleeper is only heard, so from the keyboard the letter shows where it is */
+.pile__letter:focus-within {
+    outline: 3px solid var(--word);
+    border-radius: 24px;
+}
+
 /* Talking: the voice chat marks it is-speaking (voice.js), a message is-talking (pile.js) */
 .pile__letter.is-talking .pile__body,
 .pile__letter.is-speaking .pile__body {
@@ -1443,6 +1449,24 @@ form + .button-group {
 @media (max-height: 680px) {
     .said__line:not(:last-child) { display: none; }
     .has-pin .said__line > span { -webkit-line-clamp: 1; }
+}
+
+/* A phone held sideways: the letters lie in one long row, and under a smaller code the pinned
+   message and what people say share a row (pile.js, FLAT). Lower than 360 px, the page scrolls */
+@media (max-height: 480px) {
+    .room { max-width: 760px; min-height: 360px; }
+    .room-code__letters { height: 40px; }
+    .room-code__letters svg { width: 40px; height: 40px; }
+    .pinned,
+    .said { grid-row: 2; margin-top: 4px; }
+    .pinned { justify-self: start; max-width: 44%; }
+    .has-pin .said { justify-self: end; width: 54%; }
+    .said__line > span { -webkit-line-clamp: 1; }
+    .sheet { top: 10px; }
+}
+
+@media (max-height: 359px) {
+    .room-page { align-items: flex-start; overflow-y: auto; }
 }
 
 /* --- Bottom: the text field, and the microphone under the thumb --- */

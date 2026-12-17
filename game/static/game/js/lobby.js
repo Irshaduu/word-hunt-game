@@ -72,7 +72,7 @@
                 window.location.href = `/join/${ROOM_CODE}/`;
                 return;
             }
-            if (leaving) return;
+            if (leaving || hidden()) return;  // behind another app nobody needs it: comeBack() connects at once
             retry = setTimeout(connect, Math.min(1000 * Math.pow(2, attempts), LONGEST_WAIT));
             attempts++;
             if (!lostTimer) mayBeLost();
@@ -488,7 +488,11 @@
         form.addEventListener('submit', (event) => {
             event.preventDefault();
             const text = field.value.trim();
-            if (!text || !connected()) return;  // it waits in the field until the connection is back
+            if (!text) return;
+            if (!connected()) {
+                WordHuntMe.toast('No connection right now. Your message waits here.');
+                return;
+            }
             say(text);
             field.value = '';
             showArrow();
@@ -517,20 +521,24 @@
         const up = tallest - seen > KEYBOARD;
         const now = up && document.activeElement === field;
         if (now) {
-            if (!typing) {
+            const started = !typing;
+            if (started) {
                 typing = true;
                 clearTimeout(letGoTimer);
                 pile.hold(true);
                 messages.classList.add('is-typing');
                 openMessages(false);
             }
-            // An iPhone's keyboard lies over the page; Android's makes the page smaller.
-            const top = view ? view.offsetTop : 0;
-            const covered = Math.max(0, room.clientHeight - top - seen);
+            // An iPhone's keyboard lies over the page; Android's makes the page smaller. On a tablet
+            // the room is not as tall as the page, so what counts is where it really is.
+            const box = room.getBoundingClientRect();
+            const top = (view ? view.offsetTop : 0) - box.top;
+            const covered = Math.max(0, box.height - top - seen);
+            const atEnd = started || list.scrollHeight - list.scrollTop - list.clientHeight < 60;
             foot.style.bottom = `${covered + 10}px`;
             messages.style.top = `${top + 10}px`;
             messages.style.bottom = `${covered + 72}px`;
-            toEnd();
+            if (atEnd) toEnd();  // whoever scrolled up to read stays there
         } else if (typing) {
             typing = false;
             if (document.activeElement === field) field.blur();  // put away with the phone's own key
