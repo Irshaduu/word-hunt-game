@@ -165,7 +165,7 @@ class Hunt {
 /* ---------------- Winner ---------------- */
 const ENDS = [[0, 7], [1, 6], [2, 5], [4, 4], [3, 3], [5, 1]].map(([k, words]) => ({ ...TEAM[k], words }));
 const RANK = ['🥇', '🥈', '🥉', '🥚', '🩲', '💩'];
-const FLOWER = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${c}">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(12 + Math.sin(a / 57.3) * 6).toFixed(1)}" cy="${(12 - Math.cos(a / 57.3) * 6).toFixed(1)}" r="4.8"/>`).join('')}</g><circle cx="12" cy="12" r="3.6" fill="#fff6c9"/></svg>`;
+const FLOWER = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g style="fill:${c}">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(12 + Math.sin(a / 57.3) * 6).toFixed(1)}" cy="${(12 - Math.cos(a / 57.3) * 6).toFixed(1)}" r="4.8"/>`).join('')}</g><circle cx="12" cy="12" r="3.6" fill="#fff6c9"/></svg>`;
 const podium = k => { const p = ENDS[k], c = CANDY[p.i]; return `<div class="st p${k + 1}" style="--a:${c[2]};--b:${c[1]};--d:${c[0]}"><div class="hero">${laceLetter(p.name[0], c, { kind: p.kind, crown: !k })}</div><div class="block"><b>${k + 1}</b><span>${esc(nameOf(p))}</span><small>${p.words} words</small></div></div>`; };
 const NOISE = { airhorn: ['📣', 'Airhorn'], clap: ['👏', 'Clap'] }, noise = k => `<button type="button" class="snd" data-noise="${k}"><span class="jelly-btn grape">${NOISE[k][0]}</span>${NOISE[k][1]}</button>`;
 const winPage = () => `<div class="ws">

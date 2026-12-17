@@ -23,6 +23,8 @@
   strip.addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); document.addEventListener('visibilitychange', () => shown.length && watch());
   tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
   strip.addEventListener('keydown', e => { const d = e.target === strip && { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(clamp(at + d, 0, 3)); } });
+  /* How bright the letters are: only the colours change, everyone stays where they are. */
+  const tones = $$('[data-tone-pick]'); tones.forEach((b, i) => b.addEventListener('click', () => { document.documentElement.dataset.tone = b.dataset.tonePick; tones.forEach(x => x.setAttribute('aria-pressed', x === b)); sound.wake(); sound.pop(4 - i); }));
   $('[data-fill]').addEventListener('click', () => { sound.wake(); if (at !== 1) go(1); setTimeout(() => shown[1].fill(), 500); });
 
   // The letters are drawn with Fredoka, so the first one waits for the font (three seconds at most).

@@ -20,14 +20,17 @@ The rules, the server, the socket messages, the word board (its words, colours, 
 
 | In `src/` | What it is | Goes into |
 |---|---|---|
-| `letters.js` | The lace letters: colours, faces, the ears of each animal, the host's crown, and Robo | A new `game/static/game/js/letters.js`, shared by every page |
+| `colours.css` | The colours of the lace, in one place | The top of `style.css` |
+| `letters.js` | The lace letters: their drawing, faces, the ears of each animal, the host's crown, and Robo | A new `game/static/game/js/letters.js`, shared by every page |
 | `kit.js` | `life` (the one timer that blinks and twinkles), `squish`, `sound`, small helpers | The same new file, only what is used |
 | `room.html` | The room: its styles, its markup, the pile | `lobby.html`, `style.css`, and a script that `lobby.js` drives |
 | `said.js` | Messages above everyone, the list of all of them, the pinned one | `lobby.js` |
 | `pages.js`, `pages.css` | Home and its Join, the top of the game, the chosen word, GO!, the winner | `landing.html`, `landing_auth.html`, `game.html`, `game.js`, `style.css` |
 | `demo.js`, `page.js`, `page.css` | The pretend evening and the page around it | Nothing |
 
-Put the colours in variables at the top of `style.css` (night, panels, lines, the three jellies, the six lace colours), and use only those. Then another theme, or a Christmas one, is a change in one place. Don't build a theme switch now.
+Put the colours in variables at the top of `style.css` and use only those: the lace colours are ready in `colours.css`, and the night, the panels, the lines and the three jellies should join them. Then another theme, or a Christmas one, is a change in one place. Don't build a theme switch now.
+
+**How bright the letters are:** the owner found them a little too bright on the dark night. `colours.css` has three levels of the same colours, with a switch at the top of the model: Bright (the first design), Soft (19% less light) and Softer (36% less). Only the one the owner chooses goes into the game. If this line is still here, they haven't chosen yet: ask them.
 
 ## What the model shows, and why
 

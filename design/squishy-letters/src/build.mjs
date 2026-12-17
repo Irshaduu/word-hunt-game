@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const here = new URL('./', import.meta.url), get = f => readFileSync(new URL(f, here), 'utf8').replace(/\r\n/g, '\n').trim();
 const room = get('room.html'), part = tag => room.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))[1].trim();
-const css = [get('base.css'), part('style'), get('pages.css'), get('page.css')].join('\n\n');
+const css = [get('colours.css'), get('base.css'), part('style'), get('pages.css'), get('page.css')].join('\n\n');
 const js = [get('kit.js'), get('letters.js'), get('said.js'), part('script'), `ROOM.html = ${JSON.stringify(part('template'))}.replace(/\\$\\{(\\w+)\\}/g, (_, name) => icon(name));`, get('demo.js'), get('pages.js'), get('page.js')].join('\n\n');
 new Function(js);   // stops here if a script has a mistake
 const PHONES = [
@@ -25,7 +25,8 @@ ${css}
 </style>
 </head>
 <body>
-<header class="a-head"><div><h1>Squishy Letters</h1><p class="a-say">The look for the whole app, as a live model. The big button on each phone leads to the next one.</p></div><button type="button" class="a-fill" data-fill>Ten friends in the room</button></header>
+<header class="a-head"><div class="a-words"><h1>Squishy Letters</h1><p class="a-say">The look for the whole app, as a live model. The big button on each phone leads to the next one.</p></div>
+<div class="a-tools"><div class="a-tone" role="group" aria-label="How bright the letters are">${[['', 'Bright'], ['soft', 'Soft'], ['softer', 'Softer']].map(([k, t], i) => `<button type="button" data-tone-pick="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div><button type="button" class="a-fill" data-fill>Ten friends<span> in the room</span></button></div></header>
 <main class="a-strip" tabindex="0" aria-label="Four screens of the app, in order">
 ${PHONES.map(([id, name, note]) => `<article class="a-phone" id="${id}"><div class="a-case"><div class="a-glass"></div></div><h2>${name}</h2><p>${note}</p></article>`).join('\n')}
 </main>

@@ -15,7 +15,7 @@
 .screen.is-paused *,.screen.is-paused *::before,.screen.is-paused *::after{animation-play-state:paused!important}
 
 /* What people say has a place of its own above everyone, so it never covers a name: the name's badge, then the words. */
-.said{--say:#fff;--ink:#2a1040;--hush:#ffffff1a;--hushed:#efe3ff;width:100%;display:grid;justify-items:center;gap:6px;pointer-events:none}
+.said{--ink:#2a1040;--hush:#ffffff1a;--hushed:#efe3ff;width:100%;display:grid;justify-items:center;gap:6px;pointer-events:none}
 .said .line{pointer-events:auto;position:relative;max-width:min(100%,340px);padding:5px 14px 5px 5px!important;border-radius:17px;background:var(--say)!important;color:var(--ink)!important;font-size:16px;font-weight:500;line-height:24px;text-align:left;will-change:transform;transition:background .5s,color .5s}
 .said b,.all b{flex:none;display:inline-block;padding:0 9px;border-radius:12px;background:var(--c);color:#fff;font-size:14px;font-weight:600;line-height:24px;white-space:nowrap}
 .said b{margin-right:4px;text-indent:0}.said span{padding-left:7px;text-indent:-7px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}

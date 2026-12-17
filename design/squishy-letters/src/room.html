@@ -97,8 +97,8 @@ const ROOM = { mount(root) {
 
   /* ---- what stands still ---- */
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3 6.7l7.3.7l-5.5 4.8l1.7 7.1L12 17l-6.5 3.8l1.7-7.1L1.7 8.9L9 8.2Z" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  const SKY = [[76, 27, 1], [15, 33, 1], [50, 24], [88, 37], [30, 27], [64, 34], [8, 44], [93, 48], [38, 36], [82, 43]];
-  $('.sky').innerHTML = SKY.map(([x, y, big], i) => `<i class="spark ${big ? 'big' : ''}" style="left:${x}cqw;top:${y}cqh;--c:${CANDY[i % 6][1]};--g:${CANDY[i % 6][1]}80">${STAR}</i>`).join('');
+  const GLEAM = ['#ff4f97', '#ff9a45', '#9d58ff', '#3f94ff', '#2fd6a0', '#ffc62e'], SKY = [[76, 27, 1], [15, 33, 1], [50, 24], [88, 37], [30, 27], [64, 34], [8, 44], [93, 48], [38, 36], [82, 43]];
+  $('.sky').innerHTML = SKY.map(([x, y, big], i) => `<i class="spark ${big ? 'big' : ''}" style="left:${x}cqw;top:${y}cqh;--c:${GLEAM[i % 6]};--g:${GLEAM[i % 6]}80">${STAR}</i>`).join('');
 
   /* ---- sizes ---- */
   function fit() {                                                  // as big as they fit, under the place where messages go

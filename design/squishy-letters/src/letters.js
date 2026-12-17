@@ -1,5 +1,6 @@
 /* The letters of the Word Hunt logo, as living things: lace body, a face where the letter is solid, and the ears of its friend's animal. */
-const CANDY = [['#a3124f', '#ff4f97', '#ff9cc4', '#ffd0e3'], ['#a94a0c', '#ff9a45', '#ffc695', '#ffe9d4'], ['#5419a8', '#9d58ff', '#c8a2ff', '#e9daff'], ['#0f4ba3', '#3f94ff', '#93c6ff', '#d4e9ff'], ['#0b7258', '#2fd6a0', '#8cebcb', '#d2f9ec'], ['#a06a05', '#ffc62e', '#ffe07f', '#fff4cc']];
+/* The colours themselves are in colours.css: for each letter colour the dark edge, the outline, the ring and the body. */
+const lace = name => [0, 1, 2, 3].map(i => `var(--${name}${i})`), CANDY = ['pink', 'peach', 'grape', 'sky', 'mint', 'honey'].map(lace);
 /* x, y and size of the face; a 1 at the end means the letter's own hole is the mouth */
 const FACE = { A: [60, 52, .84], B: [57, 60, .96], C: [38, 56, .72], D: [58, 38, .82, 1], E: [55, 60, .94], F: [58, 46, .96], G: [56, 62, .92], H: [60, 60, 1], I: [60, 54, .72], J: [70, 46, .7], K: [55, 60, .94], L: [42, 48, .74], M: [60, 60, .96], N: [60, 60, 1], O: [60, 35, .84, 1], P: [60, 48, .94], Q: [58, 35, .84, 1], R: [58, 52, .94], S: [60, 60, .96], T: [60, 40, 1], U: [60, 70, .84], V: [60, 66, .9], W: [60, 62, .94], X: [60, 60, .94], Y: [60, 54, .9], Z: [60, 60, .9], 0: [60, 36, .7, 1] };
 /* Where the two ears grow: left x, left y, right x, right y */
@@ -10,7 +11,7 @@ const EAR = {
   cat: '<path d="M-14 8C-18-8-15-23-10-25C-4-26 8-13 13 5Z" fill="#c9a883"/><path d="M-9 3C-11-7-10-15-8-16.5C-4-17 3-9 7 2Z" fill="#f6b3ad"/>',
   bear: '<circle cx="-4" cy="-11" r="14.5" fill="#a0683f"/><circle cx="-3.5" cy="-11.5" r="8" fill="#dba876"/>',
   panda: '<circle cx="-4" cy="-11" r="14.5" fill="#45404f"/><path d="M-13-16a11 11 0 0 1 9-6.5" fill="none" stroke="#847d92" stroke-width="3.2" stroke-linecap="round"/>',
-  rabbit: '<path d="M-9 8C-19-12-18-39-9-41C1-42 8-16 9 7Z" fill="#f6ebee"/><path d="M-5.5 4C-12-12-11.5-31-7.5-32.5C-2-33 3-13 4 4Z" fill="#ffbccb"/>',
+  rabbit: '<path d="M-9 8C-19-12-18-39-9-41C1-42 8-16 9 7Z" style="fill:var(--bunny)"/><path d="M-5.5 4C-12-12-11.5-31-7.5-32.5C-2-33 3-13 4 4Z" style="fill:var(--bunny-in)"/>',
   fox: '<path d="M-16 9C-21-10-17-27-11-29C-5-30 10-14 15 5Z" fill="#f48d3c"/><path d="M-18-10C-18-20-15-28-11-29C-7-29-1-23 4-16C-4-17-12-15-18-10Z" fill="#4b2d35"/><path d="M-9 5C-11-3-10-9-8-10C-4-10 3-5 7 2Z" fill="#ffd7bd"/>',
   dog: '<path d="M9 1C-1-13-17-12-23 1C-28 13-27 34-18.5 36C-10 37-9 22-3.5 11Z" fill="#b56f3c"/><path d="M0-5C-9-9-17-4-19.5 6C-21 13-20 22-18 27C-18.5 14-12 2 0-5Z" fill="#d79a62"/>',
   lion: '<g fill="#d9762f"><circle cx="-14" cy="3" r="10.5"/><circle cx="8" cy="-7" r="11.5"/><circle cx="-5" cy="-9" r="13"/></g><circle cx="-5" cy="-12" r="10.5" fill="#f2b955"/><circle cx="-4.5" cy="-11" r="5.5" fill="#b8612c"/>',
@@ -18,16 +19,16 @@ const EAR = {
   monkey: '<circle cx="-13" cy="-3" r="14.5" fill="#8a5940"/><circle cx="-13.5" cy="-3.5" r="8.5" fill="#f2c6a0"/>',
   frog: '<circle cx="-2" cy="-10" r="15" fill="#78c863"/><path d="M-10-13q8 7.5 16 0" fill="none" stroke="#2f6a2c" stroke-width="3" stroke-linecap="round"/>',
 };
-const LACE_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="let-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a0c5a" stop-opacity=".22"/></linearGradient>
+const LACE_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="let-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" style="stop-opacity:var(--shine)"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a0c5a" style="stop-opacity:var(--shade)"/></linearGradient>
   <radialGradient id="robo-ball" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#6fb8ff"/><stop offset=".55" stop-color="#3a8bff"/><stop offset="1" stop-color="#1f5fd8"/></radialGradient><linearGradient id="robo-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <pattern id="let-lace" width="19" height="19" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><g fill="#fff">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(6.5 + Math.sin(a / 57.3) * 3).toFixed(2)}" cy="${(6.5 - Math.cos(a / 57.3) * 3).toFixed(2)}" r="1.95"/>`).join('')}</g><circle cx="6.5" cy="6.5" r="1.1" fill="#ffb8d4"/><path d="M15.5 0v19M0 16h19" stroke="#fff" stroke-width=".7" stroke-dasharray="1.3 1.5"/><circle cx="15.5" cy="16" r="1.3" fill="#fff"/></pattern></defs></svg>`;
+  <pattern id="let-lace" width="19" height="19" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><g fill="#fff" style="fill-opacity:var(--lace)">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(6.5 + Math.sin(a / 57.3) * 3).toFixed(2)}" cy="${(6.5 - Math.cos(a / 57.3) * 3).toFixed(2)}" r="1.95"/>`).join('')}</g><circle cx="6.5" cy="6.5" r="1.1" fill="#ffb8d4"/><path d="M15.5 0v19M0 16h19" stroke="#fff" stroke-width=".7" stroke-dasharray="1.3 1.5" style="stroke-opacity:var(--lace)"/><circle cx="15.5" cy="16" r="1.3" fill="#fff" style="fill-opacity:var(--lace)"/></pattern></defs></svg>`;
 const pen = document.createElement('canvas').getContext('2d');
 /* Seven layers of the same letter make the lace. They are placed with x, y and a font size, not with a transform each, and transparency is in the
    colours, not on groups: every transform or opacity inside a drawing is one more piece for the browser to sort, on every frame. */
 function strokes(ch, c, o = {}) {
   pen.font = "700 100px Fredoka,'Trebuchet MS',sans-serif"; const q = pen.measureText(ch), L = -q.actualBoundingBoxLeft, R = q.actualBoundingBoxRight, T = -q.actualBoundingBoxAscent, B = q.actualBoundingBoxDescent, k = (o.size || 78) / Math.max(R - L, B - T), x = o.x ?? 60, y = o.y ?? 60, f = (o.size || 78) / 78;
-  const t = (fill, w, dx = 0, dy = 0) => `<text x="${(x + dx * f - k * (L + R) / 2).toFixed(1)}" y="${(y + dy * f - k * (T + B) / 2).toFixed(1)}" fill="${fill}" stroke="${fill}" stroke-width="${(w * f).toFixed(1)}">${esc(ch)}</text>`;
-  return `<g class="lace" font-size="${(100 * k).toFixed(1)}" stroke-linejoin="round">` + t(c[0], 26, 0, 6) + t(c[1], 25) + t(c[2], 18, 0, -1) + t(c[3], 12, -1, -2.5) + ({ R: 1, P: 1, B: 1 }[ch] && !o.size ? `<ellipse cx="57" cy="45" rx="12" ry="9" fill="${c[3]}"/>` : '') + t('url(#let-lace)', 13, -1, -2.5) + t('url(#let-sh)', 12, -1, -2.5) + '</g>';
+  const t = (fill, w, dx = 0, dy = 0) => `<text x="${(x + dx * f - k * (L + R) / 2).toFixed(1)}" y="${(y + dy * f - k * (T + B) / 2).toFixed(1)}" style="fill:${fill};stroke:${fill}" stroke-width="${(w * f).toFixed(1)}">${esc(ch)}</text>`;
+  return `<g class="lace" font-size="${(100 * k).toFixed(1)}" stroke-linejoin="round">` + t(c[0], 26, 0, 6) + t(c[1], 25) + t(c[2], 18, 0, -1) + t(c[3], 12, -1, -2.5) + ({ R: 1, P: 1, B: 1 }[ch] && !o.size ? `<ellipse cx="57" cy="45" rx="12" ry="9" style="fill:${c[3]}"/>` : '') + t('url(#let-lace)', 13, -1, -2.5) + t('url(#let-sh)', 12, -1, -2.5) + '</g>';
 }
 function laceFace(ch) {
   const [x, y, s, hole] = FACE[ch] || [60, 60, 1], ink = '#2a1030';
@@ -46,7 +47,7 @@ function openMouth(ch) {
   return hole ? '' : `<i class="mouth" style="left:${at(x)};top:${at(y + 4.5 * s)};width:${at(12 * s)};height:${at(10 * s)}"></i>`;
 }
 /* The lace of a room's code: white, so nobody takes it for a friend. */
-const CODE_LACE = ['#7a5aa8', '#cdb8ee', '#e9ddfb', '#ffffff'];
+const CODE_LACE = lace('code');
 
 /* Robo, who plays with you when nobody is around: a ball of blue glass with two white eyes.
    The eyes sit on the ball. When he looks to a side they slide round it, lean with its curve and get narrower, as on a real ball, so they never leave it. */
