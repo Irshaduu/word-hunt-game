@@ -1,4 +1,4 @@
-/* Small helpers, sounds made in code (no files), the one timer that keeps a page alive, the squash, and six icons. */
+/* Small helpers, sounds made in code (no files), the one timer that keeps a page alive, the squash, and the icons. */
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -58,9 +58,19 @@ function squish(el, amount = 1) {
   ], { duration: 520, easing: 'ease-out' });
 }
 
+/* Copy some text. The old way also works where the new one is not allowed. */
+function copyText(text) {
+  const old = () => { const t = make('<textarea style="position:fixed;top:0;opacity:0;font-size:16px"></textarea>'); t.value = text; document.body.append(t); t.select(); try { document.execCommand('copy'); } catch (e) { /* nothing more to try */ } t.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(old); else old();
+}
+
 const ICON = {
   leave: '<path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17.500 8l4 4l-4 4"/>',
-  invite: '<path d="M12 5v14M5 12h14"/>',
+  invite: '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 19.5c.6-3.6 3.1-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 7.5v6M16 10.5h6"/>',
+  copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  pin: '<path d="M8.5 4h7l-1 6l3.5 3.5H6L9.5 10ZM12 13.5V20"/>',
+  send: '<path d="M12 19V5.5M6 11.5l6-6l6 6"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   more: '<path d="M6 9.500l6 6l6-6"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',

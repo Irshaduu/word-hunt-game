@@ -1,12 +1,13 @@
 <style>
 .let{background:#0c0716;color:#fff;font-family:Fredoka,'Trebuchet MS',sans-serif;font-weight:500;touch-action:none}
 .let .night{position:absolute;inset:0;background:radial-gradient(90% 46% at 50% 100%,#4a1450 0,#2a0f3a 36%,#0c071600 100%)}
-/* Ten stars, one for each seat. */
-.let .spark{position:absolute;width:13px;margin:-7px 0 0 -7px;opacity:.16;scale:.8;transition:scale .5s cubic-bezier(.3,2,.5,1),opacity .4s}
+/* Ten stars, one for each seat. Standing still they are only part of the sky: no transform and no opacity, so they need no layer of their own. */
+.let .spark{position:absolute;width:13px;margin:-7px 0 0 -7px}
 .let .spark.big{width:24px;margin:-12px 0 0 -12px}
-.let .spark svg{display:block;width:100%;overflow:visible}
-.let .spark.lit{opacity:.9;scale:1}
-.let .spark.lit::before{content:'';position:absolute;inset:-90%;border-radius:50%;background:radial-gradient(closest-side,var(--c),#0000);opacity:.5;z-index:-1}
+.let .spark svg{display:block;width:100%;overflow:visible;position:relative}
+.let .spark path{fill:#3a2a57;stroke:#3a2a57}
+.let .spark.lit path{fill:var(--c);stroke:var(--c)}
+.let .spark.lit::before{content:'';position:absolute;inset:-90%;border-radius:50%;background:radial-gradient(closest-side,var(--g),#0000)}
 /* A warm light behind everyone. It stands still and grows with each friend who comes. */
 .let .warm{position:absolute;left:-14%;width:128%;bottom:110px;height:60%;opacity:0;transition:opacity .9s;background:radial-gradient(34% 40% at 24% 66%,#3f94ff5c,#3f94ff00),radial-gradient(34% 46% at 76% 64%,#ff8a3d55,#ff8a3d00),radial-gradient(42% 43% at 50% 47%,#9d58ff5c,#9d58ff00),radial-gradient(36% 40% at 52% 84%,#ff4f975c,#ff4f9700)}
 /* A letter is drawn once, at its biggest. After that it is only moved. */
@@ -31,25 +32,37 @@
 .let .tag.live{box-shadow:0 0 0 3px #5cf0b6}
 /* The jelly is the floor and the Start button at once. */
 .let .under{position:absolute;left:-12%;width:124%;height:184px;background:radial-gradient(closest-side,#ff4f9d8c,#ff4f9d00)}
-.let .jelly{position:absolute;left:0;width:100%;height:150px;pointer-events:none;overflow:visible;z-index:4}
+.let .jelly{position:absolute;left:0;width:100%;height:150px;pointer-events:none;z-index:4}
 .let .boing{position:absolute;z-index:6;left:14px;right:14px;height:74px;display:grid;place-items:center;color:#fff!important;font-size:27px!important;font-weight:700!important;letter-spacing:.01em;text-shadow:0 2px 0 #8d1462;touch-action:manipulation}
-.let .boing:disabled{font-size:19px!important;color:#ffd9ee!important}
-/* Top to bottom: the code, the host's note, what people say. */
-.let .top{position:absolute;z-index:12;left:14px;right:14px;top:14px;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;justify-items:center;pointer-events:none}
-.let .top .rnd{pointer-events:auto;width:46px;height:46px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
-.let .code{display:flex;margin-top:-3px}
-.let .code svg{display:block;width:58px;overflow:visible}
-.let .note{grid-column:1/-1;margin-top:7px!important;padding:5px 15px;border-radius:16px;font-size:15px;line-height:1.25;color:#ffe3f0;outline:1.5px dashed #ff8fc0;outline-offset:-1.5px;max-width:290px;text-align:center}
-/* A long note is cut to two lines; a tap shows all of it. */
-.let .note{pointer-events:auto;cursor:pointer}
-.let .note span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.let .note.whole span{-webkit-line-clamp:none}
+.let .boing:disabled{font-size:19px!important;font-weight:600!important}
+/* Top to bottom: the code and its copy button, the pinned message if there is one, what people say. */
+.let .top{position:absolute;z-index:12;left:14px;right:14px;top:14px;display:grid;grid-template-columns:50px minmax(0,1fr) 50px;justify-items:center;pointer-events:none}
+.let .top button{pointer-events:auto}
+.let .top .rnd{display:grid;justify-items:center;align-content:start;gap:5px;font:700 11px/1 Nunito,sans-serif;color:#cdb8e6!important}
+.let .top .rnd span{width:46px;height:46px;border-radius:50%;background:#26143c;color:#fff;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+/* The code is one big button: the letters to say out loud, and under them what a tap does. */
+.let .code{display:grid;justify-items:center;margin-top:-5px!important;line-height:1}
+.let .abc{display:flex}
+.let .abc svg{display:block;width:58px;overflow:visible}
+.let .copy{display:flex;align-items:center;gap:5px;height:26px;margin-top:-2px;padding:0 11px 0 9px;border-radius:13px;background:#26143c;box-shadow:inset 0 0 0 1.5px #ffffff2e;color:#e9dcfa;font-size:13.5px;font-weight:600}
+.let .copy em{font-style:normal}
+.let .copy .icon{width:15px;height:15px}
+.let .copy .icon:nth-child(2){display:none}
+.let .copied .copy{background:#5cf0b6;color:#0c2a20;box-shadow:none}
+.let .copied .icon:nth-child(1){display:none}
+.let .copied .icon:nth-child(2){display:block}
+.let .pinned{grid-column:1/-1;margin-top:8px!important}
 .let .said{grid-column:1/-1;margin-top:9px}
 .let .foot{position:absolute;z-index:17;left:14px;right:14px;bottom:16px}
-.let form{display:flex;gap:9px}
-.let form input{flex:1;height:50px;padding:0 20px!important;border-radius:25px;background:#26143c!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+/* The microphone is on the right, under the thumb. The send arrow is inside the field and only there while something is written, so the two are never mixed up. */
+.let form{display:flex;gap:12px}
+.let .field{position:relative;flex:1;min-width:0}
+.let .field input{width:100%;height:52px;padding:0 54px 0 20px!important;border-radius:26px;background:#26143c!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.let .send{position:absolute;right:4px;top:4px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff!important;opacity:0;scale:.5;pointer-events:none;transition:opacity .15s,scale .25s cubic-bezier(.3,1.7,.5,1)}
+.let .send::before{content:'';position:absolute;inset:3px;border-radius:50%;background:linear-gradient(#ff7ab8,#e23488);z-index:-1}
+.let .has-text .send{opacity:1;scale:1;pointer-events:auto}
 .let form input::placeholder{color:#c3add9}
-.let .mic{width:50px;height:50px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.let .mic{flex:none;width:52px;height:52px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
 .let .mic[aria-pressed=true]{background:#5cf0b6!important;color:#0c0716!important}
 .let.is-starting .top,.let.is-starting .foot,.let.is-starting .tag{opacity:0;transition:opacity .25s}
 .let.is-starting .boing{color:#fff0!important;text-shadow:none}
@@ -61,12 +74,10 @@
 <div class="night"></div><div class="sky"></div>
 <div class="warm"></div><div class="pit"></div>
 <div class="under"></div>
-<svg class="jelly" aria-hidden="true"><defs>
-  <linearGradient id="let-jel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff86bd"/><stop offset=".35" stop-color="#f7479a"/><stop offset="1" stop-color="#a81a7c"/></linearGradient>
-</defs><path class="b" fill="url(#let-jel)"/><g class="dots" fill="#fff" opacity=".28"></g><path class="s" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/></svg>
+<canvas class="jelly" aria-hidden="true"></canvas>
 <button type="button" class="boing" data-start data-line>Start</button>
-<div class="top"><button type="button" class="rnd" aria-label="Leave the room">${leave}</button><div class="code" role="img" aria-label="Room K Q Z"></div><button type="button" class="rnd" data-invite aria-label="Invite a friend">${invite}</button><p class="note"><span>no elbows in the pile</span></p><div class="said"></div></div>
-<div class="foot"><form autocomplete="off"><button type="button" class="mic" data-mic aria-pressed="false" aria-label="Voice">${mic}</button><input type="text" aria-label="Message" placeholder="Say something" maxlength="300"></form></div>
+<div class="top"><button type="button" class="rnd" data-go="home"><span>${leave}</span>Leave</button><button type="button" class="code" data-copy><span class="abc"></span><span class="copy">${copy}${check}<em>Copy code</em></span></button><button type="button" class="rnd" data-invite><span>${invite}</span>Invite</button><button type="button" class="pinned" hidden>${pin}<span></span></button><div class="said"></div></div>
+<div class="foot"><form autocomplete="off"><div class="field"><input type="text" aria-label="Message" placeholder="Say something" maxlength="300" enterkeyhint="send"><button type="submit" class="send" aria-label="Send">${send}</button></div><button type="button" class="mic" data-mic aria-pressed="false" aria-label="Voice">${mic}</button></form></div>
 </template>
 
 <script>
@@ -77,17 +88,17 @@
    - talking is two CSS animations the compositor runs by itself;
    - when the pile lies still the loop stops, at the latest four seconds after the last thing that happened (wake). */
 const ROOM = { mount(root) {
-  const $ = s => root.querySelector(s), pit = $('.pit'), btn = $('.boing'), skin = $('.jelly .b'), shine = $('.jelly .s');
+  const $ = s => root.querySelector(s), pit = $('.pit'), btn = $('.boing'), pool = $('.jelly'), ink = pool.getContext('2d');
   const BIG = 58, LIFT = 52;                                        // LIFT: how far above the floor the jelly's drawing starts
   const N = 30, h = new Float32Array(N), hv = new Float32Array(N), drawn = new Float32Array(N).fill(99);   // the jelly's surface
   const list = [];
-  let W = 390, H = 800, floor = 640, r = BIG, want = BIG, t = 0, launch = false;
+  const BUBBLES = [[.14, 46, 6], [.2, 30, 3], [.82, 52, 7], [.88, 32, 3.5], [.72, 60, 3], [.3, 60, 4]];
+  let W = 390, H = 800, floor = 640, r = BIG, want = BIG, t = 0, launch = false, body, rim;
 
   /* ---- what stands still ---- */
-  const star = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3 6.7l7.3.7l-5.5 4.8l1.7 7.1L12 17l-6.5 3.8l1.7-7.1L1.7 8.9L9 8.2Z" fill="${c}" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3 6.7l7.3.7l-5.5 4.8l1.7 7.1L12 17l-6.5 3.8l1.7-7.1L1.7 8.9L9 8.2Z" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   const SKY = [[76, 27, 1], [15, 33, 1], [50, 24], [88, 37], [30, 27], [64, 34], [8, 44], [93, 48], [38, 36], [82, 43]];
-  $('.sky').innerHTML = SKY.map(([x, y, big], i) => `<i class="spark ${big ? 'big' : ''}" style="left:${x}cqw;top:${y}cqh;--c:${CANDY[i % 6][1]}">${star(CANDY[i % 6][1])}</i>`).join('');
-  $('.code').innerHTML = [...'KQZ'].map(c => `<svg viewBox="0 0 88 92" aria-hidden="true">${strokes(c, ['#7a5aa8', '#cdb8ee', '#e9ddfb', '#ffffff'], { size: 54, x: 44, y: 44 })}</svg>`).join('');
+  $('.sky').innerHTML = SKY.map(([x, y, big], i) => `<i class="spark ${big ? 'big' : ''}" style="left:${x}cqw;top:${y}cqh;--c:${CANDY[i % 6][1]};--g:${CANDY[i % 6][1]}80">${STAR}</i>`).join('');
 
   /* ---- sizes ---- */
   function fit() {                                                  // as big as they fit, under the place where messages go
@@ -96,8 +107,10 @@ const ROOM = { mount(root) {
   }
   function size() {
     W = root.clientWidth; H = root.clientHeight; floor = H - 158;
-    btn.style.top = floor + 6 + 'px'; $('.under').style.top = floor - 42 + 'px'; $('.jelly').style.top = floor - LIFT + 'px'; $('.jelly').setAttribute('viewBox', `0 0 ${W} 150`);
-    $('.dots').innerHTML = [[.14, 46, 6], [.2, 30, 3], [.82, 52, 7], [.88, 32, 3.5], [.72, 60, 3], [.3, 60, 4]].map(([x, y, s]) => `<circle cx="${W * x}" cy="${LIFT + y}" r="${s}"/>`).join('');
+    btn.style.top = floor + 6 + 'px'; $('.under').style.top = floor - 42 + 'px'; pool.style.top = floor - LIFT + 'px';
+    const d = Math.min(2, devicePixelRatio || 1); pool.width = W * d; pool.height = 150 * d; ink.setTransform(d, 0, 0, d, 0, 0);
+    body = ink.createLinearGradient(0, LIFT - 6, 0, LIFT + 78); [[0, '#ff86bd'], [.35, '#f7479a'], [1, '#a81a7c']].forEach(s => body.addColorStop(...s));
+    rim = ink.createLinearGradient(30, 0, W - 30, 0); [[0, '#fff0'], [.22, '#fff9'], [.78, '#fff9'], [1, '#fff0']].forEach(s => rim.addColorStop(...s));
     drawn.fill(99); fit(); draw(0); wake();
   }
 
@@ -164,13 +177,14 @@ const ROOM = { mount(root) {
     if (wave > .25) { drawn.set(h); jelly(); most = Math.max(most, wave); }
     return most;
   }
+  /* Painted on its own small canvas: a wobble never makes the browser look at the rest of the page again. */
   function jelly() {
-    const P = Array.from(h, (y, i) => [14 + i / (N - 1) * (W - 28), LIFT + y]), f = n => n.toFixed(1), R = W - 14, low = LIFT + 78;
-    const top = `${P[0][0] + 22} ${f(P[1][1])}`; let d = '';
-    for (let i = 2; i < N - 2; i++) d += `Q${f(P[i][0])} ${f(P[i][1])} ${f((P[i][0] + P[i + 1][0]) / 2)} ${f((P[i][1] + P[i + 1][1]) / 2)}`;
-    skin.setAttribute('d', `M${top}${d}L${R - 22} ${f(P[N - 2][1])}Q${R + 3} ${f(P[N - 1][1] + 2)} ${R + 2} ${LIFT + 34}Q${R + 1} ${low} ${R - 34} ${low}H48Q13 ${low} 12 ${LIFT + 34}Q11 ${f(P[0][1] + 2)} ${top}Z`);
-    shine.setAttribute('d', `M${f(P[2][0])} ${f(P[2][1] + 12)}${P.slice(3, 10).map(([x, y]) => `L${f(x)} ${f(y + 11)}`).join('')}M${f(P[11][0])} ${f(P[11][1] + 11)}L${f(P[12][0])} ${f(P[12][1] + 11)}`);
-    btn.style.transform = `translateY(${f(h[N >> 1] * .55)}px)`;
+    const X = i => 14 + i / (N - 1) * (W - 28), Y = i => LIFT + h[i], R = W - 14, low = LIFT + 78, edge = () => { for (let i = 2; i < N - 2; i++) ink.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2); };
+    ink.clearRect(0, 0, W, 150); ink.beginPath(); ink.moveTo(X(0) + 22, Y(1)); edge(); ink.lineTo(R - 22, Y(N - 2));
+    ink.quadraticCurveTo(R + 3, Y(N - 1) + 2, R + 2, LIFT + 34); ink.quadraticCurveTo(R + 1, low, R - 34, low); ink.lineTo(48, low); ink.quadraticCurveTo(13, low, 12, LIFT + 34); ink.quadraticCurveTo(11, Y(0) + 2, X(0) + 22, Y(1)); ink.fillStyle = body; ink.fill();
+    ink.save(); ink.translate(0, 3.5); ink.beginPath(); ink.moveTo(X(2), Y(2)); edge(); ink.strokeStyle = rim; ink.lineWidth = 2.5; ink.stroke(); ink.restore();      // light along the whole edge
+    ink.fillStyle = '#ffffff47'; for (const [x, y, s] of BUBBLES) { ink.beginPath(); ink.arc(W * x, LIFT + y + h[Math.round(x * (N - 1))] * .4, s, 0, 7); ink.fill(); }
+    btn.style.transform = `translateY(${(h[N >> 1] * .55).toFixed(1)}px)`;
   }
 
   /* ---- the loop: awake while something moves, asleep when it all lies still ---- */
@@ -194,13 +208,14 @@ const ROOM = { mount(root) {
   function eyes() {
     if (watched && !watched.held && performance.now() > till) watched = null;
     for (const b of list) {
-      const at = watched && watched !== b ? watched : b; turnEyes(b.look, at.x - b.x, at.y - b.y);
+      const at = watched && watched !== b ? watched : b; (b.p.robo ? turnRobo : turnEyes)(b.look, at.x - b.x, at.y - b.y);
     }
   }
   /* Between friends coming and going, one small thing at a time: a blink, a star, a breath of sleep. */
   const alive = life(root, [
-    () => { const s = pick([...root.querySelectorAll('.spark.lit')]); s?.animate([{ opacity: .9, scale: 1 }, { opacity: .4, scale: .8 }, { opacity: .9, scale: 1 }], { duration: 1300, easing: 'ease-in-out' }); },
+    () => pick([...root.querySelectorAll('.spark.lit')])?.animate([{ opacity: 1, transform: 'none' }, { opacity: .45, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 1300, easing: 'ease-in-out' }),
     () => { const z = pick([...root.querySelectorAll('.is-away .zz')]); z?.animate([{ opacity: .9, transform: 'none' }, { opacity: 0, transform: 'translate(12px,-26px) scale(1.2)', offset: .7 }, { opacity: 0, transform: 'none', offset: .72 }, { opacity: .9, transform: 'none' }], { duration: 2000, easing: 'ease-out' }); },
+    () => { const b = list.find(x => x.p.robo); if (b && !watched) { turnRobo(b.look, pick([-1, 1]), rand(-.6, .4)); setTimeout(eyes, 1300); } },
   ]);
 
   /* ---- fingers ---- */
@@ -219,17 +234,23 @@ const ROOM = { mount(root) {
   size();
   return {
     add(p, i, fast) {
-      const c = CANDY[i % CANDY.length], name = p.you ? 'You' : p.name; p.colour = c[0];
-      p.el = make(`<div class="ltr"><div class="bob">${laceLetter(p.name[0], c, { kind: p.kind, crown: p.host })}${openMouth(p.name[0])}</div><span class="zz"><i>z</i>z</span></div>`);
-      p.tag = make(`<span class="tag ${p.you ? 'you' : ''}" style="--c:${c[0]}">${esc(name)}</span>`);
+      const c = CANDY[i % CANDY.length], name = p.you ? 'You' : p.name; p.colour = p.robo ? ROBO_BLUE : c[0];
+      p.el = make(`<div class="ltr"><div class="bob">${p.robo ? robo() : laceLetter(p.name[0], c, { kind: p.kind, crown: p.host }) + openMouth(p.name[0])}</div><span class="zz"><i>z</i>z</span></div>`);
+      p.tag = make(`<span class="tag ${p.you ? 'you' : ''}" style="--c:${p.colour}">${esc(name)}</span>`);
       pit.append(p.el, p.tag);
-      const b = { p, el: p.el, tag: p.tag, look: p.el.querySelector('.look'), tw: p.tag.offsetWidth, x: i ? rand(W * .24, W * .76) : W / 2, y: -70, vx: rand(-60, 60), vy: 260, a: rand(-.5, .5), va: 0, q: -.12, qv: 0, fat: 1, dx: 1e4, dy: 0, da: 0, ds: 0, dk: 0, ears: { rabbit: .62, fox: .4, dog: .08 }[p.kind] ?? .3 };
-      p.body = b; list.push(b); fit(); root.querySelectorAll('.spark')[i].classList.add('lit');
+      const b = { p, el: p.el, tag: p.tag, look: p.el.querySelector(p.robo ? '.robo' : '.look'), tw: p.tag.offsetWidth, x: i ? rand(W * .24, W * .76) : W / 2, y: -70, vx: rand(-60, 60), vy: 260, a: rand(-.5, .5), va: 0, q: -.12, qv: 0, fat: 1, dx: 1e4, dy: 0, da: 0, ds: 0, dk: 0, ears: { rabbit: .62, fox: .4, dog: .08 }[p.kind] ?? .3 };
+      p.body = b; list.push(b); fit(); const s = root.querySelectorAll('.spark')[i]; s.classList.add('lit'); if (!fast && !still.matches) s.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.5)', offset: .45 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
       if (!fast) { sound.chime(i); watch(b, 1300); wake(); return; }
       r = want; b.x = W * (.14 + (i * .37 % .76)); b.y = floor - 60 - Math.floor(i / 3) * 110; b.vy = 0; b.a = 0;
       const was = sound.on; sound.on = false; for (let k = 0; k < 260; k++) { t += .008; step(.008); } sound.on = was; draw(0);
     },
-    count(n) { $('.warm').style.opacity = Math.min(1, n / 6); btn.textContent = n < 2 ? 'One more friend' : 'Start'; },
+    /* host: the name of whoever may press Start, or nothing when that is you */
+    count(n, host) { $('.warm').style.opacity = Math.min(1, n / 6); btn.textContent = host ? `Waiting for ${host}` : n < 2 ? 'One more friend' : 'Start'; },
+    code(text) { $('.abc').innerHTML = [...text].map(c => `<svg viewBox="0 0 88 92" aria-hidden="true">${strokes(c, CODE_LACE, { size: 54, x: 44, y: 44 })}</svg>`).join(''); $('.code').setAttribute('aria-label', `Room code ${[...text].join(' ')}. Copy it`); },
+    copied() {
+      const b = $('.code'), say = t => { $('.copy em').textContent = t; }; b.classList.add('copied'); say('Copied!'); clearTimeout(b.back); b.back = setTimeout(() => { b.classList.remove('copied'); say('Copy code'); }, 1800);
+      root.querySelectorAll('.abc svg').forEach((x, i) => setTimeout(() => { squish(x, 1.3); sound.tone(659 + i * 130, { d: .22, v: .08 }); }, i * 80));
+    },
     away(p, gone) { p.el.classList.toggle('is-away', gone); p.tag.classList.toggle('off', gone); if (gone) sound.hush({ d: .5, f: 1400, to: 300, v: .08 }); else { p.body.qv -= 9; p.body.vy = -300; } wake(); },
     talk(p, ms) { p.tag.classList.add('live'); clearTimeout(p.calm); p.calm = setTimeout(() => p.tag.classList.remove('live'), ms); },
     say(p) { watch(p.body, 1500); hop(p.body, 300); return { x: p.body.x, y: p.body.y }; },

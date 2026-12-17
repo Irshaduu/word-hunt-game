@@ -6,10 +6,10 @@ const css = [get('base.css'), part('style'), get('pages.css'), get('page.css')].
 const js = [get('kit.js'), get('letters.js'), get('said.js'), part('script'), `ROOM.html = ${JSON.stringify(part('template'))}.replace(/\\$\\{(\\w+)\\}/g, (_, name) => icon(name));`, get('demo.js'), get('pages.js'), get('page.js')].join('\n\n');
 new Function(js);   // stops here if a script has a mistake
 const PHONES = [
-  ['home', 'Home', 'The eight letters of your logo, awake. Tap them.'],
-  ['room', 'Room', 'Names sit on the letters, messages stay above everyone. Tap a message to read them all.'],
+  ['home', 'Home', 'The eight letters of your logo, awake. Tap Join Room and type three letters.'],
+  ['room', 'Room', 'Names sit on the letters, messages stay above everyone. Tap the code to copy it, or a message to read them all.'],
   ['game', 'Game', 'The same word board. Friends and the chosen word become lace letters.'],
-  ['win', 'Winner', 'A jelly podium for the top three. Your funny ranks stay.'],
+  ['win', 'Winner', 'A jelly podium for the top three, and two buttons to make noise. Your funny ranks stay.'],
 ];
 writeFileSync(new URL('../index.html', here), `<!DOCTYPE html>
 <html lang="en">

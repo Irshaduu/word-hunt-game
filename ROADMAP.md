@@ -185,7 +185,7 @@ Decided with the owner, from live models:
 To do, one step at a time, each shown to the owner before the next:
 
 - [ ] The letters and the room.
-- [ ] Home, signed in and signed out.
+- [ ] Home, signed in and signed out, with Join as a second main button where the code is typed in lace letters.
 - [ ] The top of the game, the chosen word, GO! and the winner.
 - [ ] Sign-in, the waiting page, profile, friends, ranks and privacy.
 

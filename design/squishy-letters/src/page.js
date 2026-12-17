@@ -14,11 +14,12 @@
     due = 0;
     phones.forEach((p, i) => {
       const r = $('.a-case', p).getBoundingClientRect(), seen = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
-      if (document.hidden || seen <= r.width * .5) return shown[i].rest();
+      p.classList.toggle('far', seen <= 0); if (document.hidden || seen <= r.width * .5) return shown[i].rest();
       shown[i].wakeUp(); if (small() && seen > r.width * .8) { at = i; mark(i); }
     });
   }
-  const soon = () => { if (!due) due = setTimeout(watch, 120); };
+  /* A phone nobody sees is not drawn at all; while the strip moves, all of them are. */
+  const soon = () => { phones.forEach(p => p.classList.remove('far')); if (!due) due = setTimeout(watch, 120); };
   strip.addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); document.addEventListener('visibilitychange', () => shown.length && watch());
   tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
   strip.addEventListener('keydown', e => { const d = e.target === strip && { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(clamp(at + d, 0, 3)); } });
@@ -28,8 +29,9 @@
   Promise.race([Promise.all([document.fonts.load('700 100px Fredoka'), document.fonts.ready]), wait(3000)]).then(() => {
     shown = [mountHome, root => new Party(root), root => new Hunt(root), mountWin].map((mount, i) => {
       const root = make('<div class="screen is-paused"></div>'); $('.a-glass', phones[i]).append(root); const v = mount(root);
-      root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { sound.wake(); sound.pop(3); go(NAMES.indexOf(b.dataset.go)); } }); return v;
+      root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { sound.wake(); sound.pop(3); if (b.dataset.go === 'room') shown[1].next = { kind: 'mine' }; go(NAMES.indexOf(b.dataset.go)); } }); return v;
     });
+    shown[0].onjoin = code => { shown[1].next = { kind: 'theirs', code }; go(1); }; shown[0].onrobo = () => { sound.wake(); shown[1].next = { kind: 'robo' }; go(1); };
     shown[1].onstart = () => go(2); shown[2].onwin = () => go(3); window.model = shown; watch(); mark(0);
   });
 }

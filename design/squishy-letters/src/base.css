@@ -7,9 +7,10 @@
 .screen input{font-size:16px;min-width:0}
 .screen .icon{width:20px;height:20px;display:block}
 .screen .animal{display:block;width:100%;height:auto;overflow:visible}
-.screen .animal .shut{opacity:0}
-.screen .is-away .animal .open,.screen .is-blink .open{opacity:0}.screen .is-away .animal .shut,.screen .is-blink .shut{opacity:1}
-.screen .is-talking .animal .smile{opacity:0}
+.screen .animal .shut{visibility:hidden}
+.screen .is-away .animal .open,.screen .is-blink .open{visibility:hidden}.screen .is-away .animal .shut,.screen .is-blink .shut{visibility:visible}
+.screen .is-talking .animal .smile{visibility:hidden}
+.screen .robo .on{transition:transform .28s cubic-bezier(.3,1.25,.5,1)}
 .screen.is-paused *,.screen.is-paused *::before,.screen.is-paused *::after{animation-play-state:paused!important}
 
 /* What people say has a place of its own above everyone, so it never covers a name: the name's badge, then the words. */
@@ -19,13 +20,20 @@
 .said b{margin-right:4px;text-indent:0}.said span{padding-left:7px;text-indent:-7px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 .said .icon{display:none;position:absolute;right:9px;bottom:5px;width:18px;height:24px}
 .said.quiet .line{background:var(--hush)!important;color:var(--hushed)!important}.said.quiet .line{padding-right:31px!important}.said.quiet .icon{display:block}
-.all{--sheet:#1a0f2e;position:absolute;z-index:16;left:10px;right:10px;top:82px;bottom:78px;border-radius:26px;background:var(--sheet);box-shadow:inset 0 0 0 1.5px #ffffff2e;animation:k-up .28s cubic-bezier(.3,1.3,.5,1) both;touch-action:pan-y}
+.all{--sheet:#1a0f2e;position:absolute;z-index:16;left:10px;right:10px;top:112px;bottom:80px;border-radius:26px;background:var(--sheet);box-shadow:inset 0 0 0 1.5px #ffffff2e;animation:k-up .28s cubic-bezier(.3,1.3,.5,1) both;touch-action:pan-y}
 .all ol{height:100%;margin:0;padding:18px 16px 18px!important;list-style:none;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000}
 .all li{flex:none;display:flex;align-items:flex-start;gap:9px;font-size:16px;font-weight:500;line-height:24px;overflow-wrap:anywhere}.all li+li{margin-top:9px!important}.all li:first-child{margin-top:auto!important}.all li span{min-width:0}
 .all li.news{justify-content:center;font-size:14px;opacity:.72}
+/* Only the host sees the pins. The pinned message then stands above everything people say. */
+.all .pin{flex:none;width:44px;height:44px;margin:-10px -10px -10px auto;display:grid;place-items:center;color:#8f7bb0}.all .pin .icon{width:19px}.all .pin[aria-pressed=true]{color:#ff8fc0}.all .pin[aria-pressed=true] .icon{fill:currentColor}
+.pinned{display:flex;align-items:flex-start;gap:6px;max-width:min(100%,320px);padding:4px 13px 4px 9px!important;border-radius:14px;background:#ffffff17!important;color:#ffdff0!important;font-size:14px;line-height:20px;text-align:left}
+.pinned[hidden]{display:none}.pinned .icon{flex:none;width:15px;height:20px;fill:currentColor;color:#ff8fc0}
+.pinned span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}.pinned.whole span{-webkit-line-clamp:none}
 .all .x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sheet)!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
 @container (max-height:680px){.said .line:not(:last-child){display:none}}
+.has-pin .said .line:not(:last-child){display:none}
+.has-list .pinned,.has-list .said{visibility:hidden}
 @keyframes k-up{from{transform:translateY(26px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.screen *,.screen *::before,.screen *::after{animation:none!important;transition-duration:.01ms!important}}
 
-.lace{font:700 100px Fredoka,'Trebuchet MS',sans-serif}
+.lace{font-family:Fredoka,'Trebuchet MS',sans-serif;font-weight:700}

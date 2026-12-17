@@ -17,9 +17,10 @@
 .screen input{font-size:16px;min-width:0}
 .screen .icon{width:20px;height:20px;display:block}
 .screen .animal{display:block;width:100%;height:auto;overflow:visible}
-.screen .animal .shut{opacity:0}
-.screen .is-away .animal .open,.screen .is-blink .open{opacity:0}.screen .is-away .animal .shut,.screen .is-blink .shut{opacity:1}
-.screen .is-talking .animal .smile{opacity:0}
+.screen .animal .shut{visibility:hidden}
+.screen .is-away .animal .open,.screen .is-blink .open{visibility:hidden}.screen .is-away .animal .shut,.screen .is-blink .shut{visibility:visible}
+.screen .is-talking .animal .smile{visibility:hidden}
+.screen .robo .on{transition:transform .28s cubic-bezier(.3,1.25,.5,1)}
 .screen.is-paused *,.screen.is-paused *::before,.screen.is-paused *::after{animation-play-state:paused!important}
 
 /* What people say has a place of its own above everyone, so it never covers a name: the name's badge, then the words. */
@@ -29,25 +30,33 @@
 .said b{margin-right:4px;text-indent:0}.said span{padding-left:7px;text-indent:-7px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 .said .icon{display:none;position:absolute;right:9px;bottom:5px;width:18px;height:24px}
 .said.quiet .line{background:var(--hush)!important;color:var(--hushed)!important}.said.quiet .line{padding-right:31px!important}.said.quiet .icon{display:block}
-.all{--sheet:#1a0f2e;position:absolute;z-index:16;left:10px;right:10px;top:82px;bottom:78px;border-radius:26px;background:var(--sheet);box-shadow:inset 0 0 0 1.5px #ffffff2e;animation:k-up .28s cubic-bezier(.3,1.3,.5,1) both;touch-action:pan-y}
+.all{--sheet:#1a0f2e;position:absolute;z-index:16;left:10px;right:10px;top:112px;bottom:80px;border-radius:26px;background:var(--sheet);box-shadow:inset 0 0 0 1.5px #ffffff2e;animation:k-up .28s cubic-bezier(.3,1.3,.5,1) both;touch-action:pan-y}
 .all ol{height:100%;margin:0;padding:18px 16px 18px!important;list-style:none;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000}
 .all li{flex:none;display:flex;align-items:flex-start;gap:9px;font-size:16px;font-weight:500;line-height:24px;overflow-wrap:anywhere}.all li+li{margin-top:9px!important}.all li:first-child{margin-top:auto!important}.all li span{min-width:0}
 .all li.news{justify-content:center;font-size:14px;opacity:.72}
+/* Only the host sees the pins. The pinned message then stands above everything people say. */
+.all .pin{flex:none;width:44px;height:44px;margin:-10px -10px -10px auto;display:grid;place-items:center;color:#8f7bb0}.all .pin .icon{width:19px}.all .pin[aria-pressed=true]{color:#ff8fc0}.all .pin[aria-pressed=true] .icon{fill:currentColor}
+.pinned{display:flex;align-items:flex-start;gap:6px;max-width:min(100%,320px);padding:4px 13px 4px 9px!important;border-radius:14px;background:#ffffff17!important;color:#ffdff0!important;font-size:14px;line-height:20px;text-align:left}
+.pinned[hidden]{display:none}.pinned .icon{flex:none;width:15px;height:20px;fill:currentColor;color:#ff8fc0}
+.pinned span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}.pinned.whole span{-webkit-line-clamp:none}
 .all .x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sheet)!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
 @container (max-height:680px){.said .line:not(:last-child){display:none}}
+.has-pin .said .line:not(:last-child){display:none}
+.has-list .pinned,.has-list .said{visibility:hidden}
 @keyframes k-up{from{transform:translateY(26px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.screen *,.screen *::before,.screen *::after{animation:none!important;transition-duration:.01ms!important}}
 
-.lace{font:700 100px Fredoka,'Trebuchet MS',sans-serif}
+.lace{font-family:Fredoka,'Trebuchet MS',sans-serif;font-weight:700}
 
 .let{background:#0c0716;color:#fff;font-family:Fredoka,'Trebuchet MS',sans-serif;font-weight:500;touch-action:none}
 .let .night{position:absolute;inset:0;background:radial-gradient(90% 46% at 50% 100%,#4a1450 0,#2a0f3a 36%,#0c071600 100%)}
-/* Ten stars, one for each seat. */
-.let .spark{position:absolute;width:13px;margin:-7px 0 0 -7px;opacity:.16;scale:.8;transition:scale .5s cubic-bezier(.3,2,.5,1),opacity .4s}
+/* Ten stars, one for each seat. Standing still they are only part of the sky: no transform and no opacity, so they need no layer of their own. */
+.let .spark{position:absolute;width:13px;margin:-7px 0 0 -7px}
 .let .spark.big{width:24px;margin:-12px 0 0 -12px}
-.let .spark svg{display:block;width:100%;overflow:visible}
-.let .spark.lit{opacity:.9;scale:1}
-.let .spark.lit::before{content:'';position:absolute;inset:-90%;border-radius:50%;background:radial-gradient(closest-side,var(--c),#0000);opacity:.5;z-index:-1}
+.let .spark svg{display:block;width:100%;overflow:visible;position:relative}
+.let .spark path{fill:#3a2a57;stroke:#3a2a57}
+.let .spark.lit path{fill:var(--c);stroke:var(--c)}
+.let .spark.lit::before{content:'';position:absolute;inset:-90%;border-radius:50%;background:radial-gradient(closest-side,var(--g),#0000)}
 /* A warm light behind everyone. It stands still and grows with each friend who comes. */
 .let .warm{position:absolute;left:-14%;width:128%;bottom:110px;height:60%;opacity:0;transition:opacity .9s;background:radial-gradient(34% 40% at 24% 66%,#3f94ff5c,#3f94ff00),radial-gradient(34% 46% at 76% 64%,#ff8a3d55,#ff8a3d00),radial-gradient(42% 43% at 50% 47%,#9d58ff5c,#9d58ff00),radial-gradient(36% 40% at 52% 84%,#ff4f975c,#ff4f9700)}
 /* A letter is drawn once, at its biggest. After that it is only moved. */
@@ -72,25 +81,37 @@
 .let .tag.live{box-shadow:0 0 0 3px #5cf0b6}
 /* The jelly is the floor and the Start button at once. */
 .let .under{position:absolute;left:-12%;width:124%;height:184px;background:radial-gradient(closest-side,#ff4f9d8c,#ff4f9d00)}
-.let .jelly{position:absolute;left:0;width:100%;height:150px;pointer-events:none;overflow:visible;z-index:4}
+.let .jelly{position:absolute;left:0;width:100%;height:150px;pointer-events:none;z-index:4}
 .let .boing{position:absolute;z-index:6;left:14px;right:14px;height:74px;display:grid;place-items:center;color:#fff!important;font-size:27px!important;font-weight:700!important;letter-spacing:.01em;text-shadow:0 2px 0 #8d1462;touch-action:manipulation}
-.let .boing:disabled{font-size:19px!important;color:#ffd9ee!important}
-/* Top to bottom: the code, the host's note, what people say. */
-.let .top{position:absolute;z-index:12;left:14px;right:14px;top:14px;display:grid;grid-template-columns:46px minmax(0,1fr) 46px;justify-items:center;pointer-events:none}
-.let .top .rnd{pointer-events:auto;width:46px;height:46px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
-.let .code{display:flex;margin-top:-3px}
-.let .code svg{display:block;width:58px;overflow:visible}
-.let .note{grid-column:1/-1;margin-top:7px!important;padding:5px 15px;border-radius:16px;font-size:15px;line-height:1.25;color:#ffe3f0;outline:1.5px dashed #ff8fc0;outline-offset:-1.5px;max-width:290px;text-align:center}
-/* A long note is cut to two lines; a tap shows all of it. */
-.let .note{pointer-events:auto;cursor:pointer}
-.let .note span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.let .note.whole span{-webkit-line-clamp:none}
+.let .boing:disabled{font-size:19px!important;font-weight:600!important}
+/* Top to bottom: the code and its copy button, the pinned message if there is one, what people say. */
+.let .top{position:absolute;z-index:12;left:14px;right:14px;top:14px;display:grid;grid-template-columns:50px minmax(0,1fr) 50px;justify-items:center;pointer-events:none}
+.let .top button{pointer-events:auto}
+.let .top .rnd{display:grid;justify-items:center;align-content:start;gap:5px;font:700 11px/1 Nunito,sans-serif;color:#cdb8e6!important}
+.let .top .rnd span{width:46px;height:46px;border-radius:50%;background:#26143c;color:#fff;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+/* The code is one big button: the letters to say out loud, and under them what a tap does. */
+.let .code{display:grid;justify-items:center;margin-top:-5px!important;line-height:1}
+.let .abc{display:flex}
+.let .abc svg{display:block;width:58px;overflow:visible}
+.let .copy{display:flex;align-items:center;gap:5px;height:26px;margin-top:-2px;padding:0 11px 0 9px;border-radius:13px;background:#26143c;box-shadow:inset 0 0 0 1.5px #ffffff2e;color:#e9dcfa;font-size:13.5px;font-weight:600}
+.let .copy em{font-style:normal}
+.let .copy .icon{width:15px;height:15px}
+.let .copy .icon:nth-child(2){display:none}
+.let .copied .copy{background:#5cf0b6;color:#0c2a20;box-shadow:none}
+.let .copied .icon:nth-child(1){display:none}
+.let .copied .icon:nth-child(2){display:block}
+.let .pinned{grid-column:1/-1;margin-top:8px!important}
 .let .said{grid-column:1/-1;margin-top:9px}
 .let .foot{position:absolute;z-index:17;left:14px;right:14px;bottom:16px}
-.let form{display:flex;gap:9px}
-.let form input{flex:1;height:50px;padding:0 20px!important;border-radius:25px;background:#26143c!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+/* The microphone is on the right, under the thumb. The send arrow is inside the field and only there while something is written, so the two are never mixed up. */
+.let form{display:flex;gap:12px}
+.let .field{position:relative;flex:1;min-width:0}
+.let .field input{width:100%;height:52px;padding:0 54px 0 20px!important;border-radius:26px;background:#26143c!important;color:#fff!important;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.let .send{position:absolute;right:4px;top:4px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff!important;opacity:0;scale:.5;pointer-events:none;transition:opacity .15s,scale .25s cubic-bezier(.3,1.7,.5,1)}
+.let .send::before{content:'';position:absolute;inset:3px;border-radius:50%;background:linear-gradient(#ff7ab8,#e23488);z-index:-1}
+.let .has-text .send{opacity:1;scale:1;pointer-events:auto}
 .let form input::placeholder{color:#c3add9}
-.let .mic{width:50px;height:50px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.let .mic{flex:none;width:52px;height:52px;border-radius:50%;background:#26143c!important;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff2e}
 .let .mic[aria-pressed=true]{background:#5cf0b6!important;color:#0c0716!important}
 .let.is-starting .top,.let.is-starting .foot,.let.is-starting .tag{opacity:0;transition:opacity .25s}
 .let.is-starting .boing{color:#fff0!important;text-shadow:none}
@@ -105,19 +126,20 @@
 .tops button>span{width:41px;height:41px;border-radius:50%;display:grid;place-items:center;font-size:20px}
 .tops .me .animal{width:31px}
 .crew{text-align:center;font:600 13.5px/1.35 Nunito,sans-serif}.crew i{font-style:normal;color:#ff6fa5}.crew small{display:block;font-size:12px;opacity:.75}
-.robo-face{--face:29px;position:relative;display:inline-block;flex:none;width:var(--face);height:var(--face);border-radius:50%;background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.3),transparent 46%),radial-gradient(circle,#5aabff 0 34%,#3286ff 68%,#2a72ee 88%,#74b6ff 100%);box-shadow:0 0 0 2px rgba(38,44,56,.95)}
-.robo-face i{position:absolute;inset:0}.robo-face i::before,.robo-face i::after{content:'';position:absolute;top:26%;width:9%;height:20%;border-radius:9px;background:#fff}.robo-face i::before{left:44.5%}.robo-face i::after{left:68.5%}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
 .acts button i{font-size:27px;line-height:1}
 .acts button span{width:min-content;text-align:left;line-height:1.13}
-.acts button .robo-face{width:var(--face)}
+.acts button .robo{flex:none;width:38px;height:38px;margin:4px 0 -4px;overflow:visible}
 .acts small{font-size:.82em;font-weight:500;opacity:.85;white-space:nowrap}
 
 /* ---------- Squishy Letters ---------- */
 .night{position:absolute;inset:0;background:radial-gradient(90% 46% at 50% 100%,#4a1450 0,#2a0f3a 36%,#0c071600 100%)}
-.jelly-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:11px;border-radius:26px!important;background:linear-gradient(#ff8cc1,#f7479a 40%,#bb2283)!important;color:#fff!important;font:600 18px/1.13 Fredoka,sans-serif!important;text-shadow:0 2px 0 #8d1462;box-shadow:0 6px 0 #7d0f58,0 14px 26px #ff4f9d4d;transition:translate .12s,box-shadow .12s,scale .35s cubic-bezier(.3,2.2,.45,1)}
-.jelly-btn::before{content:'';position:absolute;left:17px;top:7px;width:42%;height:5px;border-radius:4px;background:#fff;opacity:.72}
-.jelly-btn:active{translate:0 5px;scale:1.03 .95;box-shadow:0 1px 0 #7d0f58,0 5px 12px #ff4f9d4d}
+.jelly-btn{--top:#ff8cc1;--mid:#f7479a;--low:#bb2283;--side:#7d0f58;--ink:#8d1462;--glow:#ff4f9d4d;position:relative;display:flex;align-items:center;justify-content:center;gap:11px;border-radius:26px!important;background:linear-gradient(var(--top),var(--mid) 40%,var(--low))!important;color:#fff!important;font:600 18px/1.13 Fredoka,sans-serif!important;text-shadow:0 2px 0 var(--ink);box-shadow:0 6px 0 var(--side),0 14px 26px var(--glow);transition:translate .12s,box-shadow .12s,scale .35s cubic-bezier(.3,2.2,.45,1)}
+.jelly-btn.tang{--top:#ffb970;--mid:#ee7415;--low:#b84a05;--side:#733005;--ink:#833603;--glow:#ff8a3d40}
+.jelly-btn.grape{--top:#c8a3ff;--mid:#8a48f0;--low:#5820b4;--side:#330f78;--ink:#330f78;--glow:#9d58ff40}
+/* Jelly looks like jelly by the light on its top edge and the bubbles inside, as in the big Start. */
+.jelly-btn::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 3px 0 #ffffff59,inset 0 14px 16px -6px #ffffff4d,inset 0 -9px 14px -5px var(--side);background:radial-gradient(circle at 10% 74%,#ffffff47 0 4.6px,#fff0 5.2px),radial-gradient(circle at 17.5% 88%,#ffffff38 0 2.4px,#fff0 3px),radial-gradient(circle at 90% 30%,#ffffff42 0 5.6px,#fff0 6.2px),radial-gradient(circle at 82.5% 15%,#ffffff38 0 2.5px,#fff0 3.1px),radial-gradient(circle at 93.5% 66%,#ffffff30 0 2.7px,#fff0 3.3px)}
+.jelly-btn:active{translate:0 5px;scale:1.03 .95;box-shadow:0 1px 0 var(--side),0 5px 12px var(--glow)}
 .lace-btn{display:flex;align-items:center;justify-content:center;gap:11px;border-radius:26px!important;background:#1d1132!important;color:#fff!important;font:600 18px/1.13 Fredoka,sans-serif!important;outline:2px dashed var(--c,#b98aff);outline-offset:-6px;box-shadow:0 5px 0 #06030c;transition:translate .12s,box-shadow .12s}
 .lace-btn>i{color:var(--c,#b98aff)}
 .lace-btn:active{translate:0 4px;box-shadow:0 1px 0 #06030c}
@@ -132,6 +154,23 @@
 .hs .hello{text-align:center;font-size:18px;line-height:1.35;color:#e3d3f5}.hs .hello b{color:#fff;font-weight:700}
 .hs .acts{margin:8px 0 4px}.hs .acts button{height:min(76px,11.5cqh);min-height:62px}
 .hs .crew{color:#bfa9d6}
+/* Join Room: three places for a friend's three letters. The keyboard covers the lower half of a phone, so all of it is in the upper half.
+   On a bigger screen the eight letters of the name hop down and watch what is typed. */
+.hs .hello,.hs .acts,.hs .crew,.joins{transition:opacity .25s,transform .4s cubic-bezier(.3,1.25,.5,1),visibility .25s}
+.hs .logo{transition:transform .55s cubic-bezier(.3,1.35,.5,1)}
+.hs.is-joining .logo{transform:translateY(var(--drop,0)) scale(.86)}
+.hs.is-joining .hello,.hs.is-joining .acts,.hs.is-joining .crew{opacity:0;visibility:hidden;transform:translateY(24px)}
+.joins{position:absolute;left:18px;right:18px;top:max(84px,11cqh);display:grid;justify-items:center;gap:13px;opacity:0;visibility:hidden;transform:translateY(-24px)}
+/* Visible at once, not at the end of the fade: a hidden field cannot take the cursor, and then no keyboard would open. */
+.hs.is-joining .joins{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .4s cubic-bezier(.3,1.25,.5,1),visibility 0s}
+.joins h4{font-size:25px;font-weight:700;line-height:1.1}
+.slots{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;width:min(100%,322px)}
+.slots span{aspect-ratio:1;border-radius:30%;display:grid;place-items:center;background:#1d1132;outline:2px dashed #ffb97059;outline-offset:-2px;transition:background .2s}
+.slots .next{background:#33194f;outline-color:#ffb970}.slots .full{outline-color:#ffffff00;background:#ffffff0d}
+.slots .animal{width:90%}
+.slots input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.joins .help{min-height:42px;max-width:280px;text-align:center;font-size:16px;line-height:1.3;color:#e3d3f5;text-wrap:balance}.joins .help.bad{color:#ffb3cf}
+.joins .lace-btn{height:50px;padding:0 24px!important;font-size:17px!important;gap:8px}
 
 .gs{display:flex;flex-direction:column}
 .gtop{position:relative;display:flex;align-items:center;justify-content:space-between;padding:11px 12px 3px;z-index:3}
@@ -178,7 +217,8 @@
 .gs .toast{background:#fff;color:#2a1040}
 
 .ws{display:flex;flex-direction:column;align-items:center;padding:18px 16px 16px}
-.ws>*{position:relative}.ws .night{position:absolute}
+/* On a small phone or with ten players only the list gives way: it scrolls, and the two buttons under it always stay in sight. */
+.ws>*{position:relative;flex:none}.ws .night{position:absolute}
 .ws .conf{position:absolute;inset:0;overflow:hidden}.ws .conf i{position:absolute;top:-30px;animation:ws-fall linear 2 both}.ws .conf svg{display:block;width:100%}
 .ws h3{font-size:min(39px,6.2cqh,10.6cqw);font-weight:700;line-height:1.05}.ws .left{margin-top:3px!important;font-size:17px;color:#ffe07f}
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:7px;margin-top:auto!important;width:100%;padding-top:26px}
@@ -186,14 +226,22 @@
 .hero{cursor:pointer}.podium .hero{width:25cqw;animation:ws-boing 1.5s cubic-bezier(.4,0,.6,1) 5;transform-origin:50% 92%;margin-bottom:-4px}.podium .p1 .hero{width:min(35cqw,21cqh);animation-duration:1.15s}.podium .p3 .hero{animation-delay:-.5s}
 .block{width:100%;border-radius:20px 20px 13px 13px;display:grid;justify-items:center;align-content:start;padding-top:9px;background:linear-gradient(var(--a),var(--b) 42%,var(--d));box-shadow:inset 0 5px 0 #ffffff55,0 8px 22px -6px var(--b);text-shadow:0 1.5px 0 #0005}
 .block b{font-size:26px;font-weight:700;line-height:1}.block span{font-size:16px;font-weight:600}.block small{font:600 12.5px Nunito,sans-serif}
-.p1 .block{height:min(112px,15cqh)}.p2 .block{height:min(90px,12.5cqh)}.p3 .block{height:min(76px,11cqh)}.p2 .block b,.p3 .block b{font-size:21px}
-.rest{list-style:none;padding:0;width:100%;display:grid;gap:6px;margin:14px 0!important}
+.p1 .block{height:min(112px,15cqh)}.p2 .block{height:min(90px,12.5cqh)}.p3 .block{height:clamp(68px,11cqh,76px)}.p2 .block b,.p3 .block b{font-size:21px}
+.rest{list-style:none;padding:0;width:100%;display:grid;gap:6px;margin:14px 0!important}.ws .rest{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.ws .rest::-webkit-scrollbar{display:none}
 .rest li{display:flex;align-items:center;gap:11px;height:min(42px,6cqh);padding:0 16px;border-radius:15px;font-size:15.5px}.rest .jk{font-size:19px}.rest b{flex:1;font-weight:600}
 .ws .rest li{background:#20123a}.ws .rest li span:last-child{color:#cdb8e6;font:600 13.5px Nunito,sans-serif}
 .after{display:grid;grid-template-columns:1fr 1.45fr;gap:11px;width:100%}.after button{height:56px}.after .jelly-btn,.after .lace-btn{font-size:18px!important;gap:9px;white-space:nowrap}.after i{font-size:23px}
-.ws>.snd{position:absolute;top:17px;width:48px;height:48px;font-size:24px;z-index:3}.snd.l{left:15px}.snd.r{right:15px}
-.snd:active{scale:.9}
-.snd{border-radius:50%!important;background:#26143c!important;color:#ffe07f!important;display:grid!important;place-items:center;box-shadow:inset 0 0 0 1.5px #ffffff26}
+/* The two sounds stand where both thumbs are, right under the winners, far from Home and Play again. Everyone in the game hears them. */
+.noise{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;width:100%;margin-top:14px!important}
+.noise p{text-align:center;font-size:17px;font-weight:600;line-height:1.15}.noise small{display:block;margin-top:3px;font:600 13px Nunito,sans-serif;color:#cdb8e6}
+.snd{width:74px;display:grid;justify-items:center;gap:9px;font:700 12.5px/1 Nunito,sans-serif;color:#e3d3f5!important}
+.snd .jelly-btn{width:66px;height:60px;border-radius:26px!important;font-size:33px!important;text-shadow:none;transition:translate .12s,box-shadow .12s,scale .35s cubic-bezier(.3,2.2,.45,1),opacity .2s}
+.snd:active .jelly-btn{translate:0 5px;scale:1.06 .92;box-shadow:0 1px 0 var(--side)}
+.snd:disabled .jelly-btn{opacity:.45}
+@container (max-width:345px){.acts button{gap:7px!important}.acts button .robo{width:33px;height:33px}}
+@container (max-height:660px){.podium{padding-top:12px}.noise{margin-top:9px!important}.ws .rest{margin:10px 0!important}.snd .jelly-btn{width:58px;height:50px;border-radius:22px!important;font-size:27px!important}.snd{gap:8px}}
+.pop-up{position:absolute!important;z-index:9;left:0;top:0;pointer-events:none;font-size:30px;line-height:1}
+.pop-up.named{padding:4px 12px 4px 5px;border-radius:17px;background:#fff;color:#2a1040;font-size:15px;font-weight:600;line-height:24px;white-space:nowrap}.pop-up b{display:inline-block;margin-right:5px;padding:0 9px;border-radius:12px;background:var(--c);color:#fff;font-size:14px;font-weight:600}
 /* Distances in moving transforms are in pixels: with % or cqh the browser cannot hand them to the graphics chip. */
 @keyframes hs-drop{0%{transform:translateY(-560px)}55%{transform:translateY(0) scale(1.14,.8)}75%{transform:translateY(-6px) scale(.95,1.08)}100%{transform:none}}
 @keyframes gx-pop{from{transform:translateY(-46px) scale(.3);opacity:0}}
@@ -220,6 +268,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .a-case{position:relative;height:calc(var(--ph) + 18px);padding:9px;border-radius:46px;background:#342c40;box-shadow:0 22px 46px -18px #1a0a2a73,inset 0 0 0 1.5px #ffffff24;transition:box-shadow .3s}
 .a-phone.now .a-case{box-shadow:0 22px 46px -18px #1a0a2a73,0 0 0 4px #e0347f}
 .a-glass{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:#111}
+.a-phone.far .a-glass{content-visibility:hidden}
 .a-phone>h2{margin:14px 4px 0;font:700 21px/1.1 Fredoka,sans-serif}.a-phone>p{margin:4px 4px 0;color:#b9aec6;font-size:15px;line-height:1.4;text-wrap:pretty}
 .a-tabs{display:none}
 @media (max-width:560px){
@@ -235,14 +284,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 <body>
 <header class="a-head"><div><h1>Squishy Letters</h1><p class="a-say">The look for the whole app, as a live model. The big button on each phone leads to the next one.</p></div><button type="button" class="a-fill" data-fill>Ten friends in the room</button></header>
 <main class="a-strip" tabindex="0" aria-label="Four screens of the app, in order">
-<article class="a-phone" id="home"><div class="a-case"><div class="a-glass"></div></div><h2>Home</h2><p>The eight letters of your logo, awake. Tap them.</p></article>
-<article class="a-phone" id="room"><div class="a-case"><div class="a-glass"></div></div><h2>Room</h2><p>Names sit on the letters, messages stay above everyone. Tap a message to read them all.</p></article>
+<article class="a-phone" id="home"><div class="a-case"><div class="a-glass"></div></div><h2>Home</h2><p>The eight letters of your logo, awake. Tap Join Room and type three letters.</p></article>
+<article class="a-phone" id="room"><div class="a-case"><div class="a-glass"></div></div><h2>Room</h2><p>Names sit on the letters, messages stay above everyone. Tap the code to copy it, or a message to read them all.</p></article>
 <article class="a-phone" id="game"><div class="a-case"><div class="a-glass"></div></div><h2>Game</h2><p>The same word board. Friends and the chosen word become lace letters.</p></article>
-<article class="a-phone" id="win"><div class="a-case"><div class="a-glass"></div></div><h2>Winner</h2><p>A jelly podium for the top three. Your funny ranks stay.</p></article>
+<article class="a-phone" id="win"><div class="a-case"><div class="a-glass"></div></div><h2>Winner</h2><p>A jelly podium for the top three, and two buttons to make noise. Your funny ranks stay.</p></article>
 </main>
 <nav class="a-tabs" aria-label="Screens"><button type="button" aria-current="true">Home</button><button type="button" aria-current="false">Room</button><button type="button" aria-current="false">Game</button><button type="button" aria-current="false">Winner</button></nav>
 <script>
-/* Small helpers, sounds made in code (no files), the one timer that keeps a page alive, the squash, and six icons. */
+/* Small helpers, sounds made in code (no files), the one timer that keeps a page alive, the squash, and the icons. */
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -302,9 +351,19 @@ function squish(el, amount = 1) {
   ], { duration: 520, easing: 'ease-out' });
 }
 
+/* Copy some text. The old way also works where the new one is not allowed. */
+function copyText(text) {
+  const old = () => { const t = make('<textarea style="position:fixed;top:0;opacity:0;font-size:16px"></textarea>'); t.value = text; document.body.append(t); t.select(); try { document.execCommand('copy'); } catch (e) { /* nothing more to try */ } t.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).catch(old); else old();
+}
+
 const ICON = {
   leave: '<path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M10 12h11M17.500 8l4 4l-4 4"/>',
-  invite: '<path d="M12 5v14M5 12h14"/>',
+  invite: '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 19.5c.6-3.6 3.1-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 7.5v6M16 10.5h6"/>',
+  copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  pin: '<path d="M8.5 4h7l-1 6l3.5 3.5H6L9.5 10ZM12 13.5V20"/>',
+  send: '<path d="M12 19V5.5M6 11.5l6-6l6 6"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   more: '<path d="M6 9.500l6 6l6-6"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
@@ -332,18 +391,21 @@ const EAR = {
   frog: '<circle cx="-2" cy="-10" r="15" fill="#78c863"/><path d="M-10-13q8 7.5 16 0" fill="none" stroke="#2f6a2c" stroke-width="3" stroke-linecap="round"/>',
 };
 const LACE_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="let-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a0c5a" stop-opacity=".22"/></linearGradient>
+  <radialGradient id="robo-ball" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#6fb8ff"/><stop offset=".55" stop-color="#3a8bff"/><stop offset="1" stop-color="#1f5fd8"/></radialGradient><linearGradient id="robo-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <pattern id="let-lace" width="19" height="19" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><g fill="#fff">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(6.5 + Math.sin(a / 57.3) * 3).toFixed(2)}" cy="${(6.5 - Math.cos(a / 57.3) * 3).toFixed(2)}" r="1.95"/>`).join('')}</g><circle cx="6.5" cy="6.5" r="1.1" fill="#ffb8d4"/><path d="M15.5 0v19M0 16h19" stroke="#fff" stroke-width=".7" stroke-dasharray="1.3 1.5"/><circle cx="15.5" cy="16" r="1.3" fill="#fff"/></pattern></defs></svg>`;
 const pen = document.createElement('canvas').getContext('2d');
+/* Seven layers of the same letter make the lace. They are placed with x, y and a font size, not with a transform each, and transparency is in the
+   colours, not on groups: every transform or opacity inside a drawing is one more piece for the browser to sort, on every frame. */
 function strokes(ch, c, o = {}) {
   pen.font = "700 100px Fredoka,'Trebuchet MS',sans-serif"; const q = pen.measureText(ch), L = -q.actualBoundingBoxLeft, R = q.actualBoundingBoxRight, T = -q.actualBoundingBoxAscent, B = q.actualBoundingBoxDescent, k = (o.size || 78) / Math.max(R - L, B - T), x = o.x ?? 60, y = o.y ?? 60, f = (o.size || 78) / 78;
-  const t = (fill, w, dx = 0, dy = 0, more = '') => `<text class="lace" transform="translate(${(x + dx * f).toFixed(1)} ${(y + dy * f).toFixed(1)}) scale(${k.toFixed(3)}) translate(${(-(L + R) / 2).toFixed(1)} ${(-(T + B) / 2).toFixed(1)})" fill="${fill}" stroke="${fill}" stroke-width="${(w * f / k).toFixed(1)}" stroke-linejoin="round" ${more}>${esc(ch)}</text>`;
-  return t(c[0], 26, 0, 6) + t(c[1], 25) + t(c[2], 18, 0, -1) + t(c[3], 12, -1, -2.5) + ({ R: 1, P: 1, B: 1 }[ch] && !o.size ? `<ellipse cx="57" cy="45" rx="12" ry="9" fill="${c[3]}"/>` : '') + t('url(#let-lace)', 13, -1, -2.5, 'opacity=".92"') + t('url(#let-sh)', 12, -1, -2.5);
+  const t = (fill, w, dx = 0, dy = 0) => `<text x="${(x + dx * f - k * (L + R) / 2).toFixed(1)}" y="${(y + dy * f - k * (T + B) / 2).toFixed(1)}" fill="${fill}" stroke="${fill}" stroke-width="${(w * f).toFixed(1)}">${esc(ch)}</text>`;
+  return `<g class="lace" font-size="${(100 * k).toFixed(1)}" stroke-linejoin="round">` + t(c[0], 26, 0, 6) + t(c[1], 25) + t(c[2], 18, 0, -1) + t(c[3], 12, -1, -2.5) + ({ R: 1, P: 1, B: 1 }[ch] && !o.size ? `<ellipse cx="57" cy="45" rx="12" ry="9" fill="${c[3]}"/>` : '') + t('url(#let-lace)', 13, -1, -2.5) + t('url(#let-sh)', 12, -1, -2.5) + '</g>';
 }
 function laceFace(ch) {
   const [x, y, s, hole] = FACE[ch] || [60, 60, 1], ink = '#2a1030';
-  const open = [-13.5, 13.5].map(c => `<ellipse cx="${c}" cy="-3" rx="5.4" ry="6.5" fill="${ink}"/><circle cx="${c + 1.6}" cy="-5.7" r="2.1" fill="#fff"/><circle cx="${c - 2}" cy="-.6" r="1" fill="#fff" opacity=".8"/>`).join('');
+  const open = [-13.5, 13.5].map(c => `<ellipse cx="${c}" cy="-3" rx="5.4" ry="6.5" fill="${ink}"/><circle cx="${c + 1.6}" cy="-5.7" r="2.1" fill="#fff"/><circle cx="${c - 2}" cy="-.6" r="1" fill="#fff" fill-opacity=".8"/>`).join('');
   return `<g transform="translate(${x} ${y}) scale(${s})"><g class="look"><g class="open">${open}</g><g class="shut" fill="none" stroke="${ink}" stroke-width="2.7" stroke-linecap="round"><path d="M-19-3q5.5 5 11 0M8-3q5.5 5 11 0"/></g></g>
-    ${hole ? '' : `<path class="smile" d="M-5.5 5.5q2.75 3.8 5.5 0q2.75 3.8 5.5 0" stroke="${ink}" stroke-width="2.7" fill="none" stroke-linecap="round"/>`}<g fill="#ff4f8b" opacity=".5"><ellipse cx="-21" cy="4.5" rx="4.7" ry="2.9"/><ellipse cx="21" cy="4.5" rx="4.7" ry="2.9"/></g></g>`;
+    ${hole ? '' : `<path class="smile" d="M-5.5 5.5q2.75 3.8 5.5 0q2.75 3.8 5.5 0" stroke="${ink}" stroke-width="2.7" fill="none" stroke-linecap="round"/>`}<g fill="#ff4f8b" fill-opacity=".5"><ellipse cx="-21" cy="4.5" rx="4.7" ry="2.9"/><ellipse cx="21" cy="4.5" rx="4.7" ry="2.9"/></g></g>`;
 }
 /* Turn a letter's eyes towards something. They move in steps, as real eyes do, so the letter is drawn again a few times and not every frame. */
 function turnEyes(look, dx, dy) {
@@ -355,6 +417,31 @@ function openMouth(ch) {
   const [x, y, s, hole] = FACE[ch.toUpperCase()] || [60, 60, 1], at = n => (n / 1.2).toFixed(1) + '%';
   return hole ? '' : `<i class="mouth" style="left:${at(x)};top:${at(y + 4.5 * s)};width:${at(12 * s)};height:${at(10 * s)}"></i>`;
 }
+/* The lace of a room's code: white, so nobody takes it for a friend. */
+const CODE_LACE = ['#7a5aa8', '#cdb8ee', '#e9ddfb', '#ffffff'];
+
+/* Robo, who plays with you when nobody is around: a ball of blue glass with the letters' own eyes, and an antenna where friends have ears.
+   His face sits on the ball. When he looks to a side it slides round and gets narrower, as on a real ball, so it never leaves it. */
+const ROBO_BLUE = '#0f4ba3', ROBO_FACE = [[-18, 4], [18, 4], [-32, -9], [32, -9], [0, -13]];      // in degrees on the ball: two eyes, two cheeks, the smile
+function roboPose(yaw, pitch) {
+  const D = Math.PI / 180;
+  return ROBO_FACE.map(([a, b]) => {
+    const x = (a + yaw) * D, y = (b + pitch) * D;
+    return `translate(${(60 + 40 * Math.sin(x) * Math.cos(y)).toFixed(1)}px,${(62 - 40 * Math.sin(y)).toFixed(1)}px) rotate(${(-Math.atan(Math.sin(x) * Math.tan(y)) / D).toFixed(1)}deg) scale(${Math.cos(x).toFixed(2)},${Math.cos(y).toFixed(2)})`;
+  });
+}
+function robo() {
+  const ink = '#1a1030', line = `fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"`, at = roboPose(10, 0);
+  const eye = `<g class="open"><ellipse rx="6.6" ry="8" fill="${ink}"/><circle cx="2" cy="-3.2" r="2.6" fill="#fff"/><circle cx="-2.4" cy="2.8" r="1.2" fill="#fff" fill-opacity=".85"/></g><path class="shut" d="M-6.5-1q6.5 6.500 13 0" ${line}/>`.replace('6.500', '6.5');
+  const cheek = '<ellipse rx="6" ry="3.7" fill="#ff6fb0" fill-opacity=".75"/>', smile = `<path class="smile" d="M-6 0q3 4.2 6 0q3 4.2 6 0" ${line}/>`;
+  return `<svg class="animal robo" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 18V4" stroke="#123a86" stroke-width="6" stroke-linecap="round"/><path d="M60 18V4" stroke="#5aabff" stroke-width="3" stroke-linecap="round"/><circle cx="60" r="8.5" fill="#a06a05"/><circle cx="60" cy="-1" r="7.4" fill="#ffd23f"/><circle cx="57.5" cy="-3.5" r="2.2" fill="#fff" fill-opacity=".9"/>
+    <g class="paint"><circle cx="60" cy="65" r="50" fill="#123a86"/><circle cx="60" cy="62" r="48.5" fill="url(#robo-ball)"/><ellipse cx="60" cy="36" rx="30" ry="17" fill="url(#robo-gloss)"/><path d="M24 88a46 46 0 0 0 72 0" fill="none" stroke="#9fd0ff" stroke-width="3" stroke-linecap="round" stroke-opacity=".5"/></g>${[eye, eye, cheek, cheek, smile].map((part, i) => `<g class="on" style="transform:${at[i]}">${part}</g>`).join('')}</svg>`;
+}
+/* dx and dy say where to look, as for turnEyes; nothing means straight ahead. */
+function turnRobo(svg, dx, dy) {
+  const d = Math.hypot(dx, dy), yaw = d ? Math.round(dx / d * 3) * 12 : 10, pitch = d ? Math.round(-dy / d * 2) * 6 : 0, key = yaw + ' ' + pitch; if (svg.dataset.to === key) return;
+  svg.dataset.to = key; const at = roboPose(yaw, pitch); svg.querySelectorAll('.on').forEach((g, i) => { g.style.transform = at[i]; });
+}
 const CROWN = '<path d="M-17 11L-20-9L-9 0L0-13L9 0L20-9L17 11Z" fill="#ffd23f" stroke="#a06a05" stroke-width="2.5" stroke-linejoin="round"/>';
 /* o: kind (whose ears), crown, plain (no face) */
 function laceLetter(ch, c, o = {}) {
@@ -365,14 +452,15 @@ function laceLetter(ch, c, o = {}) {
 }
 
 /* What people say, in one place above everyone. The newest line stays, quietly, for whoever was in another app,
-   and a tap on it opens everything said since you came in. */
+   and a tap on it opens everything said since you came in. There the host can pin one message: it then stays on top for everyone. */
 class Said {
   constructor(root, view) {
-    this.root = root; this.view = view; this.box = root.querySelector('.said'); this.past = []; this.sheet = null;
+    this.root = root; this.view = view; this.box = root.querySelector('.said'); this.top = root.querySelector('.pinned'); this.past = []; this.sheet = null; this.host = false;
     this.box.setAttribute('role', 'log'); this.box.addEventListener('click', e => { if (e.target.closest('.line')) this.open(); });
+    this.top.addEventListener('click', () => this.top.classList.toggle('whole'));
   }
   add(p, text, from) {
-    const name = `<b style="--c:${p.colour}">${esc(p.you ? 'You' : p.name)}</b>`; this.keep(`${name}<span>${esc(text)}</span>`);
+    const name = `<b style="--c:${p.colour}">${esc(p.you ? 'You' : p.name)}</b>`; this.keep({ html: `${name}<span>${esc(text)}</span>`, text });
     const line = make(`<button type="button" class="line"><span>${name} ${esc(text)}</span>${icon('more')}</button>`);
     this.slide(() => { this.box.append(line); this.box.classList.remove('quiet'); while (this.box.children.length > 2) this.box.firstElementChild.remove(); });
     if (from && !this.sheet && !still.matches) {               // it flies up from whoever said it
@@ -384,26 +472,36 @@ class Said {
   }
   /* Who came in, gathered in one line instead of one each. */
   came(name) {
-    const last = this.past.at(-1), names = last?.names ? [...last.names, name] : [name], n = names.length; if (last?.names) this.drop();
-    this.keep(n === 1 ? `${esc(name)} came in` : n < 4 ? `${names.slice(0, -1).map(esc).join(', ')} and ${esc(name)} came in` : `${names.slice(0, 2).map(esc).join(', ')} and ${n - 2} more came in`, 'news'); this.past.at(-1).names = names;
+    const last = this.past.at(-1), names = last?.names ? [...last.names, name] : [name], n = names.length; if (last?.names) { this.past.pop(); this.sheet?.querySelector('ol').lastElementChild.remove(); }
+    const who = n === 1 ? esc(name) : n < 4 ? `${names.slice(0, -1).map(esc).join(', ')} and ${esc(name)}` : `${names.slice(0, 2).map(esc).join(', ')} and ${n - 2} more`;
+    this.keep({ html: `${who} came in`, news: true, names });
   }
-  drop() { this.past.pop(); this.sheet?.querySelector('ol').lastElementChild.remove(); }
-  keep(html, kind = '') {
-    this.past.push({ html, kind }); if (this.past.length > 100) this.past.shift();
-    if (this.sheet) { const list = this.sheet.querySelector('ol'); list.append(make(`<li class="${kind}">${html}</li>`)); list.scrollTop = list.scrollHeight; }
+
+  /* One pinned message for the whole room (the host's note). An empty one takes it down. */
+  pin(text) {
+    this.note = text; this.top.hidden = !text; this.top.classList.remove('whole'); this.top.lastElementChild.textContent = text; this.root.classList.toggle('has-pin', !!text);
+    this.sheet?.querySelectorAll('.pin').forEach(b => b.setAttribute('aria-pressed', b.dataset.text === text));
   }
+  row(m) {
+    const li = make(`<li class="${m.news ? 'news' : ''}">${m.html}</li>`); if (m.news || !this.host) return li;
+    const b = make(`<button type="button" class="pin" aria-label="Pin this for everyone" aria-pressed="${m.text === this.note}">${icon('pin')}</button>`); b.dataset.text = m.text; li.append(b);
+    b.addEventListener('click', () => { this.pin(m.text === this.note ? '' : m.text); sound.wake(); sound.pop(this.note ? 4 : 1); }); return li;
+  }
+  keep(m) { this.past.push(m); if (this.past.length > 100) this.past.shift(); if (this.sheet) { const list = this.sheet.querySelector('ol'); list.append(this.row(m)); list.scrollTop = list.scrollHeight; } }
+
   /* Change the lines, and let the ones that stay slide to their new place. */
   slide(change) {
     const old = [...this.box.children].map(l => [l, l.offsetTop]); change();
     if (!still.matches) for (const [l, y] of old) if (l.isConnected && l.offsetTop !== y) l.animate([{ transform: `translateY(${y - l.offsetTop}px)` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
   open() {
-    if (this.sheet) return; this.view.pause?.();
-    this.sheet = make(`<div class="all"><ol tabindex="0" aria-label="Everything said here">${this.past.map(({ html, kind }) => `<li class="${kind}">${html}</li>`).join('')}</ol><button type="button" class="x" aria-label="Close the messages">${icon('close')}</button></div>`);
-    this.sheet.querySelector('.x').addEventListener('click', () => this.close()); this.root.append(this.sheet); const list = this.sheet.querySelector('ol'); list.scrollTop = list.scrollHeight;
+    if (this.sheet) return; this.view.pause();
+    this.sheet = make(`<div class="all"><ol tabindex="0" aria-label="Everything said here"></ol><button type="button" class="x" aria-label="Close the messages">${icon('close')}</button></div>`);
+    const list = this.sheet.querySelector('ol'); list.append(...this.past.map(m => this.row(m))); this.sheet.querySelector('.x').addEventListener('click', () => this.close());
+    this.root.append(this.sheet); this.root.classList.add('has-list'); list.scrollTop = list.scrollHeight;
   }
-  close() { if (!this.sheet) return; this.sheet.remove(); this.sheet = null; this.view.resume?.(); }
-  clear() { clearTimeout(this.hush); this.close(); this.past = []; this.box.textContent = ''; }
+  close() { if (!this.sheet) return; this.sheet.remove(); this.sheet = null; this.root.classList.remove('has-list'); this.view.resume(); }
+  clear() { clearTimeout(this.hush); this.close(); this.past = []; this.box.textContent = ''; this.pin(''); }
 }
 
 /* Friends are soft letters that fall, squash and settle on a floor of jelly.
@@ -413,17 +511,17 @@ class Said {
    - talking is two CSS animations the compositor runs by itself;
    - when the pile lies still the loop stops, at the latest four seconds after the last thing that happened (wake). */
 const ROOM = { mount(root) {
-  const $ = s => root.querySelector(s), pit = $('.pit'), btn = $('.boing'), skin = $('.jelly .b'), shine = $('.jelly .s');
+  const $ = s => root.querySelector(s), pit = $('.pit'), btn = $('.boing'), pool = $('.jelly'), ink = pool.getContext('2d');
   const BIG = 58, LIFT = 52;                                        // LIFT: how far above the floor the jelly's drawing starts
   const N = 30, h = new Float32Array(N), hv = new Float32Array(N), drawn = new Float32Array(N).fill(99);   // the jelly's surface
   const list = [];
-  let W = 390, H = 800, floor = 640, r = BIG, want = BIG, t = 0, launch = false;
+  const BUBBLES = [[.14, 46, 6], [.2, 30, 3], [.82, 52, 7], [.88, 32, 3.5], [.72, 60, 3], [.3, 60, 4]];
+  let W = 390, H = 800, floor = 640, r = BIG, want = BIG, t = 0, launch = false, body, rim;
 
   /* ---- what stands still ---- */
-  const star = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3 6.7l7.3.7l-5.5 4.8l1.7 7.1L12 17l-6.5 3.8l1.7-7.1L1.7 8.9L9 8.2Z" fill="${c}" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3 6.7l7.3.7l-5.5 4.8l1.7 7.1L12 17l-6.5 3.8l1.7-7.1L1.7 8.9L9 8.2Z" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   const SKY = [[76, 27, 1], [15, 33, 1], [50, 24], [88, 37], [30, 27], [64, 34], [8, 44], [93, 48], [38, 36], [82, 43]];
-  $('.sky').innerHTML = SKY.map(([x, y, big], i) => `<i class="spark ${big ? 'big' : ''}" style="left:${x}cqw;top:${y}cqh;--c:${CANDY[i % 6][1]}">${star(CANDY[i % 6][1])}</i>`).join('');
-  $('.code').innerHTML = [...'KQZ'].map(c => `<svg viewBox="0 0 88 92" aria-hidden="true">${strokes(c, ['#7a5aa8', '#cdb8ee', '#e9ddfb', '#ffffff'], { size: 54, x: 44, y: 44 })}</svg>`).join('');
+  $('.sky').innerHTML = SKY.map(([x, y, big], i) => `<i class="spark ${big ? 'big' : ''}" style="left:${x}cqw;top:${y}cqh;--c:${CANDY[i % 6][1]};--g:${CANDY[i % 6][1]}80">${STAR}</i>`).join('');
 
   /* ---- sizes ---- */
   function fit() {                                                  // as big as they fit, under the place where messages go
@@ -432,8 +530,10 @@ const ROOM = { mount(root) {
   }
   function size() {
     W = root.clientWidth; H = root.clientHeight; floor = H - 158;
-    btn.style.top = floor + 6 + 'px'; $('.under').style.top = floor - 42 + 'px'; $('.jelly').style.top = floor - LIFT + 'px'; $('.jelly').setAttribute('viewBox', `0 0 ${W} 150`);
-    $('.dots').innerHTML = [[.14, 46, 6], [.2, 30, 3], [.82, 52, 7], [.88, 32, 3.5], [.72, 60, 3], [.3, 60, 4]].map(([x, y, s]) => `<circle cx="${W * x}" cy="${LIFT + y}" r="${s}"/>`).join('');
+    btn.style.top = floor + 6 + 'px'; $('.under').style.top = floor - 42 + 'px'; pool.style.top = floor - LIFT + 'px';
+    const d = Math.min(2, devicePixelRatio || 1); pool.width = W * d; pool.height = 150 * d; ink.setTransform(d, 0, 0, d, 0, 0);
+    body = ink.createLinearGradient(0, LIFT - 6, 0, LIFT + 78); [[0, '#ff86bd'], [.35, '#f7479a'], [1, '#a81a7c']].forEach(s => body.addColorStop(...s));
+    rim = ink.createLinearGradient(30, 0, W - 30, 0); [[0, '#fff0'], [.22, '#fff9'], [.78, '#fff9'], [1, '#fff0']].forEach(s => rim.addColorStop(...s));
     drawn.fill(99); fit(); draw(0); wake();
   }
 
@@ -500,13 +600,14 @@ const ROOM = { mount(root) {
     if (wave > .25) { drawn.set(h); jelly(); most = Math.max(most, wave); }
     return most;
   }
+  /* Painted on its own small canvas: a wobble never makes the browser look at the rest of the page again. */
   function jelly() {
-    const P = Array.from(h, (y, i) => [14 + i / (N - 1) * (W - 28), LIFT + y]), f = n => n.toFixed(1), R = W - 14, low = LIFT + 78;
-    const top = `${P[0][0] + 22} ${f(P[1][1])}`; let d = '';
-    for (let i = 2; i < N - 2; i++) d += `Q${f(P[i][0])} ${f(P[i][1])} ${f((P[i][0] + P[i + 1][0]) / 2)} ${f((P[i][1] + P[i + 1][1]) / 2)}`;
-    skin.setAttribute('d', `M${top}${d}L${R - 22} ${f(P[N - 2][1])}Q${R + 3} ${f(P[N - 1][1] + 2)} ${R + 2} ${LIFT + 34}Q${R + 1} ${low} ${R - 34} ${low}H48Q13 ${low} 12 ${LIFT + 34}Q11 ${f(P[0][1] + 2)} ${top}Z`);
-    shine.setAttribute('d', `M${f(P[2][0])} ${f(P[2][1] + 12)}${P.slice(3, 10).map(([x, y]) => `L${f(x)} ${f(y + 11)}`).join('')}M${f(P[11][0])} ${f(P[11][1] + 11)}L${f(P[12][0])} ${f(P[12][1] + 11)}`);
-    btn.style.transform = `translateY(${f(h[N >> 1] * .55)}px)`;
+    const X = i => 14 + i / (N - 1) * (W - 28), Y = i => LIFT + h[i], R = W - 14, low = LIFT + 78, edge = () => { for (let i = 2; i < N - 2; i++) ink.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2); };
+    ink.clearRect(0, 0, W, 150); ink.beginPath(); ink.moveTo(X(0) + 22, Y(1)); edge(); ink.lineTo(R - 22, Y(N - 2));
+    ink.quadraticCurveTo(R + 3, Y(N - 1) + 2, R + 2, LIFT + 34); ink.quadraticCurveTo(R + 1, low, R - 34, low); ink.lineTo(48, low); ink.quadraticCurveTo(13, low, 12, LIFT + 34); ink.quadraticCurveTo(11, Y(0) + 2, X(0) + 22, Y(1)); ink.fillStyle = body; ink.fill();
+    ink.save(); ink.translate(0, 3.5); ink.beginPath(); ink.moveTo(X(2), Y(2)); edge(); ink.strokeStyle = rim; ink.lineWidth = 2.5; ink.stroke(); ink.restore();      // light along the whole edge
+    ink.fillStyle = '#ffffff47'; for (const [x, y, s] of BUBBLES) { ink.beginPath(); ink.arc(W * x, LIFT + y + h[Math.round(x * (N - 1))] * .4, s, 0, 7); ink.fill(); }
+    btn.style.transform = `translateY(${(h[N >> 1] * .55).toFixed(1)}px)`;
   }
 
   /* ---- the loop: awake while something moves, asleep when it all lies still ---- */
@@ -530,13 +631,14 @@ const ROOM = { mount(root) {
   function eyes() {
     if (watched && !watched.held && performance.now() > till) watched = null;
     for (const b of list) {
-      const at = watched && watched !== b ? watched : b; turnEyes(b.look, at.x - b.x, at.y - b.y);
+      const at = watched && watched !== b ? watched : b; (b.p.robo ? turnRobo : turnEyes)(b.look, at.x - b.x, at.y - b.y);
     }
   }
   /* Between friends coming and going, one small thing at a time: a blink, a star, a breath of sleep. */
   const alive = life(root, [
-    () => { const s = pick([...root.querySelectorAll('.spark.lit')]); s?.animate([{ opacity: .9, scale: 1 }, { opacity: .4, scale: .8 }, { opacity: .9, scale: 1 }], { duration: 1300, easing: 'ease-in-out' }); },
+    () => pick([...root.querySelectorAll('.spark.lit')])?.animate([{ opacity: 1, transform: 'none' }, { opacity: .45, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 1300, easing: 'ease-in-out' }),
     () => { const z = pick([...root.querySelectorAll('.is-away .zz')]); z?.animate([{ opacity: .9, transform: 'none' }, { opacity: 0, transform: 'translate(12px,-26px) scale(1.2)', offset: .7 }, { opacity: 0, transform: 'none', offset: .72 }, { opacity: .9, transform: 'none' }], { duration: 2000, easing: 'ease-out' }); },
+    () => { const b = list.find(x => x.p.robo); if (b && !watched) { turnRobo(b.look, pick([-1, 1]), rand(-.6, .4)); setTimeout(eyes, 1300); } },
   ]);
 
   /* ---- fingers ---- */
@@ -555,17 +657,23 @@ const ROOM = { mount(root) {
   size();
   return {
     add(p, i, fast) {
-      const c = CANDY[i % CANDY.length], name = p.you ? 'You' : p.name; p.colour = c[0];
-      p.el = make(`<div class="ltr"><div class="bob">${laceLetter(p.name[0], c, { kind: p.kind, crown: p.host })}${openMouth(p.name[0])}</div><span class="zz"><i>z</i>z</span></div>`);
-      p.tag = make(`<span class="tag ${p.you ? 'you' : ''}" style="--c:${c[0]}">${esc(name)}</span>`);
+      const c = CANDY[i % CANDY.length], name = p.you ? 'You' : p.name; p.colour = p.robo ? ROBO_BLUE : c[0];
+      p.el = make(`<div class="ltr"><div class="bob">${p.robo ? robo() : laceLetter(p.name[0], c, { kind: p.kind, crown: p.host }) + openMouth(p.name[0])}</div><span class="zz"><i>z</i>z</span></div>`);
+      p.tag = make(`<span class="tag ${p.you ? 'you' : ''}" style="--c:${p.colour}">${esc(name)}</span>`);
       pit.append(p.el, p.tag);
-      const b = { p, el: p.el, tag: p.tag, look: p.el.querySelector('.look'), tw: p.tag.offsetWidth, x: i ? rand(W * .24, W * .76) : W / 2, y: -70, vx: rand(-60, 60), vy: 260, a: rand(-.5, .5), va: 0, q: -.12, qv: 0, fat: 1, dx: 1e4, dy: 0, da: 0, ds: 0, dk: 0, ears: { rabbit: .62, fox: .4, dog: .08 }[p.kind] ?? .3 };
-      p.body = b; list.push(b); fit(); root.querySelectorAll('.spark')[i].classList.add('lit');
+      const b = { p, el: p.el, tag: p.tag, look: p.el.querySelector(p.robo ? '.robo' : '.look'), tw: p.tag.offsetWidth, x: i ? rand(W * .24, W * .76) : W / 2, y: -70, vx: rand(-60, 60), vy: 260, a: rand(-.5, .5), va: 0, q: -.12, qv: 0, fat: 1, dx: 1e4, dy: 0, da: 0, ds: 0, dk: 0, ears: { rabbit: .62, fox: .4, dog: .08 }[p.kind] ?? .3 };
+      p.body = b; list.push(b); fit(); const s = root.querySelectorAll('.spark')[i]; s.classList.add('lit'); if (!fast && !still.matches) s.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.5)', offset: .45 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
       if (!fast) { sound.chime(i); watch(b, 1300); wake(); return; }
       r = want; b.x = W * (.14 + (i * .37 % .76)); b.y = floor - 60 - Math.floor(i / 3) * 110; b.vy = 0; b.a = 0;
       const was = sound.on; sound.on = false; for (let k = 0; k < 260; k++) { t += .008; step(.008); } sound.on = was; draw(0);
     },
-    count(n) { $('.warm').style.opacity = Math.min(1, n / 6); btn.textContent = n < 2 ? 'One more friend' : 'Start'; },
+    /* host: the name of whoever may press Start, or nothing when that is you */
+    count(n, host) { $('.warm').style.opacity = Math.min(1, n / 6); btn.textContent = host ? `Waiting for ${host}` : n < 2 ? 'One more friend' : 'Start'; },
+    code(text) { $('.abc').innerHTML = [...text].map(c => `<svg viewBox="0 0 88 92" aria-hidden="true">${strokes(c, CODE_LACE, { size: 54, x: 44, y: 44 })}</svg>`).join(''); $('.code').setAttribute('aria-label', `Room code ${[...text].join(' ')}. Copy it`); },
+    copied() {
+      const b = $('.code'), say = t => { $('.copy em').textContent = t; }; b.classList.add('copied'); say('Copied!'); clearTimeout(b.back); b.back = setTimeout(() => { b.classList.remove('copied'); say('Copy code'); }, 1800);
+      root.querySelectorAll('.abc svg').forEach((x, i) => setTimeout(() => { squish(x, 1.3); sound.tone(659 + i * 130, { d: .22, v: .08 }); }, i * 80));
+    },
     away(p, gone) { p.el.classList.toggle('is-away', gone); p.tag.classList.toggle('off', gone); if (gone) sound.hush({ d: .5, f: 1400, to: 300, v: .08 }); else { p.body.qv -= 9; p.body.vy = -300; } wake(); },
     talk(p, ms) { p.tag.classList.add('live'); clearTimeout(p.calm); p.calm = setTimeout(() => p.tag.classList.remove('live'), ms); },
     say(p) { watch(p.body, 1500); hop(p.body, 300); return { x: p.body.x, y: p.body.y }; },
@@ -581,7 +689,7 @@ const ROOM = { mount(root) {
   };
 } };
 
-ROOM.html = "<div class=\"night\"></div><div class=\"sky\"></div>\n<div class=\"warm\"></div><div class=\"pit\"></div>\n<div class=\"under\"></div>\n<svg class=\"jelly\" aria-hidden=\"true\"><defs>\n  <linearGradient id=\"let-jel\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ff86bd\"/><stop offset=\".35\" stop-color=\"#f7479a\"/><stop offset=\"1\" stop-color=\"#a81a7c\"/></linearGradient>\n</defs><path class=\"b\" fill=\"url(#let-jel)\"/><g class=\"dots\" fill=\"#fff\" opacity=\".28\"></g><path class=\"s\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".75\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>\n<button type=\"button\" class=\"boing\" data-start data-line>Start</button>\n<div class=\"top\"><button type=\"button\" class=\"rnd\" aria-label=\"Leave the room\">${leave}</button><div class=\"code\" role=\"img\" aria-label=\"Room K Q Z\"></div><button type=\"button\" class=\"rnd\" data-invite aria-label=\"Invite a friend\">${invite}</button><p class=\"note\"><span>no elbows in the pile</span></p><div class=\"said\"></div></div>\n<div class=\"foot\"><form autocomplete=\"off\"><button type=\"button\" class=\"mic\" data-mic aria-pressed=\"false\" aria-label=\"Voice\">${mic}</button><input type=\"text\" aria-label=\"Message\" placeholder=\"Say something\" maxlength=\"300\"></form></div>".replace(/\$\{(\w+)\}/g, (_, name) => icon(name));
+ROOM.html = "<div class=\"night\"></div><div class=\"sky\"></div>\n<div class=\"warm\"></div><div class=\"pit\"></div>\n<div class=\"under\"></div>\n<canvas class=\"jelly\" aria-hidden=\"true\"></canvas>\n<button type=\"button\" class=\"boing\" data-start data-line>Start</button>\n<div class=\"top\"><button type=\"button\" class=\"rnd\" data-go=\"home\"><span>${leave}</span>Leave</button><button type=\"button\" class=\"code\" data-copy><span class=\"abc\"></span><span class=\"copy\">${copy}${check}<em>Copy code</em></span></button><button type=\"button\" class=\"rnd\" data-invite><span>${invite}</span>Invite</button><button type=\"button\" class=\"pinned\" hidden>${pin}<span></span></button><div class=\"said\"></div></div>\n<div class=\"foot\"><form autocomplete=\"off\"><div class=\"field\"><input type=\"text\" aria-label=\"Message\" placeholder=\"Say something\" maxlength=\"300\" enterkeyhint=\"send\"><button type=\"submit\" class=\"send\" aria-label=\"Send\">${send}</button></div><button type=\"button\" class=\"mic\" data-mic aria-pressed=\"false\" aria-label=\"Voice\">${mic}</button></form></div>".replace(/\$\{(\w+)\}/g, (_, name) => icon(name));
 
 /* The pretend evening that plays in the model: friends come in, someone drifts off and comes back, someone talks, Start.
    Nothing in this file goes into the game: there, lobby.js hears all of it from the server. */
@@ -590,57 +698,70 @@ const CAST = [
   { name: 'Yuki', kind: 'panda' }, { name: 'Leo', kind: 'lion' }, { name: 'Valentina', kind: 'koala' }, { name: 'Ravi', kind: 'monkey' }, { name: 'Bea', kind: 'frog' },
 ];
 const LINES = ['hiii', 'ready when you are', 'one more round?', 'wait, getting water', 'so close last time!', 'my cat wants to play too', 'who picks first?', 'finally everyone is here', 'let’s go', 'no mercy today'];
+/* Three ways into a room: your own (Create), a friend's (you typed its code, and they are in already), or one with Robo. */
+const CROWD = {
+  mine: { people: CAST, until: 6, inside: 0 },
+  theirs: { people: [{ ...CAST[1], host: true }, CAST[2], CAST[3], { ...CAST[0], host: false }, ...CAST.slice(4)], until: 6, inside: 3 },
+  robo: { people: [CAST[0], { name: 'Robo', robo: true }], until: 2, inside: 0 },
+};
 
 class Party {
   constructor(root) {
-    this.root = root; this.people = []; this.timers = new Set(); this.busy = false; this.live = false; this.lines = [...LINES];
-    root.innerHTML = ROOM.html; root.classList.add('let'); this.view = ROOM.mount(root); this.said = new Said(root, this.view);
-    const on = (sel, what, fn) => root.querySelector(sel).addEventListener(what, fn);
+    this.root = root; this.people = []; this.timers = new Set(); this.busy = false; this.live = false; this.lines = [...LINES]; this.crowd = CROWD.mine; this.code = 'KQZ'; this.next = null;
+    root.innerHTML = ROOM.html; root.classList.add('let'); this.view = ROOM.mount(root); this.said = new Said(root, this.view); this.view.code(this.code);
+    const on = (sel, what, fn) => root.querySelector(sel).addEventListener(what, fn), form = root.querySelector('form'), box = form.querySelector('input');
     on('[data-start]', 'click', () => { sound.wake(); this.start(); });
     on('[data-invite]', 'click', () => { sound.wake(); this.join(); });
-    on('.note', 'click', e => e.currentTarget.classList.toggle('whole'));
-    on('form', 'submit', e => { e.preventDefault(); const box = e.target.querySelector('input'), text = box.value.trim(); if (text && this.people[0]) this.say(this.people[0], text); box.value = ''; box.blur(); });
-    on('[data-mic]', 'click', e => { const b = e.currentTarget, live = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', live); sound.wake(); sound.tone(live ? 660 : 440, { d: .12 }); if (live && this.people[0]) this.talk(this.people[0], 1800); });
+    on('[data-copy]', 'click', () => { sound.wake(); copyText(this.code); this.view.copied(); });
+    on('form', 'input', () => form.classList.toggle('has-text', !!box.value.trim()));
+    on('form', 'submit', e => { e.preventDefault(); const text = box.value.trim(), me = this.people.find(p => p.you); box.value = ''; form.classList.remove('has-text'); if (text && me) { box.blur(); sound.wake(); this.say(me, text); } });
+    on('[data-mic]', 'click', e => { const b = e.currentTarget, live = b.getAttribute('aria-pressed') !== 'true', me = this.people.find(p => p.you); b.setAttribute('aria-pressed', live); sound.wake(); sound.tone(live ? 660 : 440, { d: .12 }); if (live && me) this.talk(me, 1800); });
     this.count();
   }
   later(ms, fn) { const t = setTimeout(() => { this.timers.delete(t); fn(); }, ms); this.timers.add(t); }
   quiet() { this.timers.forEach(clearTimeout); this.timers.clear(); }
-  count() { const n = this.people.length; this.root.querySelector('[data-start]').disabled = n < 2; this.view.count(n); }
+  /* Whose room it is decides what the jelly says. */
+  count() { const n = this.people.length, host = this.people.find(p => p.host); this.mine = !host || !!host.you; this.said.host = this.mine; this.root.querySelector('[data-start]').disabled = n < 2 || !this.mine; this.view.count(n, this.mine ? '' : host.name); }
 
   join(fast) {
-    if (this.busy || this.people.length >= CAST.length) return null;
-    const p = { ...CAST[this.people.length], gone: false }; this.people.push(p); this.view.add(p, this.people.length - 1, fast);
-    if (!p.you) this.said.came(p.name); if (!fast) sound.pop(this.people.length); this.count(); return p;
+    if (this.busy || this.people.length >= this.crowd.people.length) return null;
+    const p = { ...this.crowd.people[this.people.length], gone: false }; this.people.push(p); this.view.add(p, this.people.length - 1, fast);
+    if (!p.you && !fast) this.said.came(p.name); if (!fast) sound.pop(this.people.length); this.count(); return p;
   }
   away(p) {
-    const others = this.people.filter(x => !x.you), asleep = others.filter(x => x.gone); p = p || (asleep.length ? pick(asleep) : pick(others)); if (!p || this.busy) return;
+    const others = this.people.filter(x => !x.you && !x.robo), asleep = others.filter(x => x.gone); p = p || (asleep.length ? pick(asleep) : pick(others)); if (!p || this.busy) return;
     p.gone = !p.gone; this.view.away(p, p.gone); sound.tone(p.gone ? 392 : 523, { to: p.gone ? 262 : 784, d: .26, v: .08 });
   }
   talk(p, ms) { if (p.gone) return; p.el.classList.add('is-talking'); this.view.talk(p, ms); clearTimeout(p.hush); p.hush = setTimeout(() => p.el.classList.remove('is-talking'), ms); }
   say(p, text) {
-    p = p || pick(this.people.filter(x => !x.gone && !x.you)) || this.people[0]; if (!p || this.busy) return;
+    p = p || pick(this.people.filter(x => !x.gone && !x.you && !x.robo)); if (!p || this.busy) return;
     if (p.gone) this.away(p); if (!this.lines.length) this.lines = [...LINES]; text = text || this.lines.splice(Math.floor(Math.random() * this.lines.length), 1)[0];
     this.talk(p, 1300); this.said.add(p, text, this.view.say(p)); sound.tone(700, { to: 880, d: .09, v: .06 });
   }
   async start() {
     if (this.busy || this.people.length < 2) return; this.quiet(); this.people.filter(p => p.gone).forEach(p => this.away(p));
     this.said.close(); this.busy = true; this.root.classList.add('is-starting'); await this.view.start(); this.onstart?.(); await wait(900);
-    this.clear(); this.root.classList.remove('is-starting'); this.busy = false; if (this.live) this.open();
+    this.clear(); this.root.classList.remove('is-starting'); this.busy = false; if (this.next) this.enter(); else if (this.live) this.open();
   }
   clear() { this.quiet(); this.people = []; this.said.clear(); this.view.clear(); this.count(); }
 
   /* Everyone at once, one quick step at a time: the fullest the room gets. */
-  fill() { if (this.busy) return; this.quiet(); const go = () => { if (this.join()) this.later(230, go); else this.later(5000, () => this.idle(0)); }; go(); }
+  fill() { if (this.busy) return; this.quiet(); if (this.crowd !== CROWD.mine) { this.clear(); this.crowd = CROWD.mine; } const go = () => { if (this.join()) this.later(230, go); else this.later(5000, () => this.idle(0)); }; go(); }
   /* Friends come in one after another, then the room lives on its own until it leaves the screen. */
-  open() { this.quiet(); const go = () => { if (this.people.length < 6) { this.join(); this.later(540, go); } else this.later(900, () => this.idle(0)); }; this.later(250, go); }
+  open() {
+    this.quiet(); while (this.people.length < this.crowd.inside) this.join(true);
+    const go = () => { if (this.people.length < this.crowd.until) { this.join(); this.later(540, go); } else this.later(900, () => this.idle(0)); }; this.later(this.crowd.inside ? 700 : 250, go);
+  }
   idle(k) {
-    if (!this.live || this.busy) return; const asleep = this.people.some(p => p.gone);
+    if (!this.live || this.busy || this.crowd === CROWD.robo) return; const asleep = this.people.some(p => p.gone);
+    if (!this.mine && k === 5) return this.start();                // in a friend's room, the friend starts the game
     [() => this.say(), () => asleep || this.away(), () => this.say(), () => this.people.length < 9 && this.join(), () => asleep && this.away(), () => this.say()][k % 6]();
     this.later(3400 + (k % 2) * 900, () => this.idle(k + 1));
   }
   wakeUp() { if (this.live) return; this.live = true; this.view.resume(); this.root.classList.remove('is-paused'); if (!this.people.length) this.open(); else if (!this.busy) this.later(800, () => this.idle(1)); }
   rest() { if (!this.live) return; this.live = false; if (!this.busy) this.quiet(); this.view.pause(); this.root.classList.add('is-paused'); }
-  enter() {}
+  /* Coming here by a button of the home page: into the room that button opens. */
+  enter() { const to = this.next; if (!to || this.busy) return; this.next = null; this.clear(); this.crowd = CROWD[to.kind]; this.code = to.code || 'KQZ'; this.view.code(this.code); if (this.live) this.open(); }
 }
 
 /* Home, game and winner in the new look. The real pages already have their own scripts (landing_auth.html, game.js):
@@ -648,7 +769,6 @@ class Party {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const CODE = 'KQZ', TEAM = CAST.slice(0, 6).map((p, i) => ({ ...p, i }));
 const ph = (name, colour) => `<i class="ph-duotone ph-${name}"${colour ? ` style="color:${colour}"` : ''} aria-hidden="true"></i>`;
-const ROBO = '<span class="robo-face" aria-hidden="true"><i></i></span>';
 const nameOf = p => p.you ? 'You' : p.name;
 const friend = p => laceLetter(p.name[0], CANDY[p.i % CANDY.length], { kind: p.kind, crown: p.host });
 const mix = a => { a = [...a]; for (let i = a.length; i--;) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -669,27 +789,61 @@ const homePage = () => `<div class="hs">
     <p class="hello">Welcome back, <b>Asha</b>!<br>Ready to hunt?</p>
     <div class="acts">
       <button type="button" class="jelly-btn" data-go="room">${ph('game-controller')}<span>Create Room</span></button>
-      <button type="button" class="lace-btn" style="--c:#ff9a45">${ph('handshake')}<span>Join Room</span></button>
+      <button type="button" class="jelly-btn tang" data-join>${ph('handshake')}<span>Join Room</span></button>
       <button type="button" class="lace-btn" style="--c:#b98aff">${ph('shuffle')}<span>Random match</span></button>
-      <button type="button" class="lace-btn" style="--c:#5aabff">${ROBO}<span>Practice <small>with Robo</small></span></button>
+      <button type="button" class="lace-btn" style="--c:#5aabff" data-robo>${robo()}<span>Practice <small>with Robo</small></span></button>
     </div>
     <p class="crew">Have fun with your <i>♥</i> Crew<small>In group calls &amp; family gatherings</small></p>
   </div>
+  <form class="joins" autocomplete="off">
+    <h4>Type the room code</h4>
+    <label class="slots"><span></span><span></span><span></span><input type="text" maxlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Room code, three letters"></label>
+    <p class="help" role="status"></p>
+    <button type="button" class="lace-btn">${ph('arrow-left')}Back</button>
+  </form>
 </div>`;
 
+/* Each letter of the code becomes a lace letter as it is typed, the same white lace it has in the room. The third one knocks on the door. */
+function joinPage(root, done) {
+  const page = $('.hs', root), logo = $('.logo', root), letters = $$('.lg', root), box = $('.slots input', root), slots = $$('.slots span', root), help = $('.joins .help', root), ASK = 'Your friend sees it at the top of their room.'; let had = '', busy = false;
+  const tell = (text, bad) => { help.textContent = text; help.classList.toggle('bad', !!bad); };
+  const show = () => {
+    const now = box.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); box.value = now;
+    slots.forEach((s, i) => {
+      if (now[i] !== had[i]) { s.innerHTML = now[i] ? laceLetter(now[i], CODE_LACE) : ''; if (now[i]) { squish(s.firstElementChild, 1.8); sound.wake(); sound.pop(i * 2 + 1); } }
+      s.className = now[i] ? 'full' : i === now.length ? 'next' : '';
+    }); had = now;
+    // The name's letters look at the place that is being filled.
+    const open = page.classList.contains('is-joining'), at = open && slots[Math.min(now.length, 2)].getBoundingClientRect();
+    for (const b of letters) { const r = b.getBoundingClientRect(); turnEyes($('.look', b), open ? at.left + at.width / 2 - r.left - r.width / 2 : 0, open ? at.top - r.top : 0); }
+  };
+  const close = () => { page.classList.remove('is-joining'); box.value = ''; box.blur(); show(); busy = false; };
+  const knock = async () => {
+    busy = true; box.blur(); tell('Knock, knock…'); await wait(260); slots.forEach((s, i) => setTimeout(() => { squish(s.firstElementChild, 1.6); sound.chime(i * 2 + 2); }, i * 110)); letters.forEach((b, i) => setTimeout(() => squish(b.firstElementChild, 1.2), 330 + i * 35)); await wait(900);
+    if (had !== 'XXX') { done(had); await wait(600); return close(); }            // in the model, XXX is the code nobody has
+    slots.forEach(s => s.animate([0, -7, 7, -5, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380 })); sound.tone(220, { to: 150, d: .3, v: .1 }); tell('There is no room XXX. Check the letters with your friend.', true);
+    await wait(900); box.value = ''; show(); busy = false; box.focus();
+  };
+  box.addEventListener('input', () => { if (busy) { box.value = had; return; } tell(ASK); show(); if (had.length === 3) knock(); });
+  $('.joins', root).addEventListener('submit', e => e.preventDefault()); $('.joins .lace-btn', root).addEventListener('click', close);
+  $('[data-join]', root).addEventListener('click', () => { sound.wake(); sound.pop(2); tell(ASK); page.style.setProperty('--drop', (page.clientHeight * .73 - logo.offsetTop - logo.parentElement.offsetTop - logo.offsetHeight / 2).toFixed(0) + 'px');
+    page.classList.add('is-joining'); show(); setTimeout(show, 600); box.focus({ preventScroll: true }); });
+}
+
 function mountHome(root) {
-  root.innerHTML = homePage();
+  root.innerHTML = homePage(); const out = {}; joinPage(root, code => out.onjoin?.(code)); $('[data-robo]', root).addEventListener('click', () => out.onrobo?.());
   const letters = $$('.lg', root), tune = [523, 587, 659, 784, 659, 784, 880, 1047];
   letters.forEach((b, i) => b.addEventListener('click', () => { sound.wake(); sound.tone(tune[i], { d: .4, v: .12 }); squish(b.firstElementChild, 1.4); }));
   // The eyes follow the finger, 14 times a second at most.
   let finger = null, due = 0;
   const follow = () => { due = 0; for (const b of letters) { const r = b.getBoundingClientRect(); turnEyes($('.look', b), finger.clientX - r.left - r.width / 2, finger.clientY - r.top - r.height / 2); } };
-  root.addEventListener('pointermove', e => { finger = e; if (!due) due = setTimeout(follow, 70); });
+  root.addEventListener('pointermove', e => { finger = e; if (!due && !$('.is-joining', root)) due = setTimeout(follow, 70); });
   const alive = life(root, [
     () => squish(pick($$('.lg span', root)), .7),
+    () => { const r = $('.robo', root); turnRobo(r, pick([-1, 1]), rand(-.6, .4)); setTimeout(() => turnRobo(r, 0, 0), 1300); },
     () => pick($$('.dust i', root)).animate([{ opacity: .85, transform: 'none' }, { opacity: .3, transform: 'scale(.7)' }, { opacity: .85, transform: 'none' }], { duration: 1500, easing: 'ease-in-out' }),
   ]);
-  return { wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); }, enter() {} };
+  return Object.assign(out, { wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); }, enter() {} });
 }
 
 /* ---------------- Game ---------------- */
@@ -779,12 +933,13 @@ const ENDS = [[0, 7], [1, 6], [2, 5], [4, 4], [3, 3], [5, 1]].map(([k, words]) =
 const RANK = ['🥇', '🥈', '🥉', '🥚', '🩲', '💩'];
 const FLOWER = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${c}">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(12 + Math.sin(a / 57.3) * 6).toFixed(1)}" cy="${(12 - Math.cos(a / 57.3) * 6).toFixed(1)}" r="4.8"/>`).join('')}</g><circle cx="12" cy="12" r="3.6" fill="#fff6c9"/></svg>`;
 const podium = k => { const p = ENDS[k], c = CANDY[p.i]; return `<div class="st p${k + 1}" style="--a:${c[2]};--b:${c[1]};--d:${c[0]}"><div class="hero">${laceLetter(p.name[0], c, { kind: p.kind, crown: !k })}</div><div class="block"><b>${k + 1}</b><span>${esc(nameOf(p))}</span><small>${p.words} words</small></div></div>`; };
+const NOISE = { airhorn: ['📣', 'Airhorn'], clap: ['👏', 'Clap'] }, noise = k => `<button type="button" class="snd" data-noise="${k}"><span class="jelly-btn grape">${NOISE[k][0]}</span>${NOISE[k][1]}</button>`;
 const winPage = () => `<div class="ws">
   <div class="night"></div>
   <div class="conf">${Array.from({ length: 24 }, (_, i) => `<i style="left:${rand(0, 98)}%;width:${rand(11, 21)}px;animation-duration:${rand(5, 9)}s;animation-delay:${rand(-4, 3)}s">${FLOWER(CANDY[i % 6][2])}</i>`).join('')}</div>
-  <button type="button" class="snd l" aria-label="Airhorn">${ph('megaphone')}</button><button type="button" class="snd r" aria-label="Clap">${ph('hands-clapping')}</button>
   <h3>Asha wins!</h3><p class="left">12.6 seconds left</p>
   <div class="podium">${[1, 0, 2].map(podium).join('')}</div>
+  <div class="noise">${noise('airhorn')}<p>Make some noise!<small>Everyone hears it</small></p>${noise('clap')}</div>
   <ol class="rest">${ENDS.slice(3).map((p, k) => `<li><span class="jk">${RANK[k + 3]}</span><b>${esc(nameOf(p))}</b><span>${p.words} ${p.words === 1 ? 'word' : 'words'}</span></li>`).join('')}</ol>
   <div class="after"><button type="button" class="lace-btn" data-go="home">${ph('house')}Home</button><button type="button" class="jelly-btn" data-go="room">${ph('arrows-clockwise')}Play again</button></div>
 </div>`;
@@ -793,12 +948,22 @@ function mountWin(root) {
   root.innerHTML = winPage();
   // The hop is on .hero and the squash on the drawing inside it: two animations on one element would run on the page's own thread.
   $$('.hero', root).forEach((h, i) => h.addEventListener('click', () => { sound.wake(); sound.chime(i * 2 + 3); squish($('.animal', h), 1.3); }));
-  $('.snd.l', root).addEventListener('click', () => { sound.wake(); [0, .16, .32].forEach(a => sound.tone(466, { type: 'sawtooth', d: a > .3 ? .5 : .13, v: .07, at: a })); });
-  $('.snd.r', root).addEventListener('click', () => { sound.wake(); for (let i = 0; i < 9; i++) sound.hush({ at: i * .07, d: .05, f: 1500, v: .12 }); });
+  const play = k => k === 'airhorn' ? [0, .16, .32].forEach(a => sound.tone(466, { type: 'sawtooth', d: a > .3 ? .5 : .13, v: .07, at: a })) : Array.from({ length: 9 }, (_, i) => sound.hush({ at: i * .07, d: .05, f: 1500, v: .12 }));
+  const page = $('.ws', root), up = (el, x, y, dx, dy, ms) => { page.append(el); el.animate([{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .6 }, { transform: `translate(${x + dx}px,${y + dy}px) scale(1)`, opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => el.remove(); };
+  const spot = k => { const a = $(`[data-noise=${k}] .jelly-btn`, root).getBoundingClientRect(), b = page.getBoundingClientRect(), s = b.width / page.clientWidth || 1; return [(a.left - b.left) / s + 14, (a.top - b.top) / s + 6]; };
+  /* A sound: the picture flies up in fives; a friend's sound also says whose it is. */
+  function cheer(k, p) {
+    const [x, y] = spot(k), side = k === 'airhorn' ? 1 : -1; play(k); if (still.matches) return;
+    for (let i = 0; i < 5; i++) up(make(`<i class="pop-up">${NOISE[k][0]}</i>`), x, y, side * rand(-10, 90), -rand(90, 210), rand(900, 1400));
+    if (p) up(make(`<span class="pop-up named"><b style="--c:${CANDY[p.i][0]}">${esc(p.name)}</b>${NOISE[k][0]}</span>`), side > 0 ? x - 10 : x - 70, y - 20, side * 26, -110, 2200);
+  }
+  // One sound every two seconds, as the server allows: meanwhile both buttons rest.
+  const buttons = $$('[data-noise]', root); buttons.forEach(b => b.addEventListener('click', () => { sound.wake(); cheer(b.dataset.noise); buttons.forEach(x => { x.disabled = true; }); setTimeout(() => buttons.forEach(x => { x.disabled = false; squish($('.jelly-btn', x), .8); }), 2000); }));
+  let friends = 0;
   const alive = life(root, [() => squish(pick($$('.hero .animal', root)), .9)]);
   return {
-    wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); },
-    enter() { mountAgain(root); [523, 659, 784, 1047].forEach((f, i) => sound.tone(f, { at: i * .09, d: .5, v: .09 })); },
+    wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); clearTimeout(friends); },
+    enter() { mountAgain(root); friends = setTimeout(() => cheer('clap', TEAM[2]), 2600); [523, 659, 784, 1047].forEach((f, i) => sound.tone(f, { at: i * .09, d: .5, v: .09 })); },
   };
 }
 /* The flowers fall twice and are gone; coming back to the page lets them fall again. */
@@ -820,11 +985,12 @@ function mountAgain(root) { for (const a of $('.conf', root).getAnimations({ sub
     due = 0;
     phones.forEach((p, i) => {
       const r = $('.a-case', p).getBoundingClientRect(), seen = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
-      if (document.hidden || seen <= r.width * .5) return shown[i].rest();
+      p.classList.toggle('far', seen <= 0); if (document.hidden || seen <= r.width * .5) return shown[i].rest();
       shown[i].wakeUp(); if (small() && seen > r.width * .8) { at = i; mark(i); }
     });
   }
-  const soon = () => { if (!due) due = setTimeout(watch, 120); };
+  /* A phone nobody sees is not drawn at all; while the strip moves, all of them are. */
+  const soon = () => { phones.forEach(p => p.classList.remove('far')); if (!due) due = setTimeout(watch, 120); };
   strip.addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); document.addEventListener('visibilitychange', () => shown.length && watch());
   tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
   strip.addEventListener('keydown', e => { const d = e.target === strip && { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(clamp(at + d, 0, 3)); } });
@@ -834,8 +1000,9 @@ function mountAgain(root) { for (const a of $('.conf', root).getAnimations({ sub
   Promise.race([Promise.all([document.fonts.load('700 100px Fredoka'), document.fonts.ready]), wait(3000)]).then(() => {
     shown = [mountHome, root => new Party(root), root => new Hunt(root), mountWin].map((mount, i) => {
       const root = make('<div class="screen is-paused"></div>'); $('.a-glass', phones[i]).append(root); const v = mount(root);
-      root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { sound.wake(); sound.pop(3); go(NAMES.indexOf(b.dataset.go)); } }); return v;
+      root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { sound.wake(); sound.pop(3); if (b.dataset.go === 'room') shown[1].next = { kind: 'mine' }; go(NAMES.indexOf(b.dataset.go)); } }); return v;
     });
+    shown[0].onjoin = code => { shown[1].next = { kind: 'theirs', code }; go(1); }; shown[0].onrobo = () => { sound.wake(); shown[1].next = { kind: 'robo' }; go(1); };
     shown[1].onstart = () => go(2); shown[2].onwin = () => go(3); window.model = shown; watch(); mark(0);
   });
 }

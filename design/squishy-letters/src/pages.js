@@ -3,7 +3,6 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const CODE = 'KQZ', TEAM = CAST.slice(0, 6).map((p, i) => ({ ...p, i }));
 const ph = (name, colour) => `<i class="ph-duotone ph-${name}"${colour ? ` style="color:${colour}"` : ''} aria-hidden="true"></i>`;
-const ROBO = '<span class="robo-face" aria-hidden="true"><i></i></span>';
 const nameOf = p => p.you ? 'You' : p.name;
 const friend = p => laceLetter(p.name[0], CANDY[p.i % CANDY.length], { kind: p.kind, crown: p.host });
 const mix = a => { a = [...a]; for (let i = a.length; i--;) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -24,27 +23,61 @@ const homePage = () => `<div class="hs">
     <p class="hello">Welcome back, <b>Asha</b>!<br>Ready to hunt?</p>
     <div class="acts">
       <button type="button" class="jelly-btn" data-go="room">${ph('game-controller')}<span>Create Room</span></button>
-      <button type="button" class="lace-btn" style="--c:#ff9a45">${ph('handshake')}<span>Join Room</span></button>
+      <button type="button" class="jelly-btn tang" data-join>${ph('handshake')}<span>Join Room</span></button>
       <button type="button" class="lace-btn" style="--c:#b98aff">${ph('shuffle')}<span>Random match</span></button>
-      <button type="button" class="lace-btn" style="--c:#5aabff">${ROBO}<span>Practice <small>with Robo</small></span></button>
+      <button type="button" class="lace-btn" style="--c:#5aabff" data-robo>${robo()}<span>Practice <small>with Robo</small></span></button>
     </div>
     <p class="crew">Have fun with your <i>♥</i> Crew<small>In group calls &amp; family gatherings</small></p>
   </div>
+  <form class="joins" autocomplete="off">
+    <h4>Type the room code</h4>
+    <label class="slots"><span></span><span></span><span></span><input type="text" maxlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Room code, three letters"></label>
+    <p class="help" role="status"></p>
+    <button type="button" class="lace-btn">${ph('arrow-left')}Back</button>
+  </form>
 </div>`;
 
+/* Each letter of the code becomes a lace letter as it is typed, the same white lace it has in the room. The third one knocks on the door. */
+function joinPage(root, done) {
+  const page = $('.hs', root), logo = $('.logo', root), letters = $$('.lg', root), box = $('.slots input', root), slots = $$('.slots span', root), help = $('.joins .help', root), ASK = 'Your friend sees it at the top of their room.'; let had = '', busy = false;
+  const tell = (text, bad) => { help.textContent = text; help.classList.toggle('bad', !!bad); };
+  const show = () => {
+    const now = box.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); box.value = now;
+    slots.forEach((s, i) => {
+      if (now[i] !== had[i]) { s.innerHTML = now[i] ? laceLetter(now[i], CODE_LACE) : ''; if (now[i]) { squish(s.firstElementChild, 1.8); sound.wake(); sound.pop(i * 2 + 1); } }
+      s.className = now[i] ? 'full' : i === now.length ? 'next' : '';
+    }); had = now;
+    // The name's letters look at the place that is being filled.
+    const open = page.classList.contains('is-joining'), at = open && slots[Math.min(now.length, 2)].getBoundingClientRect();
+    for (const b of letters) { const r = b.getBoundingClientRect(); turnEyes($('.look', b), open ? at.left + at.width / 2 - r.left - r.width / 2 : 0, open ? at.top - r.top : 0); }
+  };
+  const close = () => { page.classList.remove('is-joining'); box.value = ''; box.blur(); show(); busy = false; };
+  const knock = async () => {
+    busy = true; box.blur(); tell('Knock, knock…'); await wait(260); slots.forEach((s, i) => setTimeout(() => { squish(s.firstElementChild, 1.6); sound.chime(i * 2 + 2); }, i * 110)); letters.forEach((b, i) => setTimeout(() => squish(b.firstElementChild, 1.2), 330 + i * 35)); await wait(900);
+    if (had !== 'XXX') { done(had); await wait(600); return close(); }            // in the model, XXX is the code nobody has
+    slots.forEach(s => s.animate([0, -7, 7, -5, 5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 380 })); sound.tone(220, { to: 150, d: .3, v: .1 }); tell('There is no room XXX. Check the letters with your friend.', true);
+    await wait(900); box.value = ''; show(); busy = false; box.focus();
+  };
+  box.addEventListener('input', () => { if (busy) { box.value = had; return; } tell(ASK); show(); if (had.length === 3) knock(); });
+  $('.joins', root).addEventListener('submit', e => e.preventDefault()); $('.joins .lace-btn', root).addEventListener('click', close);
+  $('[data-join]', root).addEventListener('click', () => { sound.wake(); sound.pop(2); tell(ASK); page.style.setProperty('--drop', (page.clientHeight * .73 - logo.offsetTop - logo.parentElement.offsetTop - logo.offsetHeight / 2).toFixed(0) + 'px');
+    page.classList.add('is-joining'); show(); setTimeout(show, 600); box.focus({ preventScroll: true }); });
+}
+
 function mountHome(root) {
-  root.innerHTML = homePage();
+  root.innerHTML = homePage(); const out = {}; joinPage(root, code => out.onjoin?.(code)); $('[data-robo]', root).addEventListener('click', () => out.onrobo?.());
   const letters = $$('.lg', root), tune = [523, 587, 659, 784, 659, 784, 880, 1047];
   letters.forEach((b, i) => b.addEventListener('click', () => { sound.wake(); sound.tone(tune[i], { d: .4, v: .12 }); squish(b.firstElementChild, 1.4); }));
   // The eyes follow the finger, 14 times a second at most.
   let finger = null, due = 0;
   const follow = () => { due = 0; for (const b of letters) { const r = b.getBoundingClientRect(); turnEyes($('.look', b), finger.clientX - r.left - r.width / 2, finger.clientY - r.top - r.height / 2); } };
-  root.addEventListener('pointermove', e => { finger = e; if (!due) due = setTimeout(follow, 70); });
+  root.addEventListener('pointermove', e => { finger = e; if (!due && !$('.is-joining', root)) due = setTimeout(follow, 70); });
   const alive = life(root, [
     () => squish(pick($$('.lg span', root)), .7),
+    () => { const r = $('.robo', root); turnRobo(r, pick([-1, 1]), rand(-.6, .4)); setTimeout(() => turnRobo(r, 0, 0), 1300); },
     () => pick($$('.dust i', root)).animate([{ opacity: .85, transform: 'none' }, { opacity: .3, transform: 'scale(.7)' }, { opacity: .85, transform: 'none' }], { duration: 1500, easing: 'ease-in-out' }),
   ]);
-  return { wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); }, enter() {} };
+  return Object.assign(out, { wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); }, enter() {} });
 }
 
 /* ---------------- Game ---------------- */
@@ -134,12 +167,13 @@ const ENDS = [[0, 7], [1, 6], [2, 5], [4, 4], [3, 3], [5, 1]].map(([k, words]) =
 const RANK = ['🥇', '🥈', '🥉', '🥚', '🩲', '💩'];
 const FLOWER = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${c}">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(12 + Math.sin(a / 57.3) * 6).toFixed(1)}" cy="${(12 - Math.cos(a / 57.3) * 6).toFixed(1)}" r="4.8"/>`).join('')}</g><circle cx="12" cy="12" r="3.6" fill="#fff6c9"/></svg>`;
 const podium = k => { const p = ENDS[k], c = CANDY[p.i]; return `<div class="st p${k + 1}" style="--a:${c[2]};--b:${c[1]};--d:${c[0]}"><div class="hero">${laceLetter(p.name[0], c, { kind: p.kind, crown: !k })}</div><div class="block"><b>${k + 1}</b><span>${esc(nameOf(p))}</span><small>${p.words} words</small></div></div>`; };
+const NOISE = { airhorn: ['📣', 'Airhorn'], clap: ['👏', 'Clap'] }, noise = k => `<button type="button" class="snd" data-noise="${k}"><span class="jelly-btn grape">${NOISE[k][0]}</span>${NOISE[k][1]}</button>`;
 const winPage = () => `<div class="ws">
   <div class="night"></div>
   <div class="conf">${Array.from({ length: 24 }, (_, i) => `<i style="left:${rand(0, 98)}%;width:${rand(11, 21)}px;animation-duration:${rand(5, 9)}s;animation-delay:${rand(-4, 3)}s">${FLOWER(CANDY[i % 6][2])}</i>`).join('')}</div>
-  <button type="button" class="snd l" aria-label="Airhorn">${ph('megaphone')}</button><button type="button" class="snd r" aria-label="Clap">${ph('hands-clapping')}</button>
   <h3>Asha wins!</h3><p class="left">12.6 seconds left</p>
   <div class="podium">${[1, 0, 2].map(podium).join('')}</div>
+  <div class="noise">${noise('airhorn')}<p>Make some noise!<small>Everyone hears it</small></p>${noise('clap')}</div>
   <ol class="rest">${ENDS.slice(3).map((p, k) => `<li><span class="jk">${RANK[k + 3]}</span><b>${esc(nameOf(p))}</b><span>${p.words} ${p.words === 1 ? 'word' : 'words'}</span></li>`).join('')}</ol>
   <div class="after"><button type="button" class="lace-btn" data-go="home">${ph('house')}Home</button><button type="button" class="jelly-btn" data-go="room">${ph('arrows-clockwise')}Play again</button></div>
 </div>`;
@@ -148,12 +182,22 @@ function mountWin(root) {
   root.innerHTML = winPage();
   // The hop is on .hero and the squash on the drawing inside it: two animations on one element would run on the page's own thread.
   $$('.hero', root).forEach((h, i) => h.addEventListener('click', () => { sound.wake(); sound.chime(i * 2 + 3); squish($('.animal', h), 1.3); }));
-  $('.snd.l', root).addEventListener('click', () => { sound.wake(); [0, .16, .32].forEach(a => sound.tone(466, { type: 'sawtooth', d: a > .3 ? .5 : .13, v: .07, at: a })); });
-  $('.snd.r', root).addEventListener('click', () => { sound.wake(); for (let i = 0; i < 9; i++) sound.hush({ at: i * .07, d: .05, f: 1500, v: .12 }); });
+  const play = k => k === 'airhorn' ? [0, .16, .32].forEach(a => sound.tone(466, { type: 'sawtooth', d: a > .3 ? .5 : .13, v: .07, at: a })) : Array.from({ length: 9 }, (_, i) => sound.hush({ at: i * .07, d: .05, f: 1500, v: .12 }));
+  const page = $('.ws', root), up = (el, x, y, dx, dy, ms) => { page.append(el); el.animate([{ transform: `translate(${x}px,${y}px) scale(.4)`, opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .6 }, { transform: `translate(${x + dx}px,${y + dy}px) scale(1)`, opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => el.remove(); };
+  const spot = k => { const a = $(`[data-noise=${k}] .jelly-btn`, root).getBoundingClientRect(), b = page.getBoundingClientRect(), s = b.width / page.clientWidth || 1; return [(a.left - b.left) / s + 14, (a.top - b.top) / s + 6]; };
+  /* A sound: the picture flies up in fives; a friend's sound also says whose it is. */
+  function cheer(k, p) {
+    const [x, y] = spot(k), side = k === 'airhorn' ? 1 : -1; play(k); if (still.matches) return;
+    for (let i = 0; i < 5; i++) up(make(`<i class="pop-up">${NOISE[k][0]}</i>`), x, y, side * rand(-10, 90), -rand(90, 210), rand(900, 1400));
+    if (p) up(make(`<span class="pop-up named"><b style="--c:${CANDY[p.i][0]}">${esc(p.name)}</b>${NOISE[k][0]}</span>`), side > 0 ? x - 10 : x - 70, y - 20, side * 26, -110, 2200);
+  }
+  // One sound every two seconds, as the server allows: meanwhile both buttons rest.
+  const buttons = $$('[data-noise]', root); buttons.forEach(b => b.addEventListener('click', () => { sound.wake(); cheer(b.dataset.noise); buttons.forEach(x => { x.disabled = true; }); setTimeout(() => buttons.forEach(x => { x.disabled = false; squish($('.jelly-btn', x), .8); }), 2000); }));
+  let friends = 0;
   const alive = life(root, [() => squish(pick($$('.hero .animal', root)), .9)]);
   return {
-    wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); },
-    enter() { mountAgain(root); [523, 659, 784, 1047].forEach((f, i) => sound.tone(f, { at: i * .09, d: .5, v: .09 })); },
+    wakeUp() { root.classList.remove('is-paused'); alive.play(); }, rest() { root.classList.add('is-paused'); alive.stop(); clearTimeout(friends); },
+    enter() { mountAgain(root); friends = setTimeout(() => cheer('clap', TEAM[2]), 2600); [523, 659, 784, 1047].forEach((f, i) => sound.tone(f, { at: i * .09, d: .5, v: .09 })); },
   };
 }
 /* The flowers fall twice and are gone; coming back to the page lets them fall again. */
