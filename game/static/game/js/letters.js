@@ -251,7 +251,24 @@
         'mic-off': '<path d="M15 9.5V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.5 2.6M5.5 11.5a6.5 6.5 0 0 0 10.8 4.9M18.5 11.5a6.5 6.5 0 0 1-.6 2.7M12 18v3M4 4l16 16"/>',
         'hang-up': '<path d="M3.2 14.8c-.9-1.2-.8-2.9.3-3.9c4.7-4.3 12.3-4.3 17 0c1.1 1 1.2 2.7.3 3.9c-.4.6-1.2.7-1.8.4l-2.7-1.4c-.5-.3-.8-.8-.7-1.4l.2-1.4c-2.5-.8-5.1-.8-7.6 0l.2 1.4c.1.6-.2 1.1-.7 1.4L5 15.2c-.6.3-1.4.2-1.8-.4Z"/>',
         speaker: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
+        menu: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
+        back: '<path d="M20 12H4.5M10.5 6l-6 6l6 6"/>',
     };
+
+    /* The bigger icons of the home page: thinner lines, and a tint in the first shape. */
+    const TINTED = {
+        live: ['<circle cx="12" cy="12" r="3"/>', '<path d="M7.4 16.6a6.5 6.5 0 0 1 0-9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2M4.6 19.4a10.5 10.5 0 0 1 0-14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/>'],
+        ranks: ['<path d="M12 3c2.8 2.5 3.9 5.6 3.9 9s-1.1 6.5-3.9 9c-2.8-2.5-3.9-5.6-3.9-9S9.2 5.5 12 3Z"/>', '<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/>'],
+        friends: ['<circle cx="12" cy="13" r="3.5"/>', '<path d="M6.8 20c1-2.2 2.9-3.5 5.2-3.5s4.2 1.3 5.2 3.5M15.8 6.3a2.8 2.8 0 1 1 3.8 4.6c1.4.2 2.5.9 3.4 2.1M8.2 6.3a2.8 2.8 0 1 0-3.8 4.6C3 11.1 1.9 11.8 1 13"/>'],
+        create: ['<path d="M16 6H8C6 6 4.6 7.2 4.2 9L2.7 16.3c-.5 2.5 2.5 4 4.2 2.3L10.2 15h3.6l3.3 3.6c1.7 1.7 4.7.2 4.2-2.3L19.8 9c-.4-1.8-1.8-3-3.8-3Z"/>', '<path d="M8.5 8.8v3.4M6.8 10.5h3.4M14.3 10.5h3"/>'],
+        join: ['<path d="M16.8 8h-3.3l-4.1 4c1.4 1 3.4 1.2 5-.4l4 3.2l1.6-1.1Z"/>', '<path d="M1.6 11.9L4.2 6.5L7 7.9l5-1.4l5 1.4l2.8-1.4l2.6 5.4L19.2 14l-4.6 4.7L8.6 17.2L4 14ZM4 14l3-6M12 21l-3.6-.9l-2.4-1.7"/>'],
+        random: ['', '<path d="M2.5 17.5h2.8c1.5 0 2.8-.7 3.7-1.9l6-7.2c.9-1.2 2.2-1.9 3.7-1.9h2.8M2.5 6.5h2.8c1.5 0 2.8.7 3.7 1.9l.5.6M14.5 15l.5.6c.9 1.2 2.2 1.9 3.7 1.9h2.8M19 4l2.5 2.5L19 9M19 15l2.5 2.5L19 20"/>'],
+        guest: ['<circle cx="12" cy="9" r="4.8"/>', '<path d="M4 20c1.7-3.2 4.5-5 8-5s6.3 1.8 8 5"/>'],
+        link: ['', '<path d="M9.5 14.5l5-5M10.5 7.5l1.8-1.8a4.2 4.2 0 0 1 6 6l-1.8 1.8M13.5 16.5l-1.8 1.8a4.2 4.2 0 0 1-6-6l1.8-1.8"/>'],
+    };
+    for (const [name, [shape, lines]] of Object.entries(TINTED)) {
+        ICONS[name] = `<g stroke-width="1.7"><g fill="currentColor" fill-opacity=".2">${shape}</g>${lines}</g>`;
+    }
 
     const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <defs>
@@ -335,6 +352,54 @@
         }
         box.remove();
         return copied;
+    }
+
+    /**
+     * What opens over a page, one at a time: a list, a menu, a question. Each is an element with
+     * `hidden`. The phone's own Back closes it instead of leaving the page. `onChange(el)` hears
+     * what is open now, or null.
+     */
+    function overlays(onChange = () => {}) {
+        let now = null;
+        let byTap = false;    // opened by a tap: only then the browser lets Back close it
+        let opener = null;    // what had the focus before
+        let ownBacks = 0;
+
+        function open(el, tapped = true) {
+            if (now === el) return;
+            const pushed = byTap;  // one was open already, so Back has its step
+            if (now) now.hidden = true;
+            now = el;
+            el.hidden = false;
+            byTap = tapped || pushed;
+            if (tapped && !pushed) {
+                opener = document.activeElement;
+                history.pushState({ over: true }, '');
+            }
+            onChange(el);
+        }
+
+        function close() {
+            if (!now) return;
+            now.hidden = true;
+            now = null;
+            const tapped = byTap;
+            byTap = false;
+            if (tapped && history.state && history.state.over) {
+                ownBacks++;
+                history.back();
+            }
+            onChange(null);
+            if (tapped && opener) opener.focus({ preventScroll: true });
+            opener = null;
+        }
+
+        window.addEventListener('popstate', () => {
+            if (ownBacks) ownBacks--;
+            else close();
+        });
+
+        return { open, close, get now() { return now; }, get byTap() { return byTap; } };
     }
 
     /**
@@ -456,6 +521,6 @@
 
     window.WordHuntLetters = {
         lookOf, badgeOf, letter, person, mouth, codeLetter, robo, turnEyes, turnRobo, whenDrawable,
-        icon, life, squish, sound, still, rand, pick, clamp, esc, make, copyText,
+        icon, overlays, life, squish, sound, still, rand, pick, clamp, esc, make, copyText,
     };
 })();

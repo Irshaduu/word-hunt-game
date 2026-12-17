@@ -3,6 +3,7 @@
 
 {% block title %}Room {{ room_code }} | Word Hunt{% endblock %}
 {% block theme_color %}#0c0716{% endblock %}
+{% block icon_font %}{% endblock %}
 {# On Android the keyboard then makes the page smaller instead of covering it (lobby.js, "The keyboard"). #}
 {% block viewport_more %}, interactive-widget=resizes-content{% endblock %}
 
@@ -12,8 +13,8 @@
 <div class="room-page">
 <main class="room{% if not voice %} room--bare{% endif %}" id="room">
     <header class="room-top">
-        <a href="/" class="room-round" id="btn-leave">
-            <span class="room-round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-leave"/></svg></span>
+        <a href="/" class="round" id="btn-leave">
+            <span class="round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-leave"/></svg></span>
             Leave
         </a>
 
@@ -27,8 +28,8 @@
             </span>
         </button>
 
-        <button type="button" class="room-round" id="btn-invite">
-            <span class="room-round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-invite"/></svg></span>
+        <button type="button" class="round" id="btn-invite">
+            <span class="round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-invite"/></svg></span>
             <span id="invite-text">Invite</span>
         </button>
 
@@ -61,7 +62,7 @@
     <!-- Chat and voice: only in rooms people join by code or invite, not in random matches -->
     <div class="room-foot" id="room-foot">
         <form class="room-field" id="chat-form" autocomplete="off">
-            <input type="text" id="chat-input" maxlength="300" placeholder="Say something" aria-label="Message" enterkeyhint="send">
+            <input type="text" class="field" id="chat-input" maxlength="300" placeholder="Say something" aria-label="Message" enterkeyhint="send">
             <button type="submit" class="room-send" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg></button>
         </form>
         <div class="room-voice-slot" id="voice-slot"></div>
@@ -107,8 +108,8 @@
     const AUTO_START = {{ auto_start|yesno:"true,false" }};  // a random match: nobody presses Start
     const CSRF_TOKEN = '{{ csrf_token }}';
 </script>
-<script src="{% static 'game/js/letters.js' %}?v=1"></script>
-<script src="{% static 'game/js/pile.js' %}?v=1"></script>
-<script src="{% static 'game/js/lobby.js' %}?v=12"></script>
+<script src="{% static 'game/js/letters.js' %}?v=2"></script>
+<script src="{% static 'game/js/pile.js' %}?v=2"></script>
+<script src="{% static 'game/js/lobby.js' %}?v=13"></script>
 {% if voice %}{% include "voice/voice_bar.html" %}{% endif %}
 {% endblock %}

@@ -1,230 +1,57 @@
-{% extends "game/base.html" %}
-{% load static %}
+{% extends "game/home.html" %}
 
-{% block title %}Word Hunt — Play with Friends!{% endblock %}
+{# Home, not signed in: one form at a time (a new account, a player who comes back, or a guest). #}
 
-{% block content %}
-<div class="landing-bg">
-    <!-- The leaderboard button at the top right, and the list it opens -->
-    <div class="top-buttons top-buttons--right">
-        <button type="button" id="btn-global-leaderboard" class="top-btn">
-            <span class="top-btn__circle"><i class="ph-duotone ph-globe" style="color: #60A5FA;"></i></span>
-            Ranks
+{% block home_class %}home--out{% if notice or error %} home--told{% endif %}{% endblock %}
+
+{% block home %}
+{% if not notice and not error %}<p class="home-hello">Find words. Beat your friends. Have fun!</p>{% endif %}
+
+<section class="way-in">
+    {% if error %}<p class="home-note is-bad" role="alert">{{ error }}</p>{% endif %}
+    {% if notice %}<p class="home-note" role="status">{{ notice }}</p>{% endif %}
+
+    <div class="tabs">
+        <button type="button" data-form="register" aria-pressed="{% if auth_form == 'register' %}true{% else %}false{% endif %}">Register</button>
+        <button type="button" data-form="login" aria-pressed="{% if auth_form == 'login' %}true{% else %}false{% endif %}">Login</button>
+    </div>
+
+    <form method="post" action="{% url 'register' %}" id="form-register"{% if auth_form != 'register' %} hidden{% endif %}>
+        {% csrf_token %}
+        <div class="name-field">
+            <input type="text" name="username" class="field" placeholder="Choose a username" aria-label="Choose a username" maxlength="10" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required>
+        </div>
+        <input type="password" name="pin" class="field" placeholder="Create a 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
+        <button type="submit" class="jelly-btn jelly-btn--big">Create account</button>
+    </form>
+
+    <form method="post" action="{% url 'login' %}" id="form-login"{% if auth_form != 'login' %} hidden{% endif %}>
+        {% csrf_token %}
+        <div class="name-field">
+            <input type="text" name="username" class="field" placeholder="Username" aria-label="Username" maxlength="10" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required>
+        </div>
+        <input type="password" name="pin" class="field" placeholder="4-letter PIN" aria-label="4-letter PIN" maxlength="4" autocomplete="off" required>
+        <button type="submit" class="jelly-btn jelly-btn--big">Login</button>
+    </form>
+
+    {# A guest picks a free name and is in, with no PIN. Their profile offers one later. #}
+    <form method="post" action="{% url 'guest' %}" id="form-guest"{% if auth_form != 'guest' %} hidden{% endif %}>
+        {% csrf_token %}
+        <div class="name-field">
+            <input type="text" name="username" class="field" placeholder="Pick a name" aria-label="Pick a name" maxlength="10" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required>
+        </div>
+        <button type="submit" class="jelly-btn jelly-btn--big">Play as guest</button>
+        <p class="way-in__hint">No PIN needed. You can add one later to keep the account.</p>
+    </form>
+
+    <p class="way-in__or">or</p>
+    <div class="way-in__quick">
+        {% include "accounts/google_button.html" with google_text="signin" google_fit=True %}
+        <button type="button" class="lace-btn" data-form="guest" aria-pressed="{% if auth_form == 'guest' %}true{% else %}false{% endif %}">
+            <svg class="icon" aria-hidden="true"><use href="#icon-guest"/></svg> Guest
         </button>
-
-        <!-- Global Leaderboard Dropdown Modal -->
-        <div id="global-leaderboard-dropdown" class="glass-card" style="display: none; position: absolute; top: 68px; right: 4px; width: calc(100vw - 40px); max-width: 360px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); transform-origin: top right; max-height: 80vh; overflow-y: auto; flex-direction: column;">
-            <div style="text-align: center; margin-bottom: 20px;">
-                <div style="font-size: 2.8rem; margin-bottom: 10px; color: #60A5FA;"><i class="ph-duotone ph-trophy" style="filter: drop-shadow(0 4px 8px rgba(96, 165, 250, 0.4));"></i></div>
-                <h3 style="font-family: var(--font-display); color: var(--text-primary); margin-bottom: 4px; font-size: 1.3rem;">Global Leaderboard</h3>
-                <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Top Hunters Worldwide</p>
-            </div>
-            
-            <div id="global-leaderboard-list" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
-                <!-- Player items will be appended here via JS -->
-            </div>
-
-            <button type="button" id="btn-load-more" class="btn btn-secondary" style="width: 100%; display: none; text-align: center; justify-content: center;">
-                <span class="btn-text">Load More</span>
-            </button>
-        </div>
     </div>
+</section>
 
-    <!-- Floating word bubbles (decorative) -->
-    <div class="bubble bubble-1">hunt</div>
-    <div class="bubble bubble-2">find</div>
-    <div class="bubble bubble-3">word</div>
-    <div class="bubble bubble-4">play</div>
-
-    <div class="landing-container">
-        <div class="logo-section">
-            <div class="logo-icon"><i class="ph-duotone ph-magnifying-glass" style="color: #67E8F9; filter: drop-shadow(0 4px 12px rgba(103, 232, 249, 0.4)) drop-shadow(0 2px 0px rgba(255,255,255,0.2)); transform: scale(1.1); display: inline-block;"></i></div>
-            <h1 class="logo-title">Word Hunt</h1>
-            <p class="logo-subtitle">Find words. Beat your friends. Have fun!</p>
-        </div>
-
-        <div class="card glass-card auth-card">
-            {% if error %}
-            <div class="error-banner" id="error-banner">
-                <span><i class="ph-duotone ph-warning"></i> {{ error }}</span>
-            </div>
-            {% endif %}
-            {% if notice %}
-            <div class="notice-banner"><span><i class="ph-duotone ph-check-circle"></i> {{ notice }}</span></div>
-            {% endif %}
-
-            <!-- One form shows at a time: Register, Login, or Guest (the button under them). -->
-            <div class="auth-tabs">
-                <button type="button" class="auth-tab{% if auth_form == 'register' %} active{% endif %}" data-form="register">Register</button>
-                <button type="button" class="auth-tab{% if auth_form == 'login' %} active{% endif %}" data-form="login">Login</button>
-            </div>
-
-            <form method="post" action="{% url 'register' %}" class="auth-form" id="form-register"{% if auth_form != 'register' %} hidden{% endif %}>
-                {% csrf_token %}
-                <input type="text" name="username" class="text-input" placeholder="Choose a username" aria-label="Choose a username" maxlength="10" autocomplete="off" required>
-                <input type="password" name="pin" class="text-input" placeholder="Create a 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
-                <button type="submit" class="btn btn-accent"><span class="btn-text">Create Account</span></button>
-            </form>
-
-            <form method="post" action="{% url 'login' %}" class="auth-form" id="form-login"{% if auth_form != 'login' %} hidden{% endif %}>
-                {% csrf_token %}
-                <input type="text" name="username" class="text-input" placeholder="Username" aria-label="Username" maxlength="10" autocomplete="off" required>
-                <input type="password" name="pin" class="text-input" placeholder="4-letter PIN" aria-label="4-letter PIN" maxlength="4" autocomplete="off" required>
-                <button type="submit" class="btn btn-primary"><span class="btn-text">Login</span></button>
-            </form>
-
-            <!-- A guest picks a free name and is in, with no PIN. Their profile offers one later. -->
-            <form method="post" action="{% url 'guest' %}" class="auth-form" id="form-guest"{% if auth_form != 'guest' %} hidden{% endif %}>
-                {% csrf_token %}
-                <input type="text" name="username" class="text-input" placeholder="Pick a name" aria-label="Pick a name" maxlength="10" autocomplete="off" required>
-                <button type="submit" class="btn btn-accent"><span class="btn-text">Play as guest</span></button>
-                <p class="auth-hint">No PIN needed. You can add one later to keep the account.</p>
-            </form>
-
-            <div class="auth-divider">or</div>
-            <div class="auth-quick">
-                {% include "accounts/google_button.html" with google_text="signin" google_fit=True %}
-                <button type="button" class="guest-btn{% if auth_form == 'guest' %} active{% endif %}" data-form="guest">
-                    <i class="ph-duotone ph-user" aria-hidden="true"></i> Guest
-                </button>
-            </div>
-        </div>
-
-        <p class="footer-note"><a href="{% url 'privacy' %}">Privacy</a></p>
-    </div>
-</div>
-
-<script>
-    // Register, Login and Guest: the button pressed shows its form and takes the cursor to it.
-    const authButtons = document.querySelectorAll('[data-form]');
-    authButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            authButtons.forEach(b => b.classList.toggle('active', b === button));
-            document.querySelectorAll('.auth-form').forEach(form => {
-                form.hidden = form.id !== 'form-' + button.dataset.form;
-                if (!form.hidden) form.querySelector('input[name="username"]').focus();
-            });
-        });
-    });
-
-    // Dismiss error banner
-    const errorBanner = document.getElementById('error-banner');
-    if (errorBanner) {
-        setTimeout(() => errorBanner.classList.add('fade-out'), 4000);
-    }
-
-    // Capitalize username logic
-    document.querySelectorAll('input[name="username"]').forEach(input => {
-        input.addEventListener('input', (e) => {
-            let val = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
-            if (val.length > 0) {
-                val = val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
-            }
-            e.target.value = val;
-        });
-    });
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    // Global Leaderboard Logic
-    const btnGlobal = document.getElementById('btn-global-leaderboard');
-    const globalDropdown = document.getElementById('global-leaderboard-dropdown');
-    const globalList = document.getElementById('global-leaderboard-list');
-    const btnLoadMore = document.getElementById('btn-load-more');
-    let currentLeaderboardPage = 1;
-
-    async function fetchLeaderboard(page) {
-        try {
-            const response = await fetch(`/api/leaderboard/?page=${page}`);
-            const data = await response.json();
-            
-            if (page === 1) {
-                globalList.innerHTML = '';
-            }
-
-            data.players.forEach((p, idx) => {
-                const rank = (page - 1) * 25 + idx + 1;
-                let rankDisplay = rank;
-                if (rank === 1) rankDisplay = '🥇';
-                else if (rank === 2) rankDisplay = '🥈';
-                else if (rank === 3) rankDisplay = '🥉';
-
-                const row = document.createElement('div');
-                row.style.cssText = 'display: flex; flex-direction: column; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: var(--radius-sm); padding: 12px;';
-                
-                row.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span style="font-family: var(--font-display); font-weight: bold; font-size: 1.2rem; color: #60A5FA; width: 24px; text-align: center;">${rankDisplay}</span>
-                            <span style="font-weight: bold; color: var(--text-primary); font-size: 1.1rem;">${escapeHtml(p.username)}</span>
-                        </div>
-                        <span style="color: var(--accent-green); font-weight: bold; font-family: var(--font-display);">${p.total_earned_seconds}s</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: 4px; font-size: 0.9rem;">
-                        <span title="1st Places">🥇 ${p.first}</span>
-                        <span title="2nd Places">🥈 ${p.second}</span>
-                        <span title="3rd Places">🥉 ${p.third}</span>
-                        <span title="4th Places">🥚 ${p.fourth}</span>
-                        <span title="5th Places">🩲 ${p.fifth}</span>
-                    </div>
-                `;
-                globalList.appendChild(row);
-            });
-
-            if (data.has_next) {
-                btnLoadMore.style.display = 'flex';
-                currentLeaderboardPage = data.next_page_number;
-            } else {
-                btnLoadMore.style.display = 'none';
-            }
-        } catch (e) {
-            console.error('Error fetching leaderboard:', e);
-        }
-    }
-
-    if (btnGlobal && globalDropdown) {
-        btnGlobal.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (globalDropdown.style.display === 'none') {
-                globalDropdown.style.display = 'flex';
-                globalDropdown.style.animation = 'slideUp 0.2s ease-out';
-                currentLeaderboardPage = 1;
-                fetchLeaderboard(1);
-            } else {
-                globalDropdown.style.display = 'none';
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!globalDropdown.contains(e.target) && e.target !== btnGlobal) {
-                globalDropdown.style.display = 'none';
-            }
-        });
-    }
-
-    if (btnLoadMore) {
-        btnLoadMore.addEventListener('click', () => {
-            fetchLeaderboard(currentLeaderboardPage);
-        });
-    }
-
-    // Prevent double submissions that cause CSRF token rotation errors
-    document.querySelectorAll('form').forEach(form => {
-        form.addEventListener('submit', (e) => {
-            const btn = form.querySelector('button[type="submit"]');
-            if (btn) {
-                setTimeout(() => {
-                    btn.disabled = true;
-                    btn.style.opacity = '0.7';
-                    const text = btn.querySelector('.btn-text');
-                    if (text) text.innerText = 'Please wait...';
-                }, 0);
-            }
-        });
-    });
-</script>
+<p class="home-foot"><a href="{% url 'privacy' %}">Privacy</a></p>
 {% endblock %}

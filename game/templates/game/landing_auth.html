@@ -1,461 +1,110 @@
-{% extends "game/base.html" %}
+{% extends "game/home.html" %}
 {% load static %}
 
-{% block title %}Word Hunt — Play with Friends!{% endblock %}
+{# Home, signed in: Create and Join, then Random match and Robo. #}
 
-{% block content %}
-<div class="landing-bg" style="position: relative;">
-    
-    <!-- The round buttons at the top right, each with its name under it (.top-btn in style.css) -->
-    <div class="top-buttons top-buttons--right">
-        <button type="button" id="btn-live-games" class="top-btn">
-            <span class="top-btn__circle"><i class="ph-duotone ph-broadcast" style="color: #F87171;"></i></span>
-            Live
+{% block top_live %}
+<button type="button" class="round" data-opens="live" aria-expanded="false">
+    <span class="round__circle round__circle--live"><svg class="icon" aria-hidden="true"><use href="#icon-live"/></svg></span>
+    Live
+</button>
+{% endblock %}
+
+{% block top_mine %}
+{# The badge counts friend requests, kept current by social/me.js. #}
+<a href="{% url 'friends' %}" class="round">
+    <span class="round__circle round__circle--friends">
+        <svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg>
+        <span class="request-badge" data-friend-requests {% if not friend_requests %}hidden{% endif %}>{{ friend_requests }}</span>
+    </span>
+    Friends
+</a>
+<button type="button" class="round" data-opens="profile" aria-expanded="false">
+    <span class="round__circle" data-letter="{{ username }}"></span>
+    Profile
+</button>
+{% endblock %}
+
+{% block home %}
+<p class="home-hello">Welcome back, <b>{{ username }}</b>!<br>Ready to hunt?</p>
+{% if notice %}<p class="home-note" role="status">{{ notice }}</p>{% endif %}
+
+<div class="home-acts">
+    <form method="post" action="{% url 'landing' %}" id="create">
+        {% csrf_token %}
+        <button type="submit" name="action" value="create" class="jelly-btn jelly-btn--big act" id="btn-create">
+            <svg class="icon" aria-hidden="true"><use href="#icon-create"/></svg><span>Create Room</span>
         </button>
+    </form>
+    <button type="button" class="jelly-btn jelly-btn--big jelly-btn--tang act" id="btn-join">
+        <svg class="icon" aria-hidden="true"><use href="#icon-join"/></svg><span>Join Room</span>
+    </button>
 
-        <button type="button" id="btn-global-leaderboard" class="top-btn">
-            <span class="top-btn__circle"><i class="ph-duotone ph-globe" style="color: #60A5FA;"></i></span>
-            Ranks
-        </button>
-
-        <!-- The badge counts friend requests, kept current by social/me.js -->
-        <a href="{% url 'friends' %}" id="btn-friends" class="top-btn">
-            <span class="top-btn__circle">
-                <i class="ph-duotone ph-users-three" style="color: #34D399;"></i>
-                <span class="request-badge" data-friend-requests {% if not friend_requests %}hidden{% endif %}>{{ friend_requests }}</span>
-            </span>
-            Friends
-        </a>
-
-        <button type="button" id="btn-profile" class="top-btn">
-            <span class="top-btn__circle"><i class="ph-duotone ph-user" style="color: #C084FC;"></i></span>
-            Profile
-        </button>
-    </div>
-
-    <!-- Dropdowns (Top Right Aligned) -->
-    <!-- Live Games Dropdown Modal -->
-    <div id="live-games-dropdown" class="glass-card" style="display: none; position: absolute; top: 84px; right: 20px; z-index: 99; width: calc(100vw - 40px); max-width: 360px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); transform-origin: top right; max-height: 80vh; overflow-y: auto; flex-direction: column;">
-        <div style="text-align: center; margin-bottom: 20px;">
-            <div style="font-size: 2.8rem; margin-bottom: 10px; color: #F87171;"><i class="ph-duotone ph-monitor-play" style="filter: drop-shadow(0 4px 8px rgba(248, 113, 113, 0.4));"></i></div>
-            <h3 style="font-family: var(--font-display); color: var(--text-primary); margin-bottom: 4px; font-size: 1.3rem;">Live Games</h3>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Spectate matches in progress</p>
-        </div>
-        
-        <div id="live-games-list" style="display: flex; flex-direction: column; gap: 12px;">
-            <!-- Live games will be appended here via JS -->
-        </div>
-        
-        <div id="live-games-empty" style="display: none; text-align: center; color: var(--text-muted); font-size: 0.9rem; padding: 20px 0;">
-            No live games right now.
-        </div>
-    </div>
-
-    <!-- Global Leaderboard Dropdown Modal -->
-    <div id="global-leaderboard-dropdown" class="glass-card" style="display: none; position: absolute; top: 84px; right: 20px; z-index: 99; width: calc(100vw - 40px); max-width: 360px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); transform-origin: top right; max-height: 80vh; overflow-y: auto; flex-direction: column;">
-        <div style="text-align: center; margin-bottom: 20px;">
-            <div style="font-size: 2.8rem; margin-bottom: 10px; color: #60A5FA;"><i class="ph-duotone ph-trophy" style="filter: drop-shadow(0 4px 8px rgba(96, 165, 250, 0.4));"></i></div>
-            <h3 style="font-family: var(--font-display); color: var(--text-primary); margin-bottom: 4px; font-size: 1.3rem;">Global Leaderboard</h3>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0; margin-bottom: 8px;">Top Hunters Worldwide</p>
-            <div style="display: inline-block; background: rgba(96, 165, 250, 0.1); border: 1px solid rgba(96, 165, 250, 0.2); padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; color: #60A5FA; font-weight: bold;">
-                Your Rank: #{{ global_rank }}
-            </div>
-        </div>
-        
-        <div id="global-leaderboard-list" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
-            <!-- Player items will be appended here via JS -->
-        </div>
-
-        <button type="button" id="btn-load-more" class="btn btn-secondary" style="width: 100%; display: none; text-align: center; justify-content: center;">
-            <span class="btn-text">Load More</span>
-        </button>
-    </div>
-
-    <!-- Profile Dropdown Modal -->
-    <div id="profile-dropdown" class="glass-card" style="display: none; position: absolute; top: 84px; right: 20px; z-index: 99; width: 320px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); transform-origin: top right;">
-        <div style="text-align: center; margin-bottom: 20px;">
-            {% if avatar_url %}
-            <img class="profile-photo profile-photo--lg" src="{{ avatar_url }}" alt="" referrerpolicy="no-referrer" style="display: block; margin: 0 auto 10px;">
-            {% else %}
-            <div style="font-size: 2.8rem; margin-bottom: 10px; color: #FBBF24;"><i class="ph-duotone ph-crown" style="filter: drop-shadow(0 4px 8px rgba(251, 191, 36, 0.4));"></i></div>
-            {% endif %}
-            <h3 style="font-family: var(--font-display); color: var(--text-primary); margin-bottom: 4px; font-size: 1.3rem;">{{ username }}</h3>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">{% if is_guest %}Guest{% else %}Word Hunter{% endif %}</p>
-        </div>
-        
-        <div style="background: rgba(255,255,255,0.05); border-radius: var(--radius-sm); padding: 16px; text-align: center; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.05);">
-            <span style="color: var(--text-secondary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Total Earned Seconds</span>
-            <br>
-            <span style="font-size: 2.2rem; font-weight: bold; color: var(--accent-green); font-family: var(--font-display); text-shadow: 0 0 10px rgba(74, 222, 128, 0.3);">{{ total_earned_seconds }}s</span>
-        </div>
-        
-        <div style="display: flex; justify-content: space-between; background: rgba(255,255,255,0.05); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.05);">
-            <div style="text-align: center;">
-                <div style="font-size: 1.2rem; margin-bottom: 4px;">🥇</div>
-                <div style="font-family: var(--font-display); font-weight: bold; color: var(--text-primary);">{{ first_places }}</div>
-            </div>
-            <div style="text-align: center;">
-                <div style="font-size: 1.2rem; margin-bottom: 4px;">🥈</div>
-                <div style="font-family: var(--font-display); font-weight: bold; color: var(--text-primary);">{{ second_places }}</div>
-            </div>
-            <div style="text-align: center;">
-                <div style="font-size: 1.2rem; margin-bottom: 4px;">🥉</div>
-                <div style="font-family: var(--font-display); font-weight: bold; color: var(--text-primary);">{{ third_places }}</div>
-            </div>
-            <div style="text-align: center;">
-                <div style="font-size: 1.2rem; margin-bottom: 4px;">🥚</div>
-                <div style="font-family: var(--font-display); font-weight: bold; color: var(--text-primary);">{{ fourth_places }}</div>
-            </div>
-            <div style="text-align: center;">
-                <div style="font-size: 1.2rem; margin-bottom: 4px;">🩲</div>
-                <div style="font-family: var(--font-display); font-weight: bold; color: var(--text-primary);">{{ fifth_places }}</div>
-            </div>
-        </div>
-        
-        <a href="{% url 'my_profile' %}" class="btn btn-secondary" style="width: 100%; text-decoration: none; text-align: center; justify-content: center; margin-bottom: 10px;">
-            <span class="btn-text">{% if is_guest %}Keep this account{% else %}My profile{% endif %}</span>
-        </a>
-        <a href="{% url 'logout' %}" {% if is_guest %}data-guest-signout {% endif %}class="btn btn-secondary" style="width: 100%; text-decoration: none; text-align: center; background: rgba(248, 113, 113, 0.1); color: #F87171; border-color: rgba(248, 113, 113, 0.2); justify-content: center;">
-            <span class="btn-text">Sign Out</span>
-        </a>
-    </div>
-
-
-    <!-- Floating word bubbles (decorative) -->
-    <div class="bubble bubble-1">hunt</div>
-    <div class="bubble bubble-2">find</div>
-    <div class="bubble bubble-3">word</div>
-    <div class="bubble bubble-4">play</div>
-
-    <div class="landing-container">
-        <div class="logo-section">
-            <div class="logo-icon"><i class="ph-duotone ph-magnifying-glass" style="color: #67E8F9; filter: drop-shadow(0 4px 12px rgba(103, 232, 249, 0.4)) drop-shadow(0 2px 0px rgba(255,255,255,0.2)); transform: scale(1.1); display: inline-block;"></i></div>
-            <h1 class="logo-title">Word Hunt</h1>
-            <p class="logo-subtitle">Welcome back, <strong style="color: var(--text-primary);">{{ username }}</strong>! Ready to hunt?</p>
-        </div>
-
-        <div class="card glass-card">
-            {% if error %}
-            <div class="error-banner" id="error-banner">
-                <span><i class="ph-duotone ph-warning"></i> {{ error }}</span>
-            </div>
-            {% endif %}
-            {% if notice %}
-            <div class="notice-banner"><span><i class="ph-duotone ph-check-circle"></i> {{ notice }}</span></div>
-            {% endif %}
-
-            <form method="post" action="{% url 'landing' %}">
-                {% csrf_token %}
-                <div class="button-group">
-                    <button type="submit" name="action" value="create" class="btn btn-primary" id="btn-create">
-                        <span class="btn-icon"><i class="ph-duotone ph-game-controller" style="color: #FFF; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i></span>
-                        <span class="btn-text">Create Room</span>
-                    </button>
-
-                    <button type="button" class="btn btn-secondary" id="btn-join-toggle">
-                        <span class="btn-icon"><i class="ph-duotone ph-handshake" style="color: #FBBF24; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i></span>
-                        <span class="btn-text">Join Room</span>
-                    </button>
-                </div>
-
-                <!-- Join Room panel (hidden by default) -->
-                <div class="join-panel" id="join-panel">
-                    <div class="input-group">
-                        <label for="room_code" class="input-label">Room Code</label>
-                        <input
-                            type="text"
-                            id="room_code"
-                            name="room_code"
-                            class="text-input code-input"
-                            placeholder="ABC"
-                            maxlength="3"
-                            autocomplete="off"
-                            style="text-transform: uppercase; text-align: center; letter-spacing: 8px; font-size: 1.8rem;"
-                        >
-                    </div>
-                    <button type="submit" name="action" value="join" class="btn btn-accent" id="btn-join-submit">
-                        <span class="btn-icon"><i class="ph-duotone ph-rocket-launch" style="color: #F87171; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i></span>
-                        <span class="btn-text">Let's Go!</span>
-                    </button>
-                </div>
-            </form>
-
-            <div class="button-group">
-                <!-- Strangers who are looking too, matched by the server (game/matchmaking.py). -->
-                <a href="{% url 'random_match' %}" class="btn btn-secondary" id="btn-random">
-                    <span class="btn-icon"><i class="ph-duotone ph-shuffle" style="color: #C084FC; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i></span>
-                    <span class="btn-text">Random match</span>
-                </a>
-
-                <!-- No one around? Robo plays a real game with you; nothing reaches the leaderboard. -->
-                <a href="{% url 'practice_room' %}" class="btn btn-secondary practice-btn" id="btn-practice" aria-label="Practice with Robo">
-                    <span class="robo-face" aria-hidden="true"><i></i></span>
-                    <span class="practice-btn__words">
-                        <span class="practice-btn__title">Practice</span>
-                        <span class="practice-btn__sub">with Robo</span>
-                    </span>
-                </a>
-            </div>
-        </div>
-
-        <p class="footer-note" style="line-height: 1.6;">
-            Have fun with your <i class="ph-duotone ph-heart" style="color: #F472B6; filter: drop-shadow(0 2px 4px rgba(244, 114, 182, 0.4)); transform: scale(1.2); display: inline-block;"></i> Crew
-            <span style="display: block; font-size: 0.75em; color: rgba(255,255,255,0.4); font-weight: 400;">In group calls &amp; family gatherings</span>
-        </p>
-    </div>
+    {# Strangers who are looking too, matched by the server (game/matchmaking.py). #}
+    <a href="{% url 'random_match' %}" class="lace-btn act act--random" id="btn-random">
+        <svg class="icon" aria-hidden="true"><use href="#icon-random"/></svg><span>Random match</span>
+    </a>
+    {# No one around? Robo plays a real game with you; nothing reaches the leaderboard. #}
+    <a href="{% url 'practice_room' %}" class="lace-btn act act--robo" id="btn-practice" aria-label="Practice with Robo">
+        <span class="act__robo" data-robo></span><span>Practice <small id="practice-note">with Robo</small></span>
+    </a>
 </div>
 
-<script>
-    function closeAllDropdowns() {
-        const pd = document.getElementById('profile-dropdown');
-        const gd = document.getElementById('global-leaderboard-dropdown');
-        const ld = document.getElementById('live-games-dropdown');
-        const md = document.getElementById('main-menu-dropdown');
-        if (pd) pd.style.display = 'none';
-        if (gd) gd.style.display = 'none';
-        if (ld) ld.style.display = 'none';
-        if (md) md.style.display = 'none';
-    }
+<p class="home-foot">Have fun with your <i aria-hidden="true">♥</i> Crew<small>In group calls &amp; family gatherings</small></p>
 
-    // Profile Dropdown Toggle
-    const btnProfile = document.getElementById('btn-profile');
-    const profileDropdown = document.getElementById('profile-dropdown');
-    
-    if (btnProfile && profileDropdown) {
-        btnProfile.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (profileDropdown.style.display === 'none') {
-                closeAllDropdowns();
-                profileDropdown.style.display = 'block';
-                profileDropdown.style.animation = 'slideUp 0.2s ease-out';
-            } else {
-                profileDropdown.style.display = 'none';
-            }
-        });
-        
-        // Close dropdown when clicking outside
-        document.addEventListener('click', (e) => {
-            if (!profileDropdown.contains(e.target) && e.target !== btnProfile) {
-                profileDropdown.style.display = 'none';
-            }
-        });
-    }
+{# Join: three places for a friend's three letters. The keyboard covers the lower half of a phone, so all #}
+{# of it is in the upper half. The third letter sends it. What the server has to say about a room (not #}
+{# found, full, already playing) comes back here. #}
+<form method="post" action="{% url 'landing' %}" class="join" id="join" autocomplete="off" hidden{% if error %} data-answer{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="join">
+    <h2 class="join__title">Type the room code</h2>
+    <label class="join__places" id="join-places">
+        <span></span><span></span><span></span>
+        <input type="text" id="room_code" name="room_code" maxlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Room code, three letters">
+    </label>
+    <p class="join__help{% if error %} is-bad{% endif %}" id="join-help" role="status">{{ error|default:"Your friend sees it at the top of their room." }}</p>
+    <button type="button" class="lace-btn" id="join-back"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg> Back</button>
+</form>
+{% endblock %}
 
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
+{% block home_sheets %}
+<section class="sheet" id="live" aria-labelledby="live-title" hidden>
+    <button type="button" class="sheet__close" data-closes aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    <div class="sheet__body">
+        <h2 class="sheet__title" id="live-title">Live games</h2>
+        <p class="sheet__note">Watch matches in progress</p>
+        <ul class="rows" id="live-list"></ul>
+        <p class="sheet__note" id="live-note" role="status"></p>
+    </div>
+</section>
 
-    // Global Leaderboard Logic
-    const btnGlobal = document.getElementById('btn-global-leaderboard');
-    const globalDropdown = document.getElementById('global-leaderboard-dropdown');
-    const globalList = document.getElementById('global-leaderboard-list');
-    const btnLoadMore = document.getElementById('btn-load-more');
-    let currentLeaderboardPage = 1;
+<section class="sheet" id="profile" aria-labelledby="profile-title" hidden>
+    <button type="button" class="sheet__close" data-closes aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    <div class="sheet__body">
+        <div class="me-letter" data-letter="{{ username }}"></div>
+        <h2 class="sheet__title" id="profile-title">{{ username }}</h2>
+        <p class="sheet__note">{% if is_guest %}Guest{% else %}Word Hunter{% endif %}</p>
+        <p class="me-seconds"><b>{{ total_earned_seconds }}s</b> total earned seconds</p>
+        <ul class="me-places" aria-label="How often you came in each place">
+            <li><span title="1st places">🥇</span> {{ first_places }}</li>
+            <li><span title="2nd places">🥈</span> {{ second_places }}</li>
+            <li><span title="3rd places">🥉</span> {{ third_places }}</li>
+            <li><span title="4th places">🥚</span> {{ fourth_places }}</li>
+            <li><span title="5th places">🩲</span> {{ fifth_places }}</li>
+        </ul>
+        <a href="{% url 'my_profile' %}" class="jelly-btn">{% if is_guest %}Keep this account{% else %}My profile{% endif %}</a>
+        <a href="{% url 'logout' %}" {% if is_guest %}data-guest-signout {% endif %}class="sign-out">Sign out</a>
+    </div>
+</section>
 
-    async function fetchLeaderboard(page) {
-        try {
-            const response = await fetch(`/api/leaderboard/?page=${page}`);
-            const data = await response.json();
-            
-            if (page === 1) {
-                globalList.innerHTML = '';
-            }
-
-            data.players.forEach((p, idx) => {
-                const rank = (page - 1) * 25 + idx + 1;
-                let rankDisplay = rank;
-                if (rank === 1) rankDisplay = '🥇';
-                else if (rank === 2) rankDisplay = '🥈';
-                else if (rank === 3) rankDisplay = '🥉';
-
-                const row = document.createElement('div');
-                row.style.cssText = 'display: flex; flex-direction: column; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: var(--radius-sm); padding: 12px;';
-                
-                row.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span style="font-family: var(--font-display); font-weight: bold; font-size: 1.2rem; color: #60A5FA; width: 24px; text-align: center;">${rankDisplay}</span>
-                            <span style="font-weight: bold; color: var(--text-primary); font-size: 1.1rem;">
-                                ${escapeHtml(p.username)}
-                                ${p.username === '{{ username|escapejs }}' ? '<span style="color: var(--accent-cyan); font-size: 0.85rem; margin-left: 4px;">(You)</span>' : ''}
-                            </span>
-                        </div>
-                        <span style="color: var(--accent-green); font-weight: bold; font-family: var(--font-display);">${p.total_earned_seconds}s</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; background: rgba(0,0,0,0.2); padding: 6px 12px; border-radius: 4px; font-size: 0.9rem;">
-                        <span title="1st Places">🥇 ${p.first}</span>
-                        <span title="2nd Places">🥈 ${p.second}</span>
-                        <span title="3rd Places">🥉 ${p.third}</span>
-                        <span title="4th Places">🥚 ${p.fourth}</span>
-                        <span title="5th Places">🩲 ${p.fifth}</span>
-                    </div>
-                `;
-                globalList.appendChild(row);
-            });
-
-            if (data.has_next) {
-                btnLoadMore.style.display = 'flex';
-                currentLeaderboardPage = data.next_page_number;
-            } else {
-                btnLoadMore.style.display = 'none';
-            }
-        } catch (e) {
-            console.error('Error fetching leaderboard:', e);
-        }
-    }
-
-    if (btnGlobal && globalDropdown) {
-        btnGlobal.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (globalDropdown.style.display === 'none') {
-                closeAllDropdowns();
-                globalDropdown.style.display = 'flex';
-                globalDropdown.style.animation = 'slideUp 0.2s ease-out';
-                currentLeaderboardPage = 1;
-                fetchLeaderboard(1);
-            } else {
-                globalDropdown.style.display = 'none';
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!globalDropdown.contains(e.target) && e.target !== btnGlobal) {
-                globalDropdown.style.display = 'none';
-            }
-        });
-    }
-
-    if (btnLoadMore) {
-        btnLoadMore.addEventListener('click', () => {
-            fetchLeaderboard(currentLeaderboardPage);
-        });
-    }
-
-    // Toggle join panel
-    const joinToggle = document.getElementById('btn-join-toggle');
-    const joinPanel = document.getElementById('join-panel');
-    let joinVisible = false;
-
-    if (joinToggle) {
-        joinToggle.addEventListener('click', () => {
-            joinVisible = !joinVisible;
-            joinPanel.classList.toggle('visible', joinVisible);
-            if (joinVisible) {
-                document.getElementById('room_code').focus();
-            }
-        });
-    }
-
-    // Practice with Robo: one tap makes one room. Robo thinks while the lobby loads, and the
-    // button is itself again if Back brings this page out of the browser's cache, or after a
-    // while in case the page never left.
-    const practiceBtn = document.getElementById('btn-practice');
-    if (practiceBtn) {
-        const practiceSub = practiceBtn.querySelector('.practice-btn__sub');
-        const practiceIdle = practiceSub.textContent;
-        let practiceReset;
-        const practiceReady = () => {
-            clearTimeout(practiceReset);
-            practiceBtn.removeAttribute('aria-busy');
-            practiceSub.textContent = practiceIdle;
-        };
-        practiceBtn.addEventListener('click', (e) => {
-            if (practiceBtn.getAttribute('aria-busy') === 'true') {
-                e.preventDefault();
-                return;
-            }
-            // A Ctrl, Cmd or Shift click opens a new tab or window; this page stays as it is.
-            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-            practiceBtn.setAttribute('aria-busy', 'true');
-            practiceSub.textContent = 'getting ready…';
-            practiceReset = setTimeout(practiceReady, 10000);
-        });
-        window.addEventListener('pageshow', practiceReady);
-    }
-
-    // Auto-uppercase room code
-    const codeInput = document.getElementById('room_code');
-    if (codeInput) {
-        codeInput.addEventListener('input', (e) => {
-            e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
-        });
-    }
-
-    // Dismiss error banner
-    const errorBanner = document.getElementById('error-banner');
-    if (errorBanner) {
-        setTimeout(() => errorBanner.classList.add('fade-out'), 4000);
-    }
-
-    // Live Games Logic
-    const btnLiveGames = document.getElementById('btn-live-games');
-    const liveGamesDropdown = document.getElementById('live-games-dropdown');
-    const liveGamesList = document.getElementById('live-games-list');
-    const liveGamesEmpty = document.getElementById('live-games-empty');
-
-    async function fetchLiveGames() {
-        try {
-            const response = await fetch('/api/live-games/');
-            const data = await response.json();
-            
-            liveGamesList.innerHTML = '';
-            
-            if (data.games && data.games.length > 0) {
-                liveGamesEmpty.style.display = 'none';
-                data.games.forEach(game => {
-                    const row = document.createElement('a');
-                    row.href = `/spectate/${game.room_code}/`;
-                    row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-sm); padding: 12px 16px; text-decoration: none; color: inherit; transition: background 0.2s;';
-                    row.onmouseover = () => row.style.background = 'rgba(255,255,255,0.1)';
-                    row.onmouseout = () => row.style.background = 'rgba(255,255,255,0.05)';
-                    
-                    let stateDisplay = game.state;
-                    if (stateDisplay === 'round_end') stateDisplay = 'Round End';
-                    else stateDisplay = stateDisplay.charAt(0).toUpperCase() + stateDisplay.slice(1);
-                    
-                    row.innerHTML = `
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 8px; height: 8px; border-radius: 50%; background: #F87171; box-shadow: 0 0 8px #F87171; animation: pulse 2s infinite;"></div>
-                            <div>
-                                <div style="font-family: var(--font-display); font-weight: bold; font-size: 1.2rem; color: var(--text-primary); letter-spacing: 2px;">${game.room_code}</div>
-                                <div style="font-size: 0.8rem; color: var(--text-secondary);">${stateDisplay}</div>
-                            </div>
-                        </div>
-                        <div style="text-align: right;">
-                            <div style="font-size: 0.9rem; font-weight: bold; color: var(--text-primary);"><i class="ph-duotone ph-users" style="color: #60A5FA;"></i> ${game.players_count}/${game.total_players}</div>
-                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Watch <i class="ph-bold ph-caret-right"></i></div>
-                        </div>
-                    `;
-                    liveGamesList.appendChild(row);
-                });
-            } else {
-                liveGamesEmpty.style.display = 'block';
-            }
-        } catch (e) {
-            console.error('Error fetching live games:', e);
-        }
-    }
-
-    if (btnLiveGames && liveGamesDropdown) {
-        btnLiveGames.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (liveGamesDropdown.style.display === 'none') {
-                closeAllDropdowns();
-                liveGamesDropdown.style.display = 'flex';
-                liveGamesDropdown.style.animation = 'slideUp 0.2s ease-out';
-                fetchLiveGames();
-            } else {
-                liveGamesDropdown.style.display = 'none';
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!liveGamesDropdown.contains(e.target) && e.target !== btnLiveGames) {
-                liveGamesDropdown.style.display = 'none';
-            }
-        });
-    }
-</script>
+{# Asks to install the app, when the browser says it can be (home.js). At the top, so it covers no button. #}
+<div class="install" id="pwa-install-prompt" hidden>
+    <img src="{% static 'game/icons/icon-144x144.png' %}" alt="" width="48" height="48" loading="lazy">
+    <p><b>Word Hunt</b><span id="install-words">Install as App Now ✔️</span></p>
+    <div class="install__buttons">
+        <button type="button" class="jelly-btn" id="install-yes">Install</button>
+        <button type="button" class="install__later" id="install-later">Later</button>
+    </div>
+</div>
 {% endblock %}

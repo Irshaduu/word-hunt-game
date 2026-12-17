@@ -8,7 +8,7 @@
 (function () {
     'use strict';
 
-    const { badgeOf, codeLetter, copyText, esc, icon, make, person, sound, squish, still, whenDrawable } = WordHuntLetters;
+    const { badgeOf, codeLetter, copyText, esc, icon, make, overlays, person, sound, squish, still, whenDrawable } = WordHuntLetters;
     const get = id => document.getElementById(id);
 
     const room = get('room');
@@ -147,7 +147,7 @@
             pile.rest();
         } else {
             comeBack();
-            if (!sheet) pile.play();
+            if (!sheets.now) pile.play();
         }
     });
 
@@ -247,7 +247,7 @@
         setTimeout(goToGame, 2500);  // whatever happens below
         closeAsk();
         if (typing) field.blur();
-        closeSheet();
+        sheets.close();
         room.classList.add('is-starting');
         pile.launch().then(goToGame);
     }
@@ -405,50 +405,23 @@
 
     // --- What opens over the room: the messages, or the friends to invite ---
 
-    let sheet = null;      // the one that is open
-    let byTap = false;     // opened by a tap, and not only for as long as someone types
-    let opener = null;     // what had the focus before
-    let ownBacks = 0;
+    // Under one of them the pile rests.
+    const sheets = overlays((open) => {
+        room.classList.toggle('has-sheet', !!open);
+        if (open) pile.rest();
+        else if (!hidden()) pile.play();
+    });
 
     function openSheet(el, tapped) {
-        if (sheet === el) return;
-        closeSheet();
-        sheet = el;
-        byTap = tapped;
-        el.hidden = false;
-        room.classList.add('has-sheet');
-        pile.rest();
-        if (!tapped) return;
-        opener = document.activeElement;
-        el.querySelector('.sheet__list').focus({ preventScroll: true });
-        // The phone's own Back then closes it, instead of leaving the room.
-        history.pushState({ sheet: true }, '');
+        sheets.open(el, tapped);
+        if (tapped) el.querySelector('.sheet__list').focus({ preventScroll: true });
     }
 
-    function closeSheet() {
-        if (!sheet) return;
-        sheet.hidden = true;
-        sheet = null;
-        room.classList.remove('has-sheet');
-        if (byTap && history.state && history.state.sheet) {
-            ownBacks++;
-            history.back();
-        }
-        if (!hidden()) pile.play();
-        if (byTap && opener) opener.focus({ preventScroll: true });
-        byTap = false;
-        opener = null;
-    }
-
-    window.addEventListener('popstate', () => {
-        if (ownBacks) ownBacks--;
-        else closeSheet();
-    });
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         if (asked) closeAsk();
         else if (typing) field.blur();
-        else closeSheet();
+        else sheets.close();
     });
 
     function openMessages(tapped) {
@@ -462,7 +435,7 @@
         });
         messages.querySelector('.sheet__close').addEventListener('click', () => {
             if (typing) field.blur();
-            closeSheet();
+            sheets.close();
         });
         list.addEventListener('click', (event) => {
             const button = event.target.closest('.sheet__pin');
@@ -544,7 +517,7 @@
             if (document.activeElement === field) field.blur();  // put away with the phone's own key
             foot.style.bottom = messages.style.top = messages.style.bottom = '';
             messages.classList.remove('is-typing');
-            if (!byTap) closeSheet();
+            if (!sheets.byTap) sheets.close();
             letGoTimer = setTimeout(letGo, 1000);
         }
         if (!up) letGo();
@@ -635,7 +608,7 @@
 
     if (invites) {
         get('btn-share').addEventListener('click', share);
-        invites.querySelector('.sheet__close').addEventListener('click', closeSheet);
+        invites.querySelector('.sheet__close').addEventListener('click', sheets.close);
         invites.querySelectorAll('.invite-row .badge').forEach(name => name.style.setProperty('--badge', badgeOf(name.textContent)));
         // The server sends each friend a notice with this room's code (social/views.py).
         invites.querySelectorAll('[data-invite]').forEach(button => button.addEventListener('click', async () => {

@@ -6,7 +6,7 @@ Tests for the room's page (templates/game/lobby.html), where everyone is a lace 
 - the invite sheet lists friends with their status, and isn't there without friends
 - the code in the page is safe to read out, letter by letter
 - only the home page asks to install the app; its box would cover Start anywhere else
-- the room stays light: nothing in its styles that a cheap phone can't carry
+- the new look stays light: nothing in its styles that a cheap phone can't carry
 """
 
 import re
@@ -76,12 +76,12 @@ class RoomPageTests(TestCase):
             self.assertContains(response, 'beforeinstallprompt')  # and the browser's own banner stays away
 
 
-class RoomStaysLightTests(SimpleTestCase):
-    """The rules from design/squishy-letters that keep the room smooth on a cheap phone."""
+class NewLookStaysLightTests(SimpleTestCase):
+    """The rules from design/squishy-letters that keep the home page and the room smooth on a cheap phone."""
 
     def setUp(self):
         css = (settings.BASE_DIR / 'game/static/game/css/style.css').read_text(encoding='utf-8')
-        start = css.index('   THE ROOM\n')
+        start = css.index('   THE HOME PAGE\n')
         self.css = re.sub(r'/\*.*?\*/', '', css[css.index('*/', start):css.index('   GAME PAGE\n')], flags=re.S)
 
     def test_no_blur_and_no_filters(self):
