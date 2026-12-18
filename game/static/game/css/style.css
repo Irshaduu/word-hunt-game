@@ -804,6 +804,12 @@ html, body {
     display: none;
 }
 
+/* Thin and dim, so an empty field doesn't look filled in. Still 4.5 to 1 on the field: it can be read in the sun */
+.way-in .field::placeholder {
+    color: var(--word-dim);
+    font-weight: 400;
+}
+
 .tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
