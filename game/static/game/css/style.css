@@ -60,7 +60,8 @@
     --pin: #ff8fc0;
     --yes: #5cf0b6;                        /* done, talking, open microphone */
     --yes-ink: #0c2a20;
-    --no: #ff9db4;                         /* muted, leave voice, sign out */
+    --no: #ff9db4;                         /* muted, out of the game, sign out */
+    --hang-up: #e0364f;                    /* the red button that ends a call */
     --bad: #ffb3cf;                        /* something went wrong */
     --grape-line: #b98aff;                 /* icons and dashed edges on the dark */
     --robo-line: #5aabff;
@@ -1961,6 +1962,10 @@ html, body {
     padding-right: 54px;
 }
 
+.room-field .field:placeholder-shown {
+    padding-right: 16px; /* no arrow yet, so the hint has the whole field */
+}
+
 /* The arrow is inside the field, and only there while something is written */
 .room-send {
     position: absolute;
@@ -1998,12 +2003,22 @@ html, body {
     transform: none;
 }
 
-/* The voice chat's buttons, which voice.js draws: the microphone, and Leave voice while in it.
+/* The voice chat's buttons, which voice.js draws: the microphone, and while it is closed the red phone
+   beside it, which hangs up. The microphone never moves, so a second tap can't hang up by mistake.
    In the game they stand at the top, as pills (see there) */
 .voice-bar {
     display: flex;
     align-items: center;
     gap: 6px;
+}
+
+.voice-btn--leave {
+    order: -1;
+}
+
+.voice-btn--leave .icon {
+    fill: currentColor;
+    stroke-width: 1;
 }
 
 .room-voice-slot .voice-bar {
@@ -2044,10 +2059,7 @@ html, body {
 }
 
 .room-voice-slot .voice-btn--leave {
-    order: -1;
-    width: 44px;
-    color: var(--no);
-    background: none;
+    background: var(--hang-up);
     box-shadow: none;
 }
 
@@ -2084,8 +2096,11 @@ html, body {
     display: none;
 }
 
+.voice-btn--leave ~ .voice-btn--hear {
+    right: 124px !important; /* beside two buttons */
+}
+
 .room-voice-slot .voice-btn--hear {
-    right: 116px;
     gap: 8px;
     background: var(--yes);
     box-shadow: none;
@@ -2448,7 +2463,9 @@ html, body {
 }
 
 .game-top .voice-btn--leave {
-    color: var(--no);
+    background: var(--hang-up);
+    box-shadow: none;
+    color: var(--word);
 }
 
 .game-top .voice-btn[disabled] {

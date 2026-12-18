@@ -14,13 +14,13 @@
 
     const ROOM = window.VOICE_ROOM;
     const ME = window.VOICE_ME;
-    const REMEMBER = `voice:${ROOM}`;   // sessionStorage: 'on' while in this room's voice chat
+    const REMEMBER = `voice:${ROOM}`;   // sessionStorage: 'on' or 'muted' while in this room's voice chat
     const CLOSE_CANNOT_JOIN = 4004;     // the room is gone, voice is full (4), or it's a random match
 
     let ws = null;
     let mic = null;          // this player's microphone stream
     let iceServers = [];
-    let muted = false;
+    let muted = sessionStorage.getItem(REMEMBER) === 'muted';  // a closed microphone stays closed on the next page
     let state = 'off';
     let note = '';
     let silent = false;      // the browser wants a tap before it plays the others (autoplay rules)
@@ -66,7 +66,8 @@
             people.appendChild(chip(ME, muted));
             Object.keys(peers).forEach(name => people.appendChild(chip(name, peers[name].muted)));
             bar.appendChild(people);
-            bar.appendChild(button('leave', 'hang-up', 'Leave voice', 'voice-btn--leave'));
+            // Hanging up is for who has closed the microphone already: while you talk there is one button, not two.
+            if (muted) bar.appendChild(button('leave', 'hang-up', 'Leave voice', 'voice-btn--leave'));
         } else if (state === 'connecting') {
             const wait = button('wait', 'mic', 'Connecting voice', 'voice-btn--wait');  // keeps the microphone's place
             wait.disabled = true;
@@ -131,7 +132,7 @@
             return;
         }
         mic.getAudioTracks().forEach(track => { track.enabled = !muted; });
-        sessionStorage.setItem(REMEMBER, 'on');
+        remember();
         listenTo(ME, mic);
         connect();
     }
@@ -170,9 +171,14 @@
         if (socket) socket.close();
         Object.keys(peers).forEach(closePeer);
         stopMic();
+        muted = false;  // whoever joins again wants to talk
         state = 'off';
         note = '';
         render();
+    }
+
+    function remember() {
+        sessionStorage.setItem(REMEMBER, muted ? 'muted' : 'on');
     }
 
     function stopMic() {
@@ -183,6 +189,7 @@
 
     function toggleMute() {
         muted = !muted;
+        remember();
         if (mic) mic.getAudioTracks().forEach(track => { track.enabled = !muted; });
         send({ type: 'mute', muted });
         render();
@@ -349,5 +356,5 @@
     }
 
     render();
-    if (sessionStorage.getItem(REMEMBER) === 'on') join();
+    if (sessionStorage.getItem(REMEMBER)) join();
 })();
