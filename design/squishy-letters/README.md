@@ -4,6 +4,8 @@ The owner picked this look for the whole app on 17 December 2026, after seeing s
 
 Open [index.html](index.html) in a browser. Four phones lead to each other: Home, Room, Game, Winner. **Ten friends in the room** shows the fullest the room gets. On Home, try **Join Room** (any three letters; XXX is the code nobody has) and **Practice with Robo**.
 
+[last-pages.html](last-pages.html) is the model of step 4: choosing a name, waiting for a random match, profiles, friends and privacy. It uses the app's own `style.css` and `letters.js`, so it looks as the pages will.
+
 ## What the owner asked for
 
 - Amazing, premium and very cute, most of all when everyone is together in the room before a game.
@@ -116,7 +118,7 @@ One step at a time on a branch, each with small commits, tests, pictures for the
 1. **The letters and the room.** The biggest step, and the one the owner cares about most. Built on 18 December 2026: section 14 in [ARCHITECTURE.md](../../ARCHITECTURE.md) has what it does beyond the model and its numbers. `node design/friends.mjs KQZ` fills a local room with pretend friends, for this and the next steps.
 2. **Home**, signed in and signed out, with Join. Built on 18 December 2026, with what opens behind its round buttons.
 3. **The top of the game, the chosen word, GO!, and the winner.** Ten players need two rows of five small letters, or something better: show it. Built on 18 December 2026, with ten players in two rows of five small cards, each name under its letter and clock.
-4. **The rest in the same colours and buttons:** sign-in, choosing a name, the random match waiting page, profile, friends, ranks, privacy. There is no model of these yet: make a quick one first.
+4. **The rest in the same colours and buttons:** choosing a name, the random match waiting page, profiles, friends, privacy. Sign-in and ranks came with Home. The model is [last-pages.html](last-pages.html) (18 December 2026, waiting for the owner's yes): its styles go into `style.css` and its markup into the templates, with the server's real words and lists in place of the samples.
 
 Look at every step on 320×568, 360×780, 412×915 and a computer, with 1, 2, 6 and 10 friends, names of ten wide letters, a pinned message of 200 characters and a message of 300. Then on a real phone.
 

@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squishy Letters: the last pages</title>
+<!-- A model of the pages that still have the old look. It uses the app's own style.css and letters.js, so what it shows is
+     what the pages will be. The styles below are the new ones; they go into style.css once the owner said yes.
+     Opened as it is, it shows every page in a phone. With ?friends (or ?name, ?waiting, ?me, ?someone, ?privacy) it is that page. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../../game/static/game/css/style.css">
+<style>
+/* =============================================
+   THE OTHER PAGES
+   Choosing a name, waiting for a match, profiles, friends, privacy
+   The same rules as the room keep them light: see there.
+   ============================================= */
+
+.page {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 86px 16px 26px;
+    color: var(--word);
+    color-scheme: dark;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 500;
+}
+
+/* The night stands still behind the page while it scrolls, and is drawn once */
+.page::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    background: radial-gradient(90% 46% at 50% 100%, var(--night-glow) 0, var(--night-far) 36%, var(--night) 100%);
+}
+
+.page > * {
+    width: 100%;
+    max-width: 430px;
+}
+
+.page a:focus-visible,
+.page button:focus-visible,
+.page summary:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
+}
+
+/* Back stands where Leave stands in the room */
+.page-back {
+    position: absolute;
+    top: 13px;
+    left: 12px;
+    width: 52px;
+}
+
+.page-title {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    width: auto;
+    max-width: calc(100% - 150px);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    transform: translateX(-50%);
+}
+
+/* --- Someone: the letter, the name in its colour, and a line about them --- */
+.who {
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    margin-top: -34px;
+    text-align: center;
+}
+
+.who__letter {
+    width: 128px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.who__name {
+    padding: 2px 16px 3px;
+    border-radius: 17px;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 30px;
+}
+
+.who__line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--word-soft);
+    font: 600 14.5px/1.3 Nunito, sans-serif;
+}
+
+/* A picture from Google never lies on a letter: it stands by the words */
+.photo {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 2px var(--edge);
+}
+
+/* --- The numbers --- */
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    list-style: none;
+}
+
+.numbers li {
+    display: grid;
+    justify-items: center;
+    padding: 12px 4px 11px;
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font: 700 12px/1.2 Nunito, sans-serif;
+}
+
+.numbers b {
+    color: var(--word);
+    font: 700 25px/1.15 Fredoka, sans-serif;
+}
+
+.numbers li:nth-child(1) b { color: var(--yes); }
+.numbers li:nth-child(3) b { color: var(--gold); }
+
+/* --- A part of a page --- */
+.part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.part h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 4px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.part h2 small {
+    color: var(--word-dim);
+    font-size: 15px;
+}
+
+.part > p {
+    padding: 0 4px;
+    color: var(--word-soft);
+    font: 600 14.5px/1.45 Nunito, sans-serif;
+}
+
+.part > p b {
+    color: var(--word);
+}
+
+/* --- Past games: one calm line each. A tap shows who played --- */
+.past {
+    border-radius: 20px;
+    background: var(--panel);
+}
+
+.past summary {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 56px;
+    padding: 8px 14px 8px 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.past summary::-webkit-details-marker {
+    display: none;
+}
+
+.past__place {
+    flex: none;
+    width: 30px;
+    font-size: 24px;
+    text-align: center;
+}
+
+.past__words {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    line-height: 1.25;
+}
+
+.past__words small {
+    display: block;
+    color: var(--word-soft);
+    font: 600 13px/1.3 Nunito, sans-serif;
+}
+
+.past time {
+    color: var(--word-dim);
+    font: 700 12.5px/1 Nunito, sans-serif;
+}
+
+.past summary .icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--word-dim);
+    transition: transform 0.2s;
+}
+
+.past[open] summary .icon {
+    transform: rotate(180deg);
+}
+
+.past__who {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 14px 14px 53px;
+}
+
+.past__who .badge {
+    padding: 0 13px;
+    border-radius: 16px;
+    line-height: 32px;
+    text-decoration: none;
+}
+
+/* --- Friends: awake first, then the sleepers, by order alone, so it stays right while they come and go --- */
+.friends {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+}
+
+.friend {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 66px;
+    padding: 7px 8px 7px 11px;
+    border-radius: 22px;
+    background: var(--panel);
+}
+
+.friend[data-status="offline"] {
+    order: 2;
+}
+
+.friend__face {
+    flex: none;
+    width: 48px;
+}
+
+.friend[data-status="offline"] .open { visibility: hidden; }
+.friend[data-status="offline"] .shut { visibility: visible; }
+.friend[data-status="offline"] .paint { opacity: 0.62; }
+
+.friend__who {
+    flex: 1;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.friend__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+
+.friend__name .badge {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.friend__name .photo {
+    width: 20px;
+    height: 20px;
+}
+
+/* Online, in a game, or offline: me.js keeps data-status right while the page is open */
+.friend__state {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--word-dim);
+    font: 700 12.5px/1 Nunito, sans-serif;
+}
+
+.friend__state::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.friend__state[data-status="offline"]::before { display: none; }
+.friend__state[data-status="online"] { color: var(--yes); }
+.friend__state[data-status="in_game"] { color: var(--gold); }
+.friend__state[data-status="online"]::after { content: 'Online'; }
+.friend__state[data-status="in_game"]::after { content: 'In a game'; }
+.friend__state[data-status="offline"]::after { content: 'Offline'; }
+
+.friend .jelly-btn {
+    height: 42px;
+    margin-bottom: 5px;
+    padding: 0 18px;
+    border-radius: 19px;
+    font-size: 16px;
+}
+
+/* Only a friend who is free can be asked to play; someone in a game can't come */
+.friend:not([data-status="online"]) .friend__play {
+    display: none;
+}
+
+/* Small answers: yes in mint, the rest quiet. Tall enough for a thumb */
+.answer {
+    height: 42px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 21px;
+    background: var(--place);
+    color: var(--word-hello);
+    font: 600 15px/1 Fredoka, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.answer--yes {
+    background: var(--yes);
+    color: var(--yes-ink);
+}
+
+/* Three dots: what is rarely needed */
+.more {
+    position: relative;
+}
+
+.friend .more {
+    margin-right: -5px;
+}
+
+.more summary {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    color: var(--word-dim);
+    cursor: pointer;
+    list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+    display: none;
+}
+
+.more__list {
+    position: absolute;
+    top: 44px;
+    right: 0;
+    z-index: 5;
+    display: grid;
+    width: 168px;
+    padding: 7px;
+    border-radius: 20px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+}
+
+.more__list button {
+    padding: 12px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--word);
+    font: 600 15.5px/1.2 Fredoka, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.more__list button:hover {
+    background: var(--panel);
+}
+
+/* --- A field with its button beside it --- */
+.beside {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+
+.beside .name-field,
+.beside > .field {
+    flex: 1;
+    min-width: 0;
+}
+
+.beside .jelly-btn {
+    flex: none;
+    height: 50px;
+    margin-bottom: 5px;
+    padding: 0 22px;
+    font-size: 17px;
+}
+
+/* --- What you can do with someone, under their name --- */
+.with-them {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+}
+
+.with-them .jelly-btn {
+    height: 48px;
+    padding: 0 24px;
+}
+
+.with-them__state {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 21px;
+    background: var(--panel);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.with-them__state .icon { width: 18px; height: 18px; }
+.with-them__state--yes { color: var(--yes); }
+
+/* --- A card that matters: a guest can keep the account --- */
+.keep {
+    display: grid;
+    gap: 11px;
+    padding: 18px 16px;
+    border-radius: 26px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--place-line);
+    text-align: center;
+}
+
+.keep h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.keep p {
+    color: var(--word-hello);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+}
+
+.page .lace-btn--wide,
+.page .jelly-btn--wide {
+    width: 100%;
+    height: 54px;
+}
+
+.google-model {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 42px;
+    border-radius: 21px;
+    background: #202124;
+    color: #e8eaed;
+    font: 500 14.5px/1 Arial, sans-serif;
+}
+
+.google-model b {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    color: #4285f4;
+    font: 700 16px/1 Arial, sans-serif;
+}
+
+.quiet-link {
+    justify-self: center;
+    padding: 10px 18px;
+    color: var(--word-dim);
+    font: 700 14px/1.2 Nunito, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.gone-for-good {
+    border-radius: 20px;
+}
+
+.gone-for-good summary {
+    padding: 10px 18px;
+    color: var(--word-dim);
+    font: 700 14px/1.2 Nunito, sans-serif;
+    text-align: center;
+    cursor: pointer;
+    list-style: none;
+}
+
+.gone-for-good summary::-webkit-details-marker { display: none; }
+
+.gone-for-good > div {
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px 16px;
+    border-radius: 20px;
+    background: var(--panel-low);
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+    text-align: center;
+}
+
+.gone-for-good .answer { justify-self: center; background: var(--no); color: var(--night); }
+
+/* --- Choosing a name: your letter wakes up as you type --- */
+.page--name {
+    padding-top: 40px;
+}
+
+.page--name .who {
+    margin-top: 0;
+    min-height: 236px;
+}
+
+.page--name .who__letter {
+    width: min(46vw, 27vh, 190px);
+}
+
+.page--name form {
+    display: grid;
+    gap: 12px;
+    text-align: center;
+}
+
+.page--name h1 {
+    font-size: 31px;
+    font-weight: 700;
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+.page--name .field {
+    height: 58px;
+    border-radius: 29px;
+    font-size: 21px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.page--name form p {
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+/* --- Waiting for strangers: your letter, and three places that light up in turn --- */
+.page--wait {
+    justify-content: center;
+    padding-bottom: 60px;
+    text-align: center;
+}
+
+.seats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.seats span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1.08;
+    border: 2px dashed var(--place-line);
+    border-radius: 26px;
+    background: var(--panel-low);
+}
+
+.seats .is-next {
+    border-color: var(--tang-top);
+    background: var(--place);
+}
+
+.seats .is-you {
+    border-color: transparent;
+    background: var(--place-full);
+}
+
+.seats .animal { width: 88%; }
+
+.page--wait h1 {
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.page--wait p {
+    color: var(--word-soft);
+    font: 600 15.5px/1.4 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+.robo-offer {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.robo-offer[hidden] {
+    display: none;
+}
+
+.robo-offer .lace-btn {
+    --dash: var(--robo-line);
+    height: 70px;
+    padding: 0 26px 0 18px;
+    gap: 13px;
+    text-align: left;
+}
+
+.robo-offer .lace-btn small {
+    display: block;
+    color: var(--word-soft);
+    font: 600 13px/1.3 Nunito, sans-serif;
+}
+
+.robo-offer__face { width: 46px; }
+
+/* --- Privacy: only to read --- */
+.prose {
+    display: grid;
+    gap: 12px;
+    max-width: 560px !important;
+    color: var(--word-hello);
+    font: 600 15.5px/1.55 Nunito, sans-serif;
+}
+
+.prose h2 {
+    margin-top: 10px;
+    color: var(--word);
+    font: 600 20px/1.2 Fredoka, sans-serif;
+}
+
+.prose ul {
+    display: grid;
+    gap: 8px;
+    padding-left: 20px;
+}
+
+.prose b { color: var(--word); }
+.prose a { color: var(--pin); }
+
+@media (max-width: 345px) {
+    .page { padding-right: 12px; padding-left: 12px; }
+    .friend { gap: 8px; }
+    .friend .jelly-btn { padding: 0 13px; }
+    .answer { padding: 0 11px; font-size: 14px; }
+    .past__who { padding-left: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page *,
+    .page *::before,
+    .page *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ---------- Only for this model: the phones, and what changes inside them ---------- */
+.all {
+    min-height: 100vh;
+    padding: 30px 16px 60px;
+    background: radial-gradient(1200px 700px at 50% 0, var(--night-far), var(--night));
+    color: var(--word);
+    font-family: Fredoka, sans-serif;
+}
+
+.all > h1 { font-size: 30px; font-weight: 700; text-align: center; }
+.all > p { max-width: 620px; margin: 8px auto 26px; color: var(--word-soft); font: 600 16px/1.5 Nunito, sans-serif; text-align: center; }
+.phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 26px; }
+.phone { width: 362px; }
+.phone h2 { margin: 14px 0 4px; font-size: 20px; font-weight: 700; text-align: center; }
+.phone > p { min-height: 44px; color: var(--word-soft); font: 600 14.5px/1.45 Nunito, sans-serif; text-align: center; text-wrap: balance; }
+.case { width: 362px; height: 722px; padding: 11px; border-radius: 50px; background: #05030a; box-shadow: 0 0 0 1.5px var(--edge), 0 26px 60px -20px #000; }
+.case iframe { display: block; width: 400px; height: 823px; border: 0; border-radius: 46px; background: var(--night); transform: scale(0.85); transform-origin: 0 0; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; min-height: 36px; margin-top: 10px; }
+.chips button { padding: 9px 13px; border: 0; border-radius: 17px; background: var(--panel); color: var(--word-soft); font: 600 13.5px/1 Fredoka, sans-serif; cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--place); color: var(--word); box-shadow: inset 0 0 0 1.5px var(--place-line); }
+</style>
+</head>
+<body>
+<script src="../../game/static/game/js/letters.js"></script>
+<script>
+(function () {
+    'use strict';
+    const { badgeOf, esc, icon, life, letter, lookOf, person, robo, sound, squish, still, turnEyes, whenDrawable } = WordHuntLetters;
+    const [view, state = ''] = decodeURIComponent(location.search.slice(1)).split('&');
+
+    // Three icons the app doesn't have yet. They join the others in letters.js.
+    const svg = (inside, stroke = 1.9) => `<svg class="icon" viewBox="0 0 24 24" style="stroke-width:${stroke}" aria-hidden="true">${inside}</svg>`;
+    const DOTS = svg('<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></g>');
+    const PHOTO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23f3b78a'/%3E%3Ccircle cx='20' cy='16' r='8' fill='%23fff3e6'/%3E%3Cpath d='M4 40c2-11 9-15 16-15s14 4 16 15' fill='%234a7fd6'/%3E%3C/svg%3E";
+
+    const badge = (name, tag = 'b', more = '') => `<${tag} class="badge" style="--badge:${badgeOf(name)}" ${more}>${esc(name)}</${tag}>`;
+    const face = name => `<span data-letter="${esc(name)}"></span>`;
+    const back = (word = 'Home') => `<a href="#" class="round page-back"><span class="round__circle">${icon('back')}</span>${word}</a>`;
+    const dots = items => `<details class="more"><summary aria-label="More">${DOTS}</summary><div class="more__list">${items.map(i => `<button type="button">${i}</button>`).join('')}</div></details>`;
+
+    const MEDALS = ['🥇', '🥈', '🥉', '🥚', '🩲'], NTH = ['1st', '2nd', '3rd'];
+    const past = (place, of, words, left, when, who) => `<details class="past"><summary>
+        <span class="past__place emoji" aria-hidden="true">${MEDALS[place - 1] || '💩'}</span>
+        <span class="past__words">${NTH[place - 1] || place + 'th'} of ${of}<small>${words} word${words === 1 ? '' : 's'}${left ? ` · ${left} seconds left` : ''}</small></span>
+        <time>${when}</time>${icon('more')}</summary>
+        <div class="past__who">${who.map(n => badge(n, 'a', 'href="#"')).join('')}</div></details>`;
+    const PAST = [past(1, 6, 7, 42, 'Today', ['Leo', 'Yuki', 'Mina', 'Kai', 'Ravi']), past(3, 6, 4, 0, 'Yesterday', ['Bea', 'Ravi', 'Gus', 'Mina', 'Noor']), past(1, 2, 3, 61, '14 Dec', ['Noor']), past(5, 10, 3, 0, '12 Dec', ['Valentina', 'Bea', 'Kai', 'Leo', 'Gus', 'Rosa', 'Theo', 'Hana', 'Yuki']), past(6, 8, 1, 0, '18 Nov', ['Gus', 'Valentina', 'Ravi', 'Theo', 'Kai', 'Bea', 'Mina'])].join('');
+    const numbers = (a, b, c) => `<ul class="numbers"><li><b>${a}s</b>earned</li><li><b>${b}</b>games</li><li><b>${c}</b>wins</li></ul>`;
+    const places = list => `<ul class="me-places">${list.map((n, i) => `<li><span class="emoji">${MEDALS[i]}</span> ${n}</li>`).join('')}</ul>`;
+    const who = (name, line, photo) => `<header class="who"><div class="who__letter" data-letter="${name}" data-squish></div>${badge(name, 'h1', '').replace('class="badge"', 'class="badge who__name"')}<p class="who__line">${photo ? `<img class="photo" src="${PHOTO}" alt="">` : ''}${line}</p></header>`;
+    const google = words => `<div class="google-model"><b>G</b>${words}</div>`;
+    const account = `<section class="part"><h2>Account</h2>${google('Link Google')}<p>Then you can sign in without your PIN, on any device. Your name and stats stay the same.</p>
+        <a href="#" class="lace-btn lace-btn--wide">Sign out</a>
+        <details class="gone-for-good"><summary>Delete my account</summary><div>This deletes your name, stats and game history for good. It can't be undone.<button type="button" class="answer">Delete everything</button></div></details></section>`;
+
+    const friend = (name, status, right, photo) => `<li class="friend" data-friend="${name}" data-status="${status}"><span class="friend__face" data-letter="${name}"></span>
+        <a class="friend__who" href="#"><span class="friend__name">${badge(name)}${photo ? `<img class="photo" src="${PHOTO}" alt="">` : ''}</span><span class="friend__state" data-friend="${name}" data-status="${status}"></span></a>${right}</li>`;
+    const play = `<button type="button" class="jelly-btn friend__play">Play</button>`;
+    const asks = name => `<li class="friend"><span class="friend__face" data-letter="${name}"></span><a class="friend__who" href="#"><span class="friend__name">${badge(name)}</span></a>
+        <button type="button" class="answer answer--yes">Accept</button><button type="button" class="answer">Decline</button></li>`;
+    const small = (name, word) => `<li class="friend"><span class="friend__face" data-letter="${name}"></span><span class="friend__who"><span class="friend__name">${badge(name)}</span></span><button type="button" class="answer">${word}</button></li>`;
+
+    const WITH = {
+        '': `<button type="button" class="jelly-btn">${icon('invite')}Add friend</button>${dots(['Block'])}`,
+        asks: `<button type="button" class="jelly-btn">Accept friend request</button>${dots(['Block'])}`,
+        sent: `<span class="with-them__state">Request sent</span><button type="button" class="answer">Cancel</button>${dots(['Block'])}`,
+        friends: `<span class="with-them__state with-them__state--yes">${icon('check')}Friends</span><span class="friend__state" data-friend="Noor" data-status="online"></span>${dots(['Remove friend', 'Block'])}`,
+        blocked: `<span class="with-them__state">You blocked Noor</span><button type="button" class="answer">Unblock</button>`,
+    };
+
+    const PAGES = {
+        name: () => `<main class="page page--name"><div class="who"><div class="who__letter" id="you"></div><p class="who__line"><img class="photo" src="${PHOTO}" alt="">Signed in with Google</p></div>
+            <form><h1>What should friends call you?</h1><input class="field" id="name" value="Amelia" maxlength="10" aria-label="Your game name" autocomplete="off" spellcheck="false">
+            <p>Your letter and its animal come from your name. Up to 10 letters or digits, and it can't be changed later.</p>
+            <button type="button" class="jelly-btn jelly-btn--big jelly-btn--wide">Start playing</button></form></main>`,
+        waiting: () => `<main class="page page--wait">${back('Cancel')}<div class="seats" id="seats"><span class="is-you" data-letter="Asha"></span><span></span><span></span><span></span></div>
+            <h1>Finding players…</h1><p>Up to three people who are looking too. <span id="seconds">0</span> s</p>
+            <div class="robo-offer"${state === 'robo' ? '' : ' hidden'}><p>Not many people around right now.</p><a href="#" class="lace-btn"><span class="robo-offer__face" data-robo></span><span>Play Robo instead<small>A real game, you and Robo</small></span></a></div>
+            <p style="color:var(--word-dim)">Random matches have no voice chat. Play with friends to talk.</p></main>`,
+        me: () => state === 'guest'
+            ? `<main class="page">${back()}${who('Guesty', 'Guest')}
+                <section class="keep"><h2>Keep Guesty for good</h2><p>With a PIN or Google you can come back any time. It also puts you on the leaderboard and lets you add friends.</p>
+                <div class="beside"><input class="field" type="password" placeholder="A 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4"><button type="button" class="jelly-btn">Keep</button></div>${google('Continue with Google')}</section>
+                ${numbers(37, 2, 1)}${places([1, 0, 1, 0, 0])}<section class="part"><h2>Last games</h2>${past(1, 4, 5, 37, 'Today', ['Kai', 'Mina', 'Leo'])}${past(3, 5, 2, 0, 'Yesterday', ['Rosa', 'Gus', 'Bea', 'Theo'])}</section>
+                <section class="part"><a href="#" class="lace-btn lace-btn--wide">Sign out</a></section><a href="#" class="quiet-link">Privacy</a></main>`
+            : `<main class="page">${back()}${who('Asha', 'Rank #14 · here since October 2026')}${numbers(1284, 33, 12)}${places([12, 9, 6, 4, 2])}
+                <section class="part"><h2>Last games</h2>${PAST}</section>${account}<a href="#" class="quiet-link">Privacy</a></main>`,
+        someone: () => `<main class="page">${back()}${who('Noor', 'Rank #8 · here since November 2026', state === 'friends')}<div class="with-them">${WITH[state] || WITH['']}</div>
+            ${numbers(1902, 41, 19)}${places([19, 7, 5, 6, 4])}<section class="part"><h2>Last games</h2>${past(1, 6, 8, 55, 'Today', ['Asha', 'Bea', 'Leo', 'Kai', 'Ravi'])}${past(2, 2, 3, 0, '14 Dec', ['Asha'])}${past(4, 5, 2, 0, '9 Dec', ['Gus', 'Rosa', 'Valentina', 'Theo'])}</section></main>`,
+        friends: () => state === 'guest'
+            ? `<main class="page page--wait">${back()}<h1 class="page-title">Friends</h1><div class="who" style="margin-top:0"><div class="who__letter" data-letter="Guesty"></div></div>
+                <p style="color:var(--word-hello);font-size:16.5px">Friends are for accounts that are kept. Add a PIN or Google on your profile, and you can add friends.</p><a href="#" class="jelly-btn jelly-btn--big jelly-btn--wide">Keep my account</a></main>`
+            : state === 'none'
+            ? `<main class="page">${back()}<h1 class="page-title">Friends</h1>${adding()}<div class="who" style="margin-top:34px"><div class="who__letter" data-letter="Asha"></div><p style="max-width:280px;color:var(--word-hello);font-size:17px;line-height:1.4">No friends yet. Add someone by their game name, or tap a name in your last games.</p></div></main>`
+            : `<main class="page">${back()}<h1 class="page-title">Friends</h1>${adding()}
+                <section class="part"><h2>They want to be friends <small>2</small></h2><ul class="friends">${asks('Yuki')}${asks('Theo')}</ul></section>
+                <section class="part"><h2>Your friends <small>7</small></h2><ul class="friends">${friend('Gus', 'offline', dots(['Remove friend', 'Block']))}${friend('Hana', 'in_game', play + dots(['Remove friend', 'Block']), true)}${friend('Kai', 'online', play + dots(['Remove friend', 'Block']))}${friend('Mina', 'online', play + dots(['Remove friend', 'Block']))}${friend('Mwmwmwmwmw', 'offline', dots(['Remove friend', 'Block']))}${friend('Rosa', 'offline', dots(['Remove friend', 'Block']))}${friend('Valentina', 'offline', dots(['Remove friend', 'Block']), true)}</ul></section>
+                <section class="part"><h2>Waiting for their answer</h2><ul class="friends">${small('Leo', 'Cancel')}</ul></section><section class="part"><h2>Blocked</h2><ul class="friends">${small('Carl', 'Unblock')}</ul></section></main>`,
+        privacy: () => `<main class="page">${back()}<h1 class="page-title">Privacy</h1><article class="prose"><p>Word Hunt is a free game made by one person. It keeps as little about you as it can.</p><h2>What it keeps</h2><ul>
+            <li><b>Your game name</b>, and when you joined.</li><li><b>Your PIN</b>, if you use one, stored only as a one-way hash.</li><li><b>Your Google account ID and the link to your Google profile picture</b>, if you sign in with Google. Not your email address: the game never stores it.</li>
+            <li><b>Your games</b>: places, words found, seconds left, and who you played with.</li><li><b>Your friends</b>, friend requests and the people you block.</li><li><b>A sign-in cookie</b>, so you stay signed in. There are no ad or tracking cookies.</li></ul>
+            <h2>Voice</h2><p>Voice chat in games goes straight between players' devices. It is never recorded or stored. Room text chat isn't stored either.</p><h2>Who sees it</h2><p>Signed-in players can see your name, picture, stats and recent games. Nothing is sold or shared with advertisers.</p></article></main>`,
+    };
+    function adding() {
+        return `<form class="beside"><div class="name-field"><input class="field" id="add" placeholder="Add a friend by name" maxlength="10" aria-label="Their game name" autocomplete="off" spellcheck="false"></div><button type="button" class="jelly-btn">Add</button></form>`;
+    }
+
+    // --- Every page in its phone ---
+    if (!PAGES[view]) {
+        document.body.className = 'all';
+        const PHONES = [
+            ['name', 'Choosing a name', 'For someone new from Google. Type a name: the letter and its animal wake up at once.', []],
+            ['waiting', 'Random match', 'Your letter waits, and three places light up in turn. After 20 seconds Robo offers a game.', [['', 'Waiting'], ['robo', 'After 20 seconds']]],
+            ['me', 'Your profile', 'You, your numbers and your last games. Tap a game to see who played.', [['', 'You'], ['guest', 'A guest']]],
+            ['someone', 'Someone else', 'The same page, with what you can do with them right under the name.', [['', 'A stranger'], ['asks', 'Asked you'], ['sent', 'You asked'], ['friends', 'A friend'], ['blocked', 'Blocked']]],
+            ['friends', 'Friends', 'Awake friends stand on top with Play. The others are asleep, as in the room.', [['', 'With friends'], ['none', 'Nobody yet'], ['guest', 'A guest']]],
+            ['privacy', 'Privacy', 'Only to read: the same words as today.', []],
+        ];
+        document.body.insertAdjacentHTML('beforeend', `<h1>The last pages</h1><p>A model of the pages that still have the old look. Sign-in and ranks are done already: they are part of the home page. Everything here works with the app's own letters and colours.</p>
+            <div class="phones">${PHONES.map(([id, title, note, states]) => `<section class="phone"><div class="case"><iframe src="?${id}" title="${title}" loading="lazy"></iframe></div><h2>${title}</h2><p>${note}</p>
+            <div class="chips">${states.map(([key, word], i) => `<button type="button" data-page="${id}" data-state="${key}" aria-pressed="${!i}">${word}</button>`).join('')}</div></section>`).join('')}</div>`);
+        document.addEventListener('click', (event) => {
+            const chip = event.target.closest('[data-page]');
+            if (!chip) return;
+            chip.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === chip)));
+            chip.closest('.phone').querySelector('iframe').src = `?${chip.dataset.page}${chip.dataset.state ? '&' + chip.dataset.state : ''}`;
+        });
+        return;
+    }
+
+    // --- One page ---
+    document.body.insertAdjacentHTML('beforeend', PAGES[view]());
+    const page = document.querySelector('.page');
+    document.addEventListener('click', event => { if (event.target.closest('a[href="#"]')) event.preventDefault(); });
+    // A tap anywhere else closes an open menu.
+    document.addEventListener('pointerdown', event => document.querySelectorAll('.more[open]').forEach(m => { if (!m.contains(event.target)) m.open = false; }));
+
+    const typedFace = (input, into, big) => {
+        let shown = null;
+        const show = () => {
+            const letters = input.value.replace(/[^a-zA-Z0-9]/g, ''), tidy = letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
+            if (input.value !== tidy) input.value = tidy;
+            if (tidy === shown) return;
+            const first = shown === null, other = !first && (!shown || !tidy || lookOf(shown).animal !== lookOf(tidy).animal || shown[0] !== tidy[0]);
+            shown = tidy;
+            into.innerHTML = tidy ? person(tidy) : big ? letter('?', 'code', { plain: true }) : '';
+            if (!big) input.classList.toggle('has-face', !!tidy);
+            if (other) { squish(into.firstElementChild, 1.5); sound.wake(); sound.pop(2); }
+        };
+        input.addEventListener('input', show);
+        show();
+    };
+
+    whenDrawable(() => {
+        document.querySelectorAll('[data-letter]').forEach((el) => { el.innerHTML = person(el.dataset.letter); });
+        document.querySelectorAll('[data-robo]').forEach((el) => { el.innerHTML = robo(); });
+        if (view === 'name') typedFace(document.getElementById('name'), document.getElementById('you'), true);
+        const add = document.getElementById('add');
+        if (add) {
+            add.insertAdjacentHTML('afterend', '<span class="name-field__face" aria-hidden="true"></span>');
+            typedFace(add, add.nextElementSibling, false);
+        }
+        const alive = life(page, [() => squish(page.querySelector('.who__letter, .seats .is-you'), 0.6)], [900, 2600]);
+        const liveOrRest = () => (document.hidden ? alive.stop() : alive.play());
+        document.addEventListener('visibilitychange', liveOrRest);
+        liveOrRest();
+    });
+    page.addEventListener('click', (event) => {
+        const toy = event.target.closest('[data-squish]');
+        if (toy) { sound.wake(); sound.chime(4); squish(toy.firstElementChild, 1.3); }
+    });
+
+    if (view === 'waiting') {
+        const seats = [...document.querySelectorAll('#seats span:not(.is-you)')], seconds = document.getElementById('seconds');
+        let n = state === 'robo' ? 21 : 0;
+        const tick = () => {
+            seconds.textContent = n;
+            seats.forEach((seat, i) => seat.classList.toggle('is-next', i === n % 3));
+            const look = document.querySelector('.seats .is-you .look');
+            if (look && !still()) turnEyes(look, 1 + n % 3, -0.2);  // your letter looks at the place that is next
+            n++;
+        };
+        tick();
+        setInterval(() => { if (!document.hidden) tick(); }, 1000);
+    }
+})();
+</script>
+</body>
+</html>

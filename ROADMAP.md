@@ -20,7 +20,7 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 
 - **The room has the new look** (branch `squishy-letters`, not merged yet). Everyone is a soft lace letter on a floor of jelly, and the jelly is Start. The server, its messages and the rules did not change. Section 14 in [ARCHITECTURE.md](ARCHITECTURE.md) says how it works.
 - **So has the home page**, signed in and signed out, on the same branch. Join is a second main button, and the code wakes up letter by letter.
-- **And the game**, with its winner: the players as small lace letters with their clocks (two rows of five with ten players), one line that says what is going on, the chosen word in lace letters, GO!, and the winners on jellies with the two sounds under them. The board, the rules and the server's messages did not change. While people hunt, the page works about a tenth of what it did. Next, after the owner's yes: sign-in, the waiting page, profile, friends, ranks and privacy (Phase 8).
+- **And the game**, with its winner: the players as small lace letters with their clocks (two rows of five with ten players), one line that says what is going on, the chosen word in lace letters, GO!, and the winners on jellies with the two sounds under them. The board, the rules and the server's messages did not change. While people hunt, the page works about a tenth of what it did. The owner said yes to it. Next: choosing a name, the waiting page, profiles, friends and privacy (Phase 8). Their [model](design/squishy-letters/last-pages.html) is ready and waits for the owner's yes.
 - **The look itself** was chosen from live models of six rooms and two whole-app themes. The model, its code and the build guide are in [design/squishy-letters](design/squishy-letters/README.md). `node design/friends.mjs KQZ` fills a room on this computer with pretend friends.
 - **A cleaner home page (branch `ui-polish`, not merged yet).** Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. A guest stays, and a PIN or Google on the profile page makes the account theirs for good. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. The round buttons at the top have small names under them. On phones the floating words are gone.
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
@@ -190,7 +190,7 @@ To do, one step at a time, each shown to the owner before the next:
 - [x] The letters and the room.
 - [x] Home, signed in and signed out, with Join as a second main button where the code is typed in lace letters.
 - [x] The top of the game, the chosen word, GO! and the winner.
-- [ ] Sign-in, the waiting page, profile, friends, ranks and privacy.
+- [ ] Choosing a name, the waiting page, profiles, friends and privacy. (Sign-in and ranks came with Home.)
 
 Done when: a room of ten friends on real phones feels smooth and calm, and the owner is proud to show it.
 
