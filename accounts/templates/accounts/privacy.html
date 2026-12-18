@@ -1,40 +1,42 @@
-{% extends "game/base.html" %}
+{% extends "game/page.html" %}
+
+{# Calm first, and everything that is saved behind one tap. All of it has to stay true: whoever changes #}
+{# what the game saves, sends or loads from elsewhere changes these words too. #}
 
 {% block title %}Privacy | Word Hunt{% endblock %}
 
-{% block content %}
-<div class="landing-bg">
-    <div class="page-container">
-        <a href="{% url 'landing' %}" class="btn-back"><i class="ph-bold ph-caret-left"></i> Home</a>
+{% block page %}
+<h1 class="page-title">Privacy</h1>
 
-        <div class="card glass-card prose-card">
-            <h1 class="card-title"><i class="ph-duotone ph-shield-check"></i> Privacy</h1>
+<header class="calm">
+    <div class="calm__robo is-away" data-robo data-squish></div>
+    <h2>Relax, just play.</h2>
+    <p>Nobody behind the game watches you, reads your messages or listens to your voice.</p>
+</header>
 
-            <p>Word Hunt is a free game made by one person. It keeps as little about you as it can.</p>
+<ul class="promises">
+    <li><span class="emoji" aria-hidden="true">🎭</span><div><b>Any name is fine</b>Play with a nickname. The game never asks for your real name, photo, email or phone number.</div></li>
+    <li><span class="emoji" aria-hidden="true">💬</span><div><b>Messages disappear</b>What you write in a room is never saved.</div></li>
+    <li><span class="emoji" aria-hidden="true">🎙️</span><div><b>Your voice stays with your friends</b>It goes from phone to phone, and nobody records it.</div></li>
+    <li><span class="emoji" aria-hidden="true">🍃</span><div><b>No ads, no tracking</b>You just play.</div></li>
+    <li><span class="emoji" aria-hidden="true">👋</span><div><b>Go whenever you like</b>Delete your account on your profile, and everything about you is gone.</div></li>
+</ul>
 
-            <h2>What it keeps</h2>
-            <ul>
-                <li><b>Your game name</b>, and when you joined.</li>
-                <li><b>Your PIN</b>, if you use one, stored only as a one-way hash.</li>
-                <li><b>Your Google account ID and the link to your Google profile picture</b>, if you sign in with Google. Not your email address: the game never stores it.</li>
-                <li><b>Your games</b>: places, words found, seconds left, and who you played with.</li>
-                <li><b>Your friends</b>, friend requests and the people you block.</li>
-                <li><b>Reports</b> you make about someone in a voice room, or that others make about you: who, in which room, when, and the reason given, so they can be looked into.</li>
-                <li><b>A sign-in cookie</b>, so you stay signed in. There are no ad or tracking cookies.</li>
-            </ul>
+<details class="past">
+    <summary><span class="past__words">What exactly is saved?</span><svg class="icon" aria-hidden="true"><use href="#icon-more"/></svg></summary>
+    <ul class="exactly">
+        <li><b>Your game name</b>, when you joined, and when you last signed in.</li>
+        <li><b>Your PIN</b>, if you use one, scrambled so that nobody can read it.</li>
+        <li><b>With Google sign-in:</b> only a number that tells the game it's you again. Not your email, your name or your photo.</li>
+        <li><b>Your results</b>, and who you played with. Other players can see your game name, results and last games.</li>
+        <li><b>Your friends</b>, friend requests, and people you blocked.</li>
+        <li><b>Small cookies</b>, so you stay signed in and the forms are safe.</li>
+        <li>Other players can watch a running game. The small eye at the top shows how many do. They hear no voices.</li>
+        <li>Voice goes straight between phones, as in most call apps, so someone very technical in the same call could see your internet address. When two phones can't reach each other, a relay passes the sound on, locked, and keeps nothing.</li>
+        <li>The game lives on Render, its saved data on Neon, and its letters and its Google button come from Google. Like for every website, they see technical data such as internet addresses.</li>
+        <li>A guest who never added a PIN or Google is deleted on signing out, or after a year.</li>
+    </ul>
+</details>
 
-            <h2>Voice</h2>
-            <p>Voice chat in games goes straight between players' devices, or through Cloudflare's relay when a direct connection isn't possible. In voice rooms it goes through Cloudflare's media server, which passes each voice on to the others. It is never recorded or stored. Room text chat isn't stored either.</p>
-
-            <h2>Who sees it</h2>
-            <p>Signed-in players can see your name, picture, stats and recent games. Nothing is sold or shared with advertisers. The game runs on Render, with its database on Neon.</p>
-
-            <h2>Deleting it</h2>
-            <p>Delete your account from your profile page, and everything above goes with it at once. The one exception is reports you made about someone else: they stay, without your name. A guest account that was never given a PIN or Google sign-in is deleted when you sign out of it, or after a year.</p>
-
-            <h2>Questions</h2>
-            <p>Open an issue on <a href="https://github.com/Irshaduu/word-hunt-game/issues" rel="noopener">the game's GitHub page</a>.</p>
-        </div>
-    </div>
-</div>
+<p class="quiet-link">Questions? Ask the friend who sent you the link.</p>
 {% endblock %}

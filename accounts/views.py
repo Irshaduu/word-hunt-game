@@ -21,6 +21,7 @@ from . import google, names
 ONE_YEAR = 60 * 60 * 24 * 365
 PENDING = 'google_pending'  # session key: a checked Google account that has no player yet
 RECENT_GAMES = 20
+MEDALS = ['🥇', '🥈', '🥉', '🥚', '🩲']  # places 1 to 5; everyone after them gets a 💩
 KEPT = 'This account is yours to keep now.'
 
 
@@ -145,7 +146,9 @@ def _profile_page(request, user, is_me, **extra):
             'ended_at': r.match.ended_at,
             'place': r.place,
             'place_label': _ordinal(r.place),
-            'of': len(others[r.match_id]) + 1,
+            'medal': MEDALS[r.place - 1] if r.place <= len(MEDALS) else '💩',
+            # Someone who deleted their account is no longer in it, so never fewer than the place itself.
+            'of': max(len(others[r.match_id]) + 1, r.place),
             'words_found': r.words_found,
             'seconds_left': r.seconds_left,
             'others': others[r.match_id],

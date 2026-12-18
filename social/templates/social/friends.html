@@ -1,126 +1,116 @@
-{% extends "game/base.html" %}
+{% extends "game/page.html" %}
+
+{# Friends: who asks, who is here, who was asked, who is blocked. social/me.js keeps every data-status #}
+{# right while the page is open, and pages.js opens it again when the lists themselves change. #}
 
 {% block title %}Friends | Word Hunt{% endblock %}
+{% block page_class %}{% if guest %}page--wait{% endif %}{% endblock %}
+{% block page_data %}{% if not guest %}id="friends" data-requests="{{ received|length }}"{% endif %}{% endblock %}
 
-{% block content %}
-<div class="landing-bg">
-    <div class="page-container">
-        <a href="{% url 'landing' %}" class="btn-back"><i class="ph-bold ph-caret-left"></i> Home</a>
+{% block page %}
+<h1 class="page-title">Friends</h1>
 
-        {% include "social/messages.html" %}
+{% if guest %}
+<div class="who"><div class="who__letter" data-letter="{{ request.user.username }}" data-squish></div></div>
+<p class="nobody">Friends are for accounts that are kept. Add a PIN{% if GOOGLE_CLIENT_ID %} or Google{% endif %} on your profile, and you can add friends.</p>
+<a href="{% url 'my_profile' %}" class="jelly-btn jelly-btn--big jelly-btn--wide">Keep my account</a>
+{% else %}
 
-        {% if guest %}
-        <div class="card glass-card">
-            <h1 class="card-title"><i class="ph-duotone ph-users-three"></i> Friends</h1>
-            <p class="form-note">Friends are for accounts that are kept. Add a PIN or Google on your profile, and you can add friends.</p>
-            <a href="{% url 'my_profile' %}" class="btn btn-primary profile-signout"><span class="btn-text">Keep my account</span></a>
-        </div>
-        {% else %}
-
-        <div class="card glass-card">
-            <h1 class="card-title"><i class="ph-duotone ph-user-plus"></i> Add a friend</h1>
-            <form method="post" action="{% url 'add_friend' %}" class="add-friend-form">
-                {% csrf_token %}
-                <input type="text" name="name" class="text-input" placeholder="Their game name" maxlength="10" autocomplete="off" required aria-label="Their game name">
-                <button type="submit" class="btn btn-accent"><span class="btn-text">Add</span></button>
-            </form>
-        </div>
-
-        {% if received %}
-        <div class="card glass-card">
-            <h2 class="card-title"><i class="ph-duotone ph-envelope-simple"></i> Asking to be your friend</h2>
-            {% for friend_request in received %}
-            <div class="friend-row">
-                {% include "social/avatar.html" with person=friend_request.from_user %}
-                <a class="friend-row__name" href="{% url 'profile' friend_request.from_user.username %}">{{ friend_request.from_user.username }}</a>
-                <form method="post" action="{% url 'friend_action' 'accept' friend_request.from_user.username %}">
-                    {% csrf_token %}<button type="submit" class="btn-small btn-small--yes">Accept</button>
-                </form>
-                <form method="post" action="{% url 'friend_action' 'decline' friend_request.from_user.username %}">
-                    {% csrf_token %}<button type="submit" class="btn-small">Decline</button>
-                </form>
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-
-        <div class="card glass-card">
-            <h2 class="card-title"><i class="ph-duotone ph-users-three"></i> Friends <span class="player-count">({{ friends|length }})</span></h2>
-            {% for friend in friends %}
-            <div class="friend-row">
-                {% include "social/avatar.html" with person=friend.user %}
-                <div class="friend-row__who">
-                    <a class="friend-row__name" href="{% url 'profile' friend.user.username %}">{{ friend.user.username }}</a>
-                    <span class="friend-status" data-friend="{{ friend.user.username }}" data-status="{{ friend.status }}"></span>
-                </div>
-                <!-- Shown while they're online (CSS on data-status, kept current by social/me.js) -->
-                <form method="post" action="{% url 'invite' friend.user.username %}" class="invite-form" data-friend="{{ friend.user.username }}" data-status="{{ friend.status }}">
-                    {% csrf_token %}<button type="submit" class="btn-small btn-small--yes">Play</button>
-                </form>
-                <details class="row-menu">
-                    <summary aria-label="More for {{ friend.user.username }}"><i class="ph-bold ph-dots-three"></i></summary>
-                    <div class="row-menu__items">
-                        <form method="post" action="{% url 'friend_action' 'remove' friend.user.username %}">
-                            {% csrf_token %}<button type="submit">Remove friend</button>
-                        </form>
-                        <form method="post" action="{% url 'friend_action' 'block' friend.user.username %}">
-                            {% csrf_token %}<button type="submit">Block</button>
-                        </form>
-                    </div>
-                </details>
-            </div>
-            {% empty %}
-            <p class="empty-note">No friends yet. Add someone by their game name, or from their profile: tap a name in your recent games.</p>
-            {% endfor %}
-        </div>
-
-        {% if sent %}
-        <div class="card glass-card">
-            <h2 class="card-title"><i class="ph-duotone ph-paper-plane-tilt"></i> Waiting for an answer</h2>
-            {% for friend_request in sent %}
-            <div class="friend-row">
-                {% include "social/avatar.html" with person=friend_request.to_user %}
-                <a class="friend-row__name" href="{% url 'profile' friend_request.to_user.username %}">{{ friend_request.to_user.username }}</a>
-                <form method="post" action="{% url 'friend_action' 'cancel' friend_request.to_user.username %}">
-                    {% csrf_token %}<button type="submit" class="btn-small">Cancel</button>
-                </form>
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-
-        {% if blocked %}
-        <div class="card glass-card">
-            <h2 class="card-title"><i class="ph-duotone ph-prohibit"></i> Blocked</h2>
-            {% for block in blocked %}
-            <div class="friend-row">
-                {% include "social/avatar.html" with person=block.blocked %}
-                <span class="friend-row__name">{{ block.blocked.username }}</span>
-                <form method="post" action="{% url 'friend_action' 'unblock' block.blocked.username %}">
-                    {% csrf_token %}<button type="submit" class="btn-small">Unblock</button>
-                </form>
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-
-        {% endif %}
+<form method="post" action="{% url 'add_friend' %}" class="beside">
+    {% csrf_token %}
+    <div class="name-field">
+        <input type="text" name="name" id="add-name" class="field" placeholder="Add a friend by name" maxlength="10" aria-label="Their game name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" required>
     </div>
-</div>
+    <button type="submit" class="jelly-btn">Add</button>
+</form>
 
-{% if not guest %}
-<script>
-    // While this page is open, someone may accept, send or answer a request: when the lists
-    // social/me.js hears about differ from the ones shown, show the new ones.
-    document.addEventListener('DOMContentLoaded', () => {
-        const requestsShown = {{ received|length }};
-        const friendsShown = [...document.querySelectorAll('.friend-row .friend-status')].map(el => el.dataset.friend).sort().join();
-        WordHuntMe.on('friends', (message) => {
-            const friendsNow = message.friends.map(f => f.name).sort().join();
-            if (friendsNow !== friendsShown || message.requests !== requestsShown) location.reload();
-        });
-        WordHuntMe.on('friend_request', () => location.reload());
-    });
-</script>
+{% if received %}
+<section class="part">
+    <h2>They want to be friends <small>{{ received|length }}</small></h2>
+    <ul class="friends">
+        {% for friend_request in received %}{% with name=friend_request.from_user.username %}
+        <li class="friend">
+            <span class="friend__face" data-letter="{{ name }}"></span>
+            <a class="friend__who" href="{% url 'profile' name %}"><span class="friend__name"><b class="badge">{{ name }}</b></span></a>
+            <form method="post" action="{% url 'friend_action' 'accept' name %}">
+                {% csrf_token %}<button type="submit" class="answer answer--yes" aria-label="Accept {{ name }}">Accept</button>
+            </form>
+            <form method="post" action="{% url 'friend_action' 'decline' name %}">
+                {% csrf_token %}<button type="submit" class="answer" aria-label="Decline {{ name }}">Decline</button>
+            </form>
+        </li>
+        {% endwith %}{% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if friends %}
+<section class="part">
+    <h2>Your friends <small>{{ friends|length }}</small></h2>
+    <ul class="friends">
+        {% for friend in friends %}{% with name=friend.user.username %}
+        <li class="friend" data-friend="{{ name }}" data-status="{{ friend.status }}">
+            <span class="friend__face" data-letter="{{ name }}"></span>
+            <a class="friend__who" href="{% url 'profile' name %}">
+                <span class="friend__name"><b class="badge">{{ name }}</b></span>
+                <span class="friend__state" data-friend="{{ name }}" data-status="{{ friend.status }}"></span>
+            </a>
+            <form method="post" action="{% url 'invite' name %}" class="friend__play">
+                {% csrf_token %}<button type="submit" class="jelly-btn" aria-label="Play with {{ name }}">Play</button>
+            </form>
+            <details class="more">
+                <summary aria-label="More for {{ name }}"><svg class="icon" aria-hidden="true"><use href="#icon-dots"/></svg></summary>
+                <div class="more__list">
+                    <form method="post" action="{% url 'friend_action' 'remove' name %}">
+                        {% csrf_token %}<button type="submit">Remove friend</button>
+                    </form>
+                    <form method="post" action="{% url 'friend_action' 'block' name %}">
+                        {% csrf_token %}<button type="submit">Block</button>
+                    </form>
+                </div>
+            </details>
+        </li>
+        {% endwith %}{% endfor %}
+    </ul>
+</section>
+{% elif not received %}
+<div class="who who--low"><div class="who__letter" data-letter="{{ request.user.username }}" data-squish></div></div>
+<p class="nobody">No friends yet. Add someone by their game name, or tap a name in your last games.</p>
+{% endif %}
+
+{% if sent %}
+<section class="part">
+    <h2>Waiting for their answer</h2>
+    <ul class="friends">
+        {% for friend_request in sent %}{% with name=friend_request.to_user.username %}
+        <li class="friend">
+            <span class="friend__face" data-letter="{{ name }}"></span>
+            <a class="friend__who" href="{% url 'profile' name %}"><span class="friend__name"><b class="badge">{{ name }}</b></span></a>
+            <form method="post" action="{% url 'friend_action' 'cancel' name %}">
+                {% csrf_token %}<button type="submit" class="answer" aria-label="Cancel the request to {{ name }}">Cancel</button>
+            </form>
+        </li>
+        {% endwith %}{% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{% if blocked %}
+<section class="part">
+    <h2>Blocked</h2>
+    <ul class="friends">
+        {% for block in blocked %}{% with name=block.blocked.username %}
+        <li class="friend">
+            <span class="friend__face" data-letter="{{ name }}"></span>
+            <span class="friend__who"><span class="friend__name"><b class="badge">{{ name }}</b></span></span>
+            <form method="post" action="{% url 'friend_action' 'unblock' name %}">
+                {% csrf_token %}<button type="submit" class="answer" aria-label="Unblock {{ name }}">Unblock</button>
+            </form>
+        </li>
+        {% endwith %}{% endfor %}
+    </ul>
+</section>
+{% endif %}
+
 {% endif %}
 {% endblock %}

@@ -46,7 +46,7 @@
 
     <p class="way-in__or">or</p>
     <div class="way-in__quick">
-        {% include "accounts/google_button.html" with google_text="signin" google_fit=True %}
+        {% include "accounts/google_button.html" with google_text="signin" %}
         <button type="button" class="lace-btn" data-form="guest" aria-pressed="{% if auth_form == 'guest' %}true{% else %}false{% endif %}">
             <svg class="icon" aria-hidden="true"><use href="#icon-guest"/></svg> Guest
         </button>

@@ -1,96 +1,86 @@
-{% extends "game/base.html" %}
+{% extends "game/page.html" %}
+
+{# A player: their letter, their numbers and their last games. On your own page also your account, on #}
+{# someone else's what you can do with them. #}
 
 {% block title %}{{ player.username }} | Word Hunt{% endblock %}
 
-{% block content %}
-<div class="landing-bg">
-    <div class="page-container">
-        <a href="{% url 'landing' %}" class="btn-back"><i class="ph-bold ph-caret-left"></i> Home</a>
+{% block page %}
+<header class="who">
+    <div class="who__letter" data-letter="{{ player.username }}" data-squish></div>
+    <h1 class="badge who__name">{{ player.username }}</h1>
+    <p class="who__line">{% if profile.is_guest %}Guest{% else %}Rank #{{ rank }} · here since {{ player.date_joined|date:"F Y" }}{% endif %}</p>
+</header>
 
-        {% include "social/messages.html" %}
+{% if not is_me %}
+{% include "social/profile_buttons.html" %}
+{% elif profile.is_guest %}
+{# A guest has no way back in yet. A PIN or Google gives one, and the account stays. #}
+<section class="keep">
+    <h2>Keep {{ player.username }} for good</h2>
+    <p>With a PIN{% if GOOGLE_CLIENT_ID %} or Google{% endif %} you can come back any time. It also puts you on the leaderboard and lets you add friends.</p>
+    <form method="post" action="{% url 'set_pin' %}" class="beside">
+        {% csrf_token %}
+        <input type="password" name="pin" class="field" placeholder="A 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
+        <button type="submit" class="jelly-btn">Keep</button>
+    </form>
+    {% include "accounts/google_button.html" with google_text="continue_with" %}
+</section>
+{% endif %}
 
-        <div class="card glass-card profile-card">
-            <div class="profile-head">
-                {% if profile.avatar_url %}
-                <img class="profile-photo profile-photo--lg" src="{{ profile.avatar_url }}" alt="" referrerpolicy="no-referrer">
-                {% else %}
-                <div class="profile-photo profile-photo--lg profile-photo--letter" aria-hidden="true">{{ player.username|first }}</div>
-                {% endif %}
-                <div>
-                    <h1 class="profile-name">{{ player.username }}</h1>
-                    <p class="profile-meta">
-                        {% if profile.is_guest %}Guest{% else %}Joined {{ player.date_joined|date:"F Y" }}{% if rank %} · Rank #{{ rank }}{% endif %}{% endif %}
-                    </p>
-                </div>
-            </div>
+<ul class="numbers">
+    <li><b>{{ profile.total_earned_seconds }}s</b>earned</li>
+    <li><b>{{ games_played }}</b>game{{ games_played|pluralize }}</li>
+    <li><b>{{ profile.first_places }}</b>win{{ profile.first_places|pluralize }}</li>
+</ul>
+<ul class="me-places" aria-label="How often in each place">
+    <li><span class="emoji" title="1st places">🥇</span> {{ places.0 }}</li>
+    <li><span class="emoji" title="2nd places">🥈</span> {{ places.1 }}</li>
+    <li><span class="emoji" title="3rd places">🥉</span> {{ places.2 }}</li>
+    <li><span class="emoji" title="4th places">🥚</span> {{ places.3 }}</li>
+    <li><span class="emoji" title="5th places">🩲</span> {{ places.4 }}</li>
+</ul>
 
-            <div class="profile-stats">
-                <div class="profile-stat"><span class="profile-stat__value">{{ profile.total_earned_seconds }}s</span><span class="profile-stat__label">Earned</span></div>
-                <div class="profile-stat"><span class="profile-stat__value">{{ games_played }}</span><span class="profile-stat__label">Games</span></div>
-                <div class="profile-stat"><span class="profile-stat__value">{{ profile.first_places }}</span><span class="profile-stat__label">Wins</span></div>
-            </div>
-            <div class="profile-places" title="Places 1 to 5">
-                <span>🥇 {{ places.0 }}</span><span>🥈 {{ places.1 }}</span><span>🥉 {{ places.2 }}</span><span>🥚 {{ places.3 }}</span><span>🩲 {{ places.4 }}</span>
-            </div>
-            {% if not is_me %}{% include "social/profile_buttons.html" %}{% endif %}
+<section class="part">
+    <h2>Last games</h2>
+    {% for game in games %}
+    <details class="past">
+        <summary>
+            <span class="past__place emoji" aria-hidden="true">{{ game.medal }}</span>
+            <span class="past__words">{{ game.place_label }} of {{ game.of }}<small>{{ game.words_found }} word{{ game.words_found|pluralize }}{% if game.seconds_left %} · {{ game.seconds_left }} second{{ game.seconds_left|pluralize }} left{% endif %}</small></span>
+            <time datetime="{{ game.ended_at|date:'c' }}">{{ game.ended_at|date:"j M" }}</time>
+            <svg class="icon" aria-hidden="true"><use href="#icon-more"/></svg>
+        </summary>
+        <div class="past__who">
+            {% for name in game.others %}<a href="{% url 'profile' name %}" class="badge">{{ name }}</a>{% empty %}The others have deleted their accounts.{% endfor %}
         </div>
+    </details>
+    {% empty %}
+    <p>No games yet.{% if is_me %} Your next game with friends shows up here.{% endif %}</p>
+    {% endfor %}
+</section>
 
-        <div class="card glass-card">
-            <h2 class="card-title"><i class="ph-duotone ph-clock-counter-clockwise"></i> Recent games</h2>
-            {% for game in games %}
-            <div class="game-row">
-                <span class="game-row__place game-row__place--{{ game.place }}">{{ game.place_label }}</span>
-                <div class="game-row__body">
-                    <div>of {{ game.of }} · {{ game.words_found }} word{{ game.words_found|pluralize }} · {{ game.seconds_left }}s left</div>
-                    <div class="game-row__with">
-                        {% if game.others %}with {% for name in game.others %}<a href="{% url 'profile' name %}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
-                    </div>
-                </div>
-                <span class="game-row__when">{{ game.ended_at|date:"M j" }}</span>
-            </div>
-            {% empty %}
-            <p class="empty-note">No games yet.{% if is_me %} Your next game with friends shows up here.{% endif %}</p>
-            {% endfor %}
-        </div>
-
-        {% if is_me %}
-        <div class="card glass-card">
-            <h2 class="card-title"><i class="ph-duotone ph-user-gear"></i> Account</h2>
-            {% if profile.is_guest %}
-            <!-- A guest has no way back in yet. A PIN or Google gives one, and the account stays. -->
-            <p class="form-note"><strong>You're playing as a guest.</strong> Add a PIN{% if GOOGLE_CLIENT_ID %} or Google{% endif %} to keep {{ player.username }} and its stats. It also puts you on the leaderboard and lets you add friends.</p>
-            <form method="post" action="{% url 'set_pin' %}" class="keep-form">
-                {% csrf_token %}
-                <input type="password" name="pin" class="text-input" placeholder="Create a 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
-                <button type="submit" class="btn btn-accent"><span class="btn-text">Keep</span></button>
-            </form>
-            {% if GOOGLE_CLIENT_ID %}
-            <div class="auth-divider">or</div>
-            {% include "accounts/google_button.html" with google_text="continue_with" %}
-            {% endif %}
-            {% elif profile.google_sub %}
-            <p class="form-note"><i class="ph-duotone ph-check-circle" style="color: var(--accent-green);"></i> You sign in with Google.</p>
-            {% elif GOOGLE_CLIENT_ID %}
-            <p class="form-note">Link Google to sign in without your PIN, on any device. Your name and stats stay the same.</p>
-            {% include "accounts/google_button.html" with google_text="signin_with" %}
-            {% endif %}
-            <a href="{% url 'logout' %}" class="btn btn-secondary profile-signout"{% if profile.is_guest %} data-guest-signout{% endif %}>
-                <span class="btn-text">Sign out</span>
-            </a>
-            <details class="danger-zone">
-                <summary>Delete my account</summary>
-                <form method="post" action="{% url 'delete_account' %}">
-                    {% csrf_token %}
-                    <p>This deletes your name, stats and game history for good. It can't be undone.</p>
-                    <button type="submit" name="confirm" value="yes" class="btn btn-danger">
-                        <span class="btn-text">Delete everything</span>
-                    </button>
-                </form>
-            </details>
-        </div>
-        {% endif %}
-
-        <p class="footer-note"><a href="{% url 'privacy' %}">Privacy</a></p>
-    </div>
-</div>
+{% if is_me %}
+<section class="part">
+    {% if not profile.is_guest %}
+    <h2>Account</h2>
+    {% if profile.google_sub %}
+    <p class="is-done"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>You sign in with Google.</p>
+    {% elif GOOGLE_CLIENT_ID %}
+    {% include "accounts/google_button.html" with google_text="signin_with" %}
+    <p>Link Google, and you can sign in without your PIN, on any device. Your name and stats stay the same.</p>
+    {% endif %}
+    {% endif %}
+    <a href="{% url 'logout' %}" class="lace-btn lace-btn--wide"{% if profile.is_guest %} data-guest-signout{% endif %}>Sign out</a>
+    <details class="gone-for-good">
+        <summary>Delete my account</summary>
+        <form method="post" action="{% url 'delete_account' %}">
+            {% csrf_token %}
+            <p>This deletes your name, stats and game history for good. It can't be undone.</p>
+            <button type="submit" name="confirm" value="yes" class="answer">Delete everything</button>
+        </form>
+    </details>
+</section>
+<a href="{% url 'privacy' %}" class="quiet-link">Privacy</a>
+{% endif %}
 {% endblock %}

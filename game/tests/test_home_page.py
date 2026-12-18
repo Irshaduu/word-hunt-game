@@ -4,7 +4,7 @@ Tests for the home page (templates/game/home.html), signed in and not:
 - Join sends today's form; what the server says about a room comes back into Join
 - signed out: one form at a time, each to its own address, and Guest beside Google
 - Menu and Ranks are for everyone; Live, Friends and Profile only for someone signed in
-- pages with the new look don't load the icon font from another website
+- no page loads the icon font from another website
 """
 
 from django.contrib.auth.models import User
@@ -111,5 +111,5 @@ class IconFontTests(TestCase):
     def test_the_new_look_draws_its_own_icons(self):
         self.assertNotContains(self.client.get(reverse('landing')), 'phosphor-icons')
         self.client.force_login(User.objects.create_user(username='Asha', password='1234'))
-        self.assertNotContains(self.client.get(reverse('landing')), 'phosphor-icons')
-        self.assertContains(self.client.get(reverse('friends')), 'phosphor-icons')  # not moved yet
+        for page in ('landing', 'my_profile', 'friends', 'random_match', 'privacy'):
+            self.assertNotContains(self.client.get(reverse(page)), 'phosphor-icons')

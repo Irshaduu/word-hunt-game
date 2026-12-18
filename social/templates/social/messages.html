@@ -1,7 +1,4 @@
-{% if messages %}
-<div class="page-messages">
-    {% for message in messages %}
-    <div class="{% if message.tags == 'error' %}error-banner{% else %}notice-banner{% endif %}" role="status">{{ message }}</div>
-    {% endfor %}
-</div>
-{% endif %}
+{# What the server has to say about what was just done. #}
+{% for message in messages %}
+<p class="home-note{% if message.tags == 'error' %} is-bad{% endif %}" role="status">{{ message }}</p>
+{% endfor %}

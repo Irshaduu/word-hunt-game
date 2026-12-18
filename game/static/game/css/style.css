@@ -305,6 +305,31 @@
     opacity: 1;
 }
 
+/* --- Google's own button. It draws itself, as wide as it is told to be (accounts/google_button.html) --- */
+.google-sign-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.google-sign-in #g_id_onload {
+    display: none;
+}
+
+.google-sign-in .g_id_signin {
+    width: 100%;
+    max-width: 400px; /* Google draws it no wider */
+    height: 40px;     /* it comes after its script has loaded */
+    margin: 0 auto;
+    overflow: hidden;
+}
+
+.google-error {
+    color: var(--bad);
+    font: 600 14px/1.35 Nunito, sans-serif;
+    text-align: center;
+}
+
 /* An emoji names the phone's own emoji font: then the browser needn't search every font for it */
 .emoji {
     font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
@@ -1214,20 +1239,9 @@ html, body {
     display: contents;
 }
 
-.way-in__quick #g_id_onload {
-    display: none;
-}
-
-.way-in__quick .g_id_signin {
-    min-width: 0;
-    height: 40px; /* Google's button draws in after its script loads */
-    overflow: hidden;
-}
-
 .way-in__quick .google-error {
     grid-column: 1 / -1;
     order: 1;
-    color: var(--bad);
 }
 
 /* A small phone: a little less of everything, so Guest is seen without scrolling */
@@ -3895,6 +3909,762 @@ html, body {
 }
 
 /* =============================================
+   THE OTHER PAGES
+   Choosing a name, waiting for a random match, profiles, friends, privacy
+   (templates/game/page.html is their parent; js/pages.js).
+   The same rules as the room keep them light: see there.
+   ============================================= */
+
+.page {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 86px 16px 26px;
+    color: var(--word);
+    color-scheme: dark;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 500;
+}
+
+/* The night stands still behind the page while it scrolls, and is drawn once */
+.page::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    background: radial-gradient(90% 46% at 50% 100%, var(--night-glow) 0, var(--night-far) 36%, var(--night) 100%);
+}
+
+.page > * {
+    width: 100%;
+    max-width: 430px;
+}
+
+.page a:focus-visible,
+.page button:focus-visible,
+.page summary:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
+}
+
+/* Back stands where Leave stands in the room */
+.page-back {
+    position: absolute;
+    top: 13px;
+    left: 12px;
+    width: 52px;
+}
+
+.page-title {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    width: auto;
+    max-width: calc(100% - 150px);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    transform: translateX(-50%);
+}
+
+/* --- Someone: the letter, the name in its colour, and a line about them --- */
+.who {
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    margin-top: -34px; /* beside Back, not under it */
+    text-align: center;
+}
+
+.home-note + .who,
+.page--wait .who {
+    margin-top: 0;
+}
+
+/* Its place is kept until the letter is drawn, so nothing jumps */
+.who__letter {
+    --wide: 128px;
+    width: var(--wide);
+    height: var(--wide);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.who__name {
+    padding: 2px 16px 3px;
+    border-radius: 17px;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 30px;
+}
+
+.who__line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--word-soft);
+    font: 600 14.5px/1.3 Nunito, sans-serif;
+}
+
+/* --- The numbers --- */
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    list-style: none;
+}
+
+.numbers li {
+    display: grid;
+    justify-items: center;
+    padding: 12px 4px 11px;
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font: 700 12px/1.2 Nunito, sans-serif;
+}
+
+.numbers b {
+    color: var(--word);
+    font: 700 25px/1.15 Fredoka, sans-serif;
+}
+
+.numbers li:nth-child(1) b { color: var(--yes); }
+.numbers li:nth-child(3) b { color: var(--gold); }
+
+/* --- A part of a page --- */
+.part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.part h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 4px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.part h2 small {
+    color: var(--word-dim);
+    font-size: 15px;
+}
+
+.part > p {
+    padding: 0 4px;
+    color: var(--word-soft);
+    font: 600 14.5px/1.45 Nunito, sans-serif;
+}
+
+.part > .is-done {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--yes);
+}
+
+/* --- Past games: one calm line each. A tap shows who played --- */
+.past {
+    border-radius: 20px;
+    background: var(--panel);
+}
+
+.past summary {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 56px;
+    padding: 8px 14px 8px 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.past summary::-webkit-details-marker {
+    display: none;
+}
+
+.past__place {
+    flex: none;
+    width: 30px;
+    font-size: 24px;
+    text-align: center;
+}
+
+.past__words {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    line-height: 1.25;
+}
+
+.past__words small {
+    display: block;
+    color: var(--word-soft);
+    font: 600 13px/1.3 Nunito, sans-serif;
+}
+
+.past time {
+    color: var(--word-dim);
+    font: 700 12.5px/1 Nunito, sans-serif;
+}
+
+.past summary .icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--word-dim);
+    transition: transform 0.2s;
+}
+
+.past[open] summary .icon {
+    transform: rotate(180deg);
+}
+
+.past__who {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 14px 14px 53px;
+    color: var(--word-soft);
+    font: 600 14px/1.4 Nunito, sans-serif;
+}
+
+.past__who .badge {
+    padding: 0 13px;
+    border-radius: 16px;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    line-height: 32px;
+    text-decoration: none;
+}
+
+/* --- Friends: awake first, then the sleepers, by order alone, so it stays right while they come and go --- */
+.friends {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+}
+
+.friend {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 66px;
+    padding: 7px 8px 7px 11px;
+    border-radius: 22px;
+    background: var(--panel);
+}
+
+.friend[data-status="offline"] {
+    order: 2;
+}
+
+.friend__face {
+    flex: none;
+    width: 48px;
+    height: 48px;
+}
+
+.friend[data-status="offline"] .open { visibility: hidden; }
+.friend[data-status="offline"] .shut { visibility: visible; }
+.friend[data-status="offline"] .paint { opacity: 0.62; }
+
+.friend__who {
+    flex: 1;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.friend__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+
+.friend__name .badge {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Online, in a game, or offline: social/me.js keeps data-status right while the page is open */
+.friend__state {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--word-dim);
+    font: 700 12.5px/1 Nunito, sans-serif;
+}
+
+.friend__state::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.friend__state[data-status="offline"]::before { display: none; }
+.friend__state[data-status="online"] { color: var(--yes); }
+.friend__state[data-status="in_game"] { color: var(--gold); }
+.friend__state[data-status="online"]::after { content: 'Online'; }
+.friend__state[data-status="in_game"]::after { content: 'In a game'; }
+.friend__state[data-status="offline"]::after { content: 'Offline'; }
+
+.friend form,
+.with-them form {
+    display: flex;
+    flex: none;
+}
+
+.friend .jelly-btn {
+    height: 42px;
+    margin-bottom: 5px;
+    padding: 0 18px;
+    border-radius: 19px;
+    font-size: 16px;
+}
+
+/* Only a friend who is free can be asked to play; someone in a game can't come */
+.friend:not([data-status="online"]) .friend__play {
+    display: none;
+}
+
+/* Small answers: yes in mint, the rest quiet. Tall enough for a thumb */
+.answer {
+    height: 42px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 21px;
+    background: var(--place);
+    color: var(--word-hello);
+    font: 600 15px/1 Fredoka, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.answer--yes {
+    background: var(--yes);
+    color: var(--yes-ink);
+}
+
+/* Three dots: what is rarely needed */
+.more {
+    position: relative;
+}
+
+.friend .more {
+    margin-right: -5px;
+}
+
+.more summary {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    color: var(--word-dim);
+    cursor: pointer;
+    list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+    display: none;
+}
+
+.more__list {
+    position: absolute;
+    top: 44px;
+    right: 0;
+    z-index: 5;
+    display: grid;
+    width: 168px;
+    padding: 7px;
+    border-radius: 20px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+}
+
+.more__list button {
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--word);
+    font: 600 15.5px/1.2 Fredoka, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.more__list button:hover {
+    background: var(--panel);
+}
+
+/* --- A field with its button beside it --- */
+.beside {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+
+.beside .name-field,
+.beside > .field {
+    flex: 1;
+    min-width: 0;
+}
+
+.beside .jelly-btn {
+    flex: none;
+    height: 50px;
+    margin-bottom: 5px;
+    padding: 0 22px;
+    font-size: 17px;
+}
+
+/* --- What you can do with someone, under their name --- */
+.with-them {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+}
+
+.with-them .jelly-btn {
+    height: 48px;
+    padding: 0 24px;
+}
+
+.with-them__state {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 21px;
+    background: var(--panel);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.with-them__state .icon { width: 18px; height: 18px; }
+.with-them__state--yes { color: var(--yes); }
+
+/* --- A card that matters: a guest can keep the account --- */
+.keep {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    padding: 18px 16px;
+    border-radius: 26px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--place-line);
+    text-align: center;
+}
+
+.keep h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.keep p {
+    color: var(--word-hello);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+}
+
+.page .lace-btn--wide,
+.page .jelly-btn--wide {
+    width: 100%;
+    height: 54px;
+}
+
+.quiet-link {
+    justify-self: center;
+    padding: 10px 18px;
+    color: var(--word-dim);
+    font: 700 14px/1.2 Nunito, sans-serif;
+    text-align: center;
+    text-decoration: none;
+}
+
+.gone-for-good summary {
+    padding: 10px 18px;
+    color: var(--word-dim);
+    font: 700 14px/1.2 Nunito, sans-serif;
+    text-align: center;
+    cursor: pointer;
+    list-style: none;
+}
+
+.gone-for-good summary::-webkit-details-marker {
+    display: none;
+}
+
+.gone-for-good form {
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px 16px;
+    border-radius: 20px;
+    background: var(--panel-low);
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+    text-align: center;
+}
+
+.gone-for-good .answer {
+    justify-self: center;
+    background: var(--no);
+    color: var(--night);
+}
+
+/* --- Choosing a name: your letter wakes up as you type --- */
+.page--name {
+    padding-top: 40px;
+}
+
+/* On the smallest phones a little closer, so that Start playing is seen without scrolling */
+.page--name .who {
+    gap: min(30px, 3.6vh);
+    margin: 0 0 8px;
+}
+
+.page--name .who__letter {
+    --wide: min(46vw, 27vh, 190px);
+}
+
+.page--name form {
+    display: grid;
+    gap: 12px;
+    text-align: center;
+}
+
+.page--name h1 {
+    font-size: 31px;
+    font-weight: 700;
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+.page--name .field {
+    height: 58px;
+    border-radius: 29px;
+    font-size: 21px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.page--name form p:not(.home-note) {
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+/* --- Waiting for strangers: your letter, and three places that light up in turn --- */
+.page--wait {
+    justify-content: center;
+    padding-bottom: 60px;
+    text-align: center;
+}
+
+.seats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.seats span {
+    display: grid;
+    place-items: center;
+    min-height: 68px; /* for phones that don't know the next line */
+    aspect-ratio: 1 / 1.08;
+    border: 2px dashed var(--place-line);
+    border-radius: 26px;
+    background: var(--panel-low);
+}
+
+.seats .is-next {
+    border-color: var(--tang-top);
+    background: var(--place);
+}
+
+.seats .is-you {
+    border-color: transparent;
+    background: var(--place-full);
+}
+
+.seats .animal { width: 88%; }
+
+.page--wait h1:not(.page-title) {
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.page--wait p {
+    color: var(--word-soft);
+    font: 600 15.5px/1.4 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+.page--wait .is-quiet {
+    color: var(--word-dim);
+}
+
+.robo-offer {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.robo-offer[hidden] {
+    display: none;
+}
+
+.robo-offer .lace-btn {
+    --dash: var(--robo-line);
+    height: 70px;
+    padding: 0 26px 0 18px;
+    gap: 13px;
+    text-align: left;
+}
+
+.robo-offer .lace-btn small {
+    display: block;
+    color: var(--word-soft);
+    font: 600 13px/1.3 Nunito, sans-serif;
+}
+
+.robo-offer__face { width: 46px; }
+
+/* No friends yet, or a guest: your own letter, and a few words where the list would be */
+.page .who--low {
+    margin-top: 34px;
+}
+
+.page .nobody {
+    max-width: 290px;
+    color: var(--word-hello);
+    font: 600 17px/1.4 Nunito, sans-serif;
+    text-align: center;
+}
+
+/* --- Privacy: calm first, and everything that is saved behind one tap --- */
+.calm {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.calm__robo {
+    position: relative;
+    width: 112px;
+    height: 112px;
+}
+
+.calm__robo::after {
+    content: 'zz';
+    position: absolute;
+    top: 2px;
+    right: -15px;
+    color: var(--word-faint);
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.calm h2 {
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.calm p {
+    max-width: 330px;
+    color: var(--word-hello);
+    font: 600 16px/1.45 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+.promises {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+}
+
+.promises li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+}
+
+.promises .emoji {
+    flex: none;
+    font-size: 27px;
+    line-height: 1;
+}
+
+.promises b {
+    display: block;
+    color: var(--word);
+    font: 600 17px/1.25 Fredoka, sans-serif;
+}
+
+.exactly {
+    display: grid;
+    gap: 9px;
+    padding: 2px 18px 16px 32px;
+    color: var(--word-hello);
+    font: 600 14.5px/1.5 Nunito, sans-serif;
+}
+
+.exactly b { color: var(--word); }
+
+@media (max-width: 345px) {
+    .page { padding-right: 12px; padding-left: 12px; }
+    .friend { gap: 8px; }
+    .friend .jelly-btn { padding: 0 13px; }
+    .answer { padding: 0 11px; font-size: 14px; }
+    .past__who { padding-left: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page *,
+    .page *::before,
+    .page *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* =============================================
    RESPONSIVE ADJUSTMENTS
    ============================================= */
 
@@ -4163,23 +4933,6 @@ html, body {
 
 .prose-card ul {
     padding-left: 20px;
-}
-
-/* --- Sign in with Google --- */
-.google-sign-in {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px; /* Google's button draws in after its script loads */
-    margin-bottom: 16px;
-}
-
-.google-error {
-    margin: 0;
-    color: var(--accent-red);
-    font-size: 0.85rem;
-    text-align: center;
 }
 
 .auth-divider {
