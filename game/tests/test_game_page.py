@@ -3,7 +3,7 @@ Tests for the game's page (templates/game/game.html) and its winner, in the lace
 - it has everything its scripts look for, for a player and for someone who only watches
 - someone who only watches has no buttons to make noise, no Play again and no voice
 - the letters are loaded before the scripts that use them
-- the two noises are the sound files the server keeps, cached for good by their hashed names
+- the two noises: the clap is a sound file, cached for good by its hashed name, and the duck is made in code
 - a clock changes in a box of its own, also with ten players (players.js, style.css)
 """
 
@@ -69,10 +69,11 @@ class GamePageTests(TestCase):
         order = [html.index(f'{name}.') for name in ('js/letters', 'js/players', 'js/winner', 'js/game', 'voice/voice')]
         self.assertEqual(order, sorted(order))
 
-    def test_the_noise_comes_from_the_sound_files(self):
+    def test_the_clap_is_a_file_and_the_duck_is_made_in_code(self):
         response = self.page('Alice')
-        self.assertContains(response, 'data-airhorn="/static/game/audio/airhorn.')
         self.assertContains(response, 'data-clap="/static/game/audio/clap.')
+        self.assertContains(response, '</span>Quack</button>')
+        self.assertNotContains(response, 'audio/airhorn')  # 47 KB that every new player had to load
 
 
 class ClockTests(SimpleTestCase):

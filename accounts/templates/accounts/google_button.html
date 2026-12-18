@@ -4,13 +4,17 @@ The "Sign in with Google" button, shown only once GOOGLE_CLIENT_ID is set.
 Google's script draws the button and, after the player picks an account, hands
 onGoogleSignIn a signed credential. The server checks it (accounts/google.py) and answers
 with the page to open next: home, the profile (a PIN account just linked), or choose-a-name.
+
+`google_lock`: a padlock beside it, for the profile. The button is narrower there, so it is in English like the rest
+of the page: in some languages Google's words would not fit.
 {% endcomment %}
 {% if GOOGLE_CLIENT_ID %}
-<div class="google-sign-in">
+<div class="google-sign-in{% if google_lock %} google-sign-in--safe{% endif %}">
     <div id="g_id_onload" data-client_id="{{ GOOGLE_CLIENT_ID }}" data-callback="onGoogleSignIn"
          data-auto_prompt="false" data-itp_support="true"></div>
     <div class="g_id_signin" data-type="standard" data-theme="filled_black" data-shape="pill"
-         data-size="large" data-text="{{ google_text|default:'continue_with' }}" data-logo_alignment="left"></div>
+         data-size="large" data-text="{{ google_text|default:'continue_with' }}" data-logo_alignment="left"{% if google_lock %} data-locale="en"{% endif %}></div>
+    {% if google_lock %}<span class="google-lock" data-lock data-squish></span>{% endif %}
     <p class="google-error" id="google-error" role="alert" hidden></p>
 </div>
 <script>

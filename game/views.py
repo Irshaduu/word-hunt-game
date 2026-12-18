@@ -14,7 +14,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from accounts import names
+from accounts import names, pins
 from social import presence, rules
 from social.models import FriendRequest
 from .game_manager import ROOMS, GameRoom, generate_room_code
@@ -93,12 +93,8 @@ def register_view(request):
             request.session['error'] = 'Too many new accounts from here. Try again in an hour.'
             return redirect('landing')
 
-        if not pin or len(pin) > 4:
-            request.session['error'] = 'PIN must be maximum 4 characters'
-            return redirect('landing')
-
-        # The same rules as a name chosen after Google sign-in (accounts/names.py).
-        problem = names.problem_with(username)
+        # The same rules as a name chosen after Google sign-in, and as a guest's first PIN (accounts/).
+        problem = pins.problem_with(pin) or names.problem_with(username)
         if problem:
             request.session['error'] = problem
             return redirect('landing')

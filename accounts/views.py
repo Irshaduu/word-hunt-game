@@ -16,7 +16,7 @@ from game.models import MatchPlayer, PlayerProfile
 from game.stats import global_rank
 from social import presence, rules
 from social.models import Block
-from . import google, names
+from . import google, names, pins
 
 ONE_YEAR = 60 * 60 * 24 * 365
 PENDING = 'google_pending'  # session key: a checked Google account that has no player yet
@@ -176,8 +176,9 @@ def set_pin(request):
     if not user.profile.is_guest:
         return redirect('my_profile')
     pin = request.POST.get('pin', '').strip()
-    if not pin or len(pin) > 4:
-        messages.error(request, 'PIN must be maximum 4 characters')
+    problem = pins.problem_with(pin)
+    if problem:
+        messages.error(request, problem)
         return redirect('my_profile')
     user.set_password(pin)
     user.save(update_fields=['password'])

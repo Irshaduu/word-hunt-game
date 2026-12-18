@@ -68,7 +68,7 @@
 </main>
 
 {# The winner: the top three on their jellies, two buttons to make noise, the rest, and what next. #}
-<section class="win" id="win" aria-labelledby="win-title" data-airhorn="{% static 'game/audio/airhorn.mp3' %}" data-clap="{% static 'game/audio/clap.mp3' %}" hidden>
+<section class="win" id="win" aria-labelledby="win-title" data-clap="{% static 'game/audio/clap.mp3' %}" hidden>
     <div class="win__flowers" id="win-flowers" aria-hidden="true"></div>
     <div class="win__page">
         <h1 class="win__title" id="win-title"></h1>
@@ -76,7 +76,8 @@
         <ol class="podium" id="podium"></ol>
         {% if not is_spectator %}
         <div class="noise" id="noise">
-            <button type="button" data-sound="airhorn"><span class="jelly-btn jelly-btn--grape emoji" aria-hidden="true">📣</span>Airhorn</button>
+            {# The duck took the air horn's place, and kept its name on the server. #}
+            <button type="button" data-sound="airhorn"><span class="jelly-btn jelly-btn--grape emoji" aria-hidden="true">🦆</span>Quack</button>
             <p>Make some noise!<small>Everyone hears it</small></p>
             <button type="button" data-sound="clap"><span class="jelly-btn jelly-btn--grape emoji" aria-hidden="true">👏</span>Clap</button>
         </div>
@@ -96,9 +97,9 @@
     const USERNAME = '{{ username }}';
     const IS_SPECTATOR = {{ is_spectator|yesno:"true,false" }};
 </script>
-<script src="{% static 'game/js/letters.js' %}?v=5"></script>
-<script src="{% static 'game/js/players.js' %}?v=1"></script>
-<script src="{% static 'game/js/winner.js' %}?v=1"></script>
+<script src="{% static 'game/js/letters.js' %}?v=6"></script>
+<script src="{% static 'game/js/players.js' %}?v=2"></script>
+<script src="{% static 'game/js/winner.js' %}?v=2"></script>
 <script src="{% static 'game/js/game.js' %}?v=11"></script>
 {% if voice %}{% include "voice/voice_bar.html" %}{% endif %}
 {% endblock %}

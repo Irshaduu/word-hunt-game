@@ -106,7 +106,7 @@
     const AUTO_START = {{ auto_start|yesno:"true,false" }};  // a random match: nobody presses Start
     const CSRF_TOKEN = '{{ csrf_token }}';
 </script>
-<script src="{% static 'game/js/letters.js' %}?v=5"></script>
+<script src="{% static 'game/js/letters.js' %}?v=6"></script>
 <script src="{% static 'game/js/pile.js' %}?v=2"></script>
 <script src="{% static 'game/js/lobby.js' %}?v=13"></script>
 {% if voice %}{% include "voice/voice_bar.html" %}{% endif %}

@@ -81,6 +81,12 @@ class RegisterViewTests(TestCase):
         self.assertContains(response, 'Use 1-10 letters or digits')
         self.assertFalse(User.objects.exists())
 
+    def test_register_needs_all_four_of_a_pin(self):
+        for pin in ('', '7', 'ab1', '12345'):
+            response = self.client.post(reverse('register'), {'username': 'Alice', 'pin': pin}, follow=True)
+            self.assertContains(response, 'A PIN needs 4 letters or numbers')
+        self.assertFalse(User.objects.exists())
+
     def test_register_get_redirects_to_landing(self):
         response = self.client.get(reverse('register'))
         self.assertRedirects(response, reverse('landing'))
@@ -98,6 +104,11 @@ class LoginViewTests(TestCase):
             'pin': '1234',
         })
         self.assertRedirects(response, reverse('landing'))
+
+    def test_login_still_takes_an_older_shorter_pin(self):
+        ben = User.objects.create_user(username='Ben', password='7')
+        self.client.post(reverse('login'), {'username': 'Ben', 'pin': '7'})
+        self.assertEqual(int(self.client.session['_auth_user_id']), ben.id)
 
     def test_login_wrong_pin_sets_error(self):
         response = self.client.post(reverse('login'), {

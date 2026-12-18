@@ -7,7 +7,7 @@ This project was built to solve a specific UX problem: enabling immediate, frict
 
 Standard multiplayer web apps often suffer from high barriers to entry (app store downloads, email verification, complex lobbies). To ensure players could join a game mid-conversation without breaking the flow of a call, the architecture was driven by a strict "zero-friction" requirement:
 - **PWA Integration:** Installable directly to the home screen, avoiding mandatory app-store distribution.
-- **Frictionless Authentication:** Lightweight identity using a display name and 4-digit PIN, suitable for the intended casual multiplayer use case.
+- **Frictionless Authentication:** Lightweight identity using a display name and a PIN of 4 letters or numbers, suitable for the intended casual multiplayer use case.
 - **3-Letter Room Codes:** Ultra-short room codes (`XKQ`) specifically designed to be easily spoken out loud over a voice call.
 
 The technical trade-offs detailed below (such as in-memory state and SQLite) were chosen explicitly because they perfectly satisfy this small-scale, high-speed UX requirement without introducing unnecessary backend complexity or cost.
@@ -36,11 +36,11 @@ The game uses two complementary audio strategies:
 
 **Procedural Audio (Web Audio API):** All core game sound effects — the start fanfare, countdown ticks, elimination buzzer, and victory chord — are synthesized mathematically in real-time using the browser's native **Web Audio API**. This requires zero audio files, adds zero latency, and reduces the application's static footprint.
 
-**Soundboard (Static `.mp3` Files):** The post-game soundboard (Airhorn, Clap) uses two small, compressed `.mp3` files served directly from WhiteNoise as static assets. This choice was made because these sounds are intended to replicate realistic, recognizable audio effects that are not feasible to synthesize with the Web Audio API's oscillator model. Since December 2026 they load when the game ends, from their hashed addresses, so a browser keeps them for good. Before, every game page fetched both (128 KB) under a plain address that browsers check again after a minute. They are decoded once and played through the Web Audio API too: an iPhone wants a tap of its own for every `<audio>` it plays, so a friend's airhorn was silent there.
+**Soundboard (a duck and a clap):** After a game, everyone can make noise. The clap is a compressed `.mp3` file served by WhiteNoise, because real applause is not feasible to synthesize. It loads when the game ends, from its hashed address, so a browser keeps it for good, and it is decoded once and played through the Web Audio API too: an iPhone wants a tap of its own for every `<audio>` it plays, so a friend's noise was silent there. The duck is made in code (`winner.js`): a falling buzz through the shapes of a beak, five quacks that get shorter and quieter, as ducks really laugh. It took the place of an air horn (December 2026), which annoyed: a 47 KB file that blared for almost three seconds. The duck is soft, a little higher or lower every time, and nothing to load.
 
 **When sounds play.** The game's own sounds come from `sound` in `letters.js`. Elsewhere they play only for a few seconds after a touch, so a phone lying on the table stays quiet. In the game (`sound.stays`) they are heard any time, as before, except behind another app: there only your own turn and its last seconds sound, as the player is most likely on a call.
 
-The two systems co-exist cleanly: the Web Audio API handles all in-game real-time audio, and the static files handle the post-game social soundboard.
+The two systems co-exist cleanly: the Web Audio API handles all in-game real-time audio, and one static file is the clap after it.
 
 ## 5. Real-Time Reconnection Strategy
 
@@ -55,13 +55,13 @@ Real-world mobile networks are flaky. To handle this:
 
 ## 6. Soundboard Architecture & Spam Prevention
 
-The post-game soundboard allows all players in a room to trigger shared sound effects (Airhorn 📣, Clap 👏) that every connected client hears simultaneously. The design prioritizes fun without compromising server performance:
+The post-game soundboard allows all players in a room to trigger shared sound effects (Quack 🦆, Clap 👏) that every connected client hears simultaneously. The design prioritizes fun without compromising server performance:
 
 - **Transport:** Sound trigger events use the existing game WebSocket connection (`game_{room_code}` channel group). No new connections or infrastructure is required.
 - **Server-Side Rate Limiting:** Each `GameConsumer` instance tracks `self.last_sound_time`. If a player sends a `play_sound` message within **2 seconds** of their last one, the server silently discards it. This makes spam physically impossible regardless of client-side behavior.
-- **Allowlisting:** The server only broadcasts sounds whose names are in the explicit allowlist `['airhorn', 'clap']`, preventing injection of arbitrary sound names.
+- **Allowlisting:** The server only broadcasts sounds whose names are in the explicit allowlist `['airhorn', 'clap']`, preventing injection of arbitrary sound names. (The duck kept the name of the air horn, so the server didn't change.)
 - **Client-Side UX:** The soundboard buttons are visually disabled for 2 seconds after each press, providing immediate feedback and discouraging repeated tapping.
-- **Playback:** Each sound is decoded once when the game ends, and every play starts a new source on the game's audio context, so sounds from different players overlap without conflict (`winner.js`).
+- **Playback:** The clap is decoded once when the game ends. Every noise starts new sources on the game's audio context, so sounds from different players overlap without conflict (`winner.js`).
 - **Attribution:** A friend's sound flies up from its button with the friend's name (`winner.js`, December 2026). It was a toast for a second.
 
 ## 7. Sign in with Google
@@ -101,7 +101,8 @@ Voice is WebRTC, peer to peer: the sound goes straight between browsers and neve
 - **The server only introduces.** `/ws/voice/<room>/` (`voice/consumers.py`) keeps, in memory, who is in each room's voice chat. It passes each pair's offer, answer and ICE candidates only to the player they're addressed to: a few KB per pair. The newcomer calls everyone already talking, so two players never call each other at once.
 - **Up to four.** In a mesh, each phone uploads its voice once per listener, so a fifth is turned away. More would need a server in the middle (section 12).
 - **ICE servers** (`voice/ice.py`): STUN finds a direct path for most pairs. For networks that won't allow one, many mobile carriers among them, a TURN relay carries the sound. Two are supported, and one is enough: Metered's Open Relay (20 GB a month free, no card) and Cloudflare's TURN (1,000 GB free, but it asks for a card; used first if both are set). The server asks the relay for credentials once an hour, so its key never reaches a browser, and hands them only to players in a room with voice, so nobody can fetch them to relay anything else. Cloudflare's last four hours; Metered's don't expire, which is the price of no card. A relayed pair uses roughly 30 to 70 MB an hour, so 20 GB is some hundreds of relayed pair-hours a month. Without keys, voice works wherever direct paths do.
-- **Across pages.** Lobby and game are separate pages (Phase 1 decision), so `voice.js` remembers in `sessionStorage` that the player is in voice, and the next page rejoins without asking for the microphone again. On the server, the newer socket replaces the older one, and the older one's close can't take the player out.
+- **Across pages.** Lobby and game are separate pages (Phase 1 decision), so `voice.js` remembers in `sessionStorage` that the player is in voice, and the next page rejoins without asking for the microphone again. It remembers a closed microphone too: whoever muted themselves in the room is still muted when the game starts. On the server, the newer socket replaces the older one, and the older one's close can't take the player out.
+- **One button while you talk.** The red phone that hangs up appears only beside a closed microphone. The first tap has already made you silent, and the microphone keeps its place, so a second tap can't hang up by mistake.
 - **Safety.** No voice in random matches. People who blocked each other are never introduced, and their sockets pass nothing between them, even if a page tried.
 
 ## 11. The Room (December 2026)
@@ -127,7 +128,7 @@ The owner asked for a home page with no clutter: nothing to read twice, nothing 
 - **Signed out, one form at a time.** Register, Login or Guest, with placeholders instead of labels. Under them, Google and Guest share a row. After a wrong PIN or a taken guest name the same form comes back (`auth_form` in the session, read once by `landing`).
 - **Guest replaced "Try the demo".** A guest picks a free name (the same rules as any name, `accounts/names.py`) and is signed in with no PIN, then lands on the home page like anyone else, or goes on to the room an invite link named. The limits are the demo's: off the leaderboard, no friends, 10 an hour per address.
 - **A guest stays, and can be kept.** The profile page offers a guest a PIN (`set_pin`) or Google (the link a PIN player already had). Either one is a way back in, so `is_guest` goes off: same name, same stats, now on the leaderboard and able to add friends. A guest with neither can't be signed in to again, so two things delete it: signing out (the page asks first), and its sign-in running out after a year (cleared when the next guest is made, never on a timer).
-- **Google's button is Google's.** It draws itself in an iframe at a fixed width, so `google_button.html` measures its place and tells Google that width. The text is "Sign in", the shortest Google offers, so it fits beside Guest on a 320px phone.
+- **Google's button is Google's.** It draws itself in an iframe at a fixed width, so `google_button.html` measures its place and tells Google that width. The text is "Sign in", the shortest Google offers, so it fits beside Guest on a 320px phone. Its place is `color-scheme: light`, as Google's page is: in a dark one, browsers paint white corners behind it. On a profile a padlock of mint lace stands beside it. The button is in English there, because in some languages Google's words are wider than the place.
 - **For every circle, and not "a children's game".** Family, friends, the office and friends online all play it, parents with their children too. The front page says so with a joke that adults get ("before your friends, your boss and your kids"), and About shows it: four circles, and in the family's a kitten stands beside its mother. It never says "for children": Google doesn't allow its sign-in in apps made mainly for children, laws on children's data would ask for their parents' consent, a room has chat and voice that nobody moderates, and everyone else would take it for a baby game. The words on the board were already chosen for all ages (`test_words.py`).
 - **Signed in, four even buttons** in a grid: Create and Join, then Random match and Practice with Robo. Each label is two short lines, so all four read the same.
 - **The round buttons at the top** each have a small name under them (Menu, Live, Ranks, Friends, Profile).
@@ -167,6 +168,7 @@ The game and its winner:
 
 - **The board comes first.** Its words, colours, fonts and places still come from the server (`words.py`). The page builds it in one go and listens for taps on the board, not on each of its 71 words. While people hunt, only the clocks change.
 - **A card is made once** (`js/players.js`). Today's page built every card again at each event. Now a card changes only its classes and the number on its clock. That number sits in a box of fixed size (`contain: strict`) inside a wrapper: a box placed straight in a grid or a flex row can't be measured alone, and with ten players that made each tick measure the whole page.
+- **No dark letters and no blurry light on the cards.** Whoever picks, or found the word, has the whole card lit in one clear shape, gold or mint. Whoever is away sleeps in full colour with a small "zz". Whoever is out is drawn once more, in pale lace.
 - **Ten players** stand in two rows of five small cards: the clock beside the letter and the name under both, so a name has the card's whole width. A phone held sideways shows the same cards, three in a row, on the left, under the line, and they scroll if they must; the board takes the screen's whole height on the right.
 - **The clocks count from the wall clock**, so a phone that slept shows the right time, and they stop behind another app. Every list the server sends carries each player's time left at that moment, so each message sets them right. They read "100" before the first hunt, as "100.0" didn't fit a small card.
 - **One line says what is going on**: who picks (with the seconds), the word to find in pink jelly, your turn in orange, "You found it!" in mint, and "Reconnecting…" after a second and a half without a connection.

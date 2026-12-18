@@ -69,6 +69,7 @@
         // A name can start with a digit too.
         0: [60, 58, 0.92], 1: [71, 52, 0.7], 2: [58, 60, 0.94], 3: [61, 60, 0.94], 4: [64, 62, 0.9],
         5: [59, 64, 0.92], 6: [61, 66, 0.88], 7: [61, 41, 0.86], 8: [60, 62, 0.94], 9: [60, 49, 0.9],
+        lock: [60, 82, 0.9],
     };
 
     /* A small hole just where the face goes is filled: x, y and the two radii. */
@@ -179,10 +180,10 @@
         return `<svg viewBox="0 0 88 92" aria-hidden="true">${lace(ch, 'code', 54, 44, 44)}</svg>`;
     }
 
-    /** The letter, or Robo, for a name. `crown`: the host. */
-    function person(name, { crown } = {}) {
+    /** The letter, or Robo, for a name. `crown`: the host. `pale`: out of the game, so its lace has lost its colour. */
+    function person(name, { crown, pale } = {}) {
         const look = lookOf(name);
-        return look.animal === 'robo' ? robo() : letter(name[0], look.colour, { animal: look.animal, crown });
+        return look.animal === 'robo' ? robo() : letter(name[0], pale ? 'code' : look.colour, { animal: look.animal, crown });
     }
 
     /**
@@ -233,6 +234,18 @@
         svg.dataset.to = to;
         const pose = roboPose(yaw, pitch);
         svg.querySelectorAll('.eye').forEach((eye, i) => { eye.style.cssText = pose[i]; });
+    }
+
+    /** A padlock of mint lace, with a face: what it stands beside is safe. Its bow is a part of its own, so it can click shut. */
+    function lock() {
+        needDefs();
+        const tone = n => `var(--mint${n})`;
+        const bow = (fill, width, dy = 0) => `<path d="M41 ${66 + dy}V${42 + dy}a19 19 0 0 1 38 0v24" style="stroke:${fill}" stroke-width="${width}"/>`;
+        const body = (fill, width, dx = 0, dy = 0) => `<rect x="${34 + dx}" y="${67 + dy}" width="52" height="32" rx="7" style="fill:${fill};stroke:${fill}" stroke-width="${width}"/>`;
+        return '<svg class="animal" viewBox="0 0 120 120" aria-hidden="true">'
+            + `<g class="lock__bow" fill="none" stroke-linecap="round">${bow(tone(0), 19, 4) + bow(tone(1), 18) + bow(tone(2), 12, -1) + bow(tone(3), 7, -2)}</g>`
+            + `<g stroke-linejoin="round">${body(tone(0), 26, 0, 6) + body(tone(1), 25) + body(tone(2), 18, 0, -1) + body(tone(3), 12, -1, -2.5)}`
+            + `${body('url(#lace-flowers)', 13, -1, -2.5) + body('url(#lace-light)', 12, -1, -2.5)}</g>${face('lock')}</svg>`;
     }
 
     // --- What the drawings refer to: the lace pattern, the glass, the icons. Once on the page ---
@@ -546,7 +559,7 @@
     };
 
     window.WordHuntLetters = {
-        lookOf, badgeOf, letter, person, mouth, codeLetter, robo, turnEyes, turnRobo, whenDrawable,
+        lookOf, badgeOf, letter, person, mouth, codeLetter, robo, lock, turnEyes, turnRobo, whenDrawable,
         needDefs, icon, overlays, life, squish, sound, still, rand, pick, clamp, esc, make, copyText, tidyName,
     };
 })();

@@ -6,11 +6,13 @@ Tests for signing in with Google (the credential check itself is in test_google.
 - a chosen name follows the same rules as a PIN sign-up, and one is suggested from Google, once
 - a PIN player links Google from their profile; a guest who links Google keeps their account
 - a bad credential gets an error, not a sign-in
-- the Google button shows only once GOOGLE_CLIENT_ID is set
+- the Google button shows only once GOOGLE_CLIENT_ID is set, with no white corners, and on a profile with a padlock beside it
 """
 
+import re
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -133,3 +135,20 @@ class GoogleButtonTests(TestCase):
     @override_settings(GOOGLE_CLIENT_ID='')
     def test_without_one_the_page_is_as_before(self):
         self.assertNotContains(self.client.get(reverse('landing')), 'g_id_onload')
+
+    def test_it_has_no_white_corners(self):
+        # Google's page inside ours is light. If its place says dark, as our pages do, browsers paint white behind it.
+        css = (settings.BASE_DIR / 'game/static/game/css/style.css').read_text(encoding='utf-8')
+        place = re.search(r'^\.google-sign-in \.g_id_signin \{(.*?)^\}', css, flags=re.S | re.M).group(1)
+        self.assertRegex(place, r'(?m)^ +color-scheme: light;')
+
+    @override_settings(GOOGLE_CLIENT_ID='test-client')
+    def test_on_a_profile_a_padlock_stands_beside_it(self):
+        self.assertNotContains(self.client.get(reverse('landing')), 'data-lock')  # there it shares its row with Guest
+        self.client.post(reverse('guest'), {'username': 'Gus'})
+        self.assertContains(self.client.get(reverse('my_profile')), 'data-lock', count=1)
+        cara = User.objects.create_user(username='Cara', password='1234')
+        self.client.force_login(cara)
+        self.assertContains(self.client.get(reverse('my_profile')), 'data-lock', count=1)
+        PlayerProfile.objects.filter(user=cara).update(google_sub='g-3')  # linked: no button any more, so no padlock
+        self.assertNotContains(self.client.get(reverse('my_profile')), 'data-lock')

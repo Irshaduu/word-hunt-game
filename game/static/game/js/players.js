@@ -54,12 +54,12 @@
             return card;
         }
 
-        /* A letter is drawn again only for a new crown. */
+        /* A letter is drawn again only for a new crown, and once its player is out: from then on it is pale. */
         function draw(name, card) {
-            const look = card.host ? 'host' : 'player';
+            const look = card.out ? 'out' : card.host ? 'host' : 'player';
             if (!drawable || card.look === look) return;
             card.look = look;
-            card.toy.innerHTML = person(name, { crown: card.host }) + (lookOf(name).animal === 'robo' ? '' : mouth(name[0]));
+            card.toy.innerHTML = person(name, { crown: card.host, pale: card.out }) + (lookOf(name).animal === 'robo' ? '' : mouth(name[0]));
         }
 
         function showMic(name, card) {
@@ -132,12 +132,12 @@
                 const name = p.username;
                 const card = cards.get(name) || add(name);
                 card.host = name === host;
+                card.out = p.is_eliminated;
                 draw(name, card);
 
                 const picks = name === picker && !p.is_eliminated;
                 const away = !p.is_connected && !p.is_eliminated;  // only shown: their clock runs on
                 const found = (state === 'hunting' || state === 'round_end') && p.found_current_word && !p.is_eliminated;
-                card.out = p.is_eliminated;
                 card.runs = state === 'hunting' && !picks && !p.is_eliminated && !p.found_current_word;
                 card.bank = p.time_bank;
                 card.since = now;
