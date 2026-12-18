@@ -24,7 +24,7 @@
         <input type="password" name="pin" class="field" placeholder="A 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
         <button type="submit" class="jelly-btn">Keep</button>
     </form>
-    {% include "accounts/google_button.html" with google_text="continue_with" %}
+    {% include "accounts/google_button.html" with google_text="continue_with" google_lock=True %}
 </section>
 {% endif %}
 
@@ -67,7 +67,7 @@
     {% if profile.google_sub %}
     <p class="is-done"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>You sign in with Google.</p>
     {% elif GOOGLE_CLIENT_ID %}
-    {% include "accounts/google_button.html" with google_text="signin_with" %}
+    {% include "accounts/google_button.html" with google_text="signin_with" google_lock=True %}
     <p>Link Google, and you can sign in without your PIN, on any device. Your name and stats stay the same.</p>
     {% endif %}
     {% endif %}

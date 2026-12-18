@@ -327,6 +327,41 @@
     color-scheme: light; /* as Google's page in it: where the two differ, browsers paint white corners behind it */
 }
 
+/* On a profile a padlock of mint lace stands beside it: this way in is safe (letters.js). Its bow drops shut, once */
+.google-sign-in--safe {
+    grid-template-columns: minmax(0, 1fr) 58px;
+    align-items: center;
+    column-gap: 12px;
+}
+
+.google-sign-in--safe .google-error {
+    grid-column: 1 / -1;
+}
+
+.google-lock {
+    height: 58px;
+    cursor: pointer;
+}
+
+@media (max-width: 345px) {
+    .google-sign-in--safe {
+        grid-template-columns: minmax(0, 1fr) 44px;
+        column-gap: 8px;
+    }
+
+    .google-lock {
+        height: 44px;
+    }
+}
+
+.lock__bow {
+    animation: lock-shut 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.6s both;
+}
+
+@keyframes lock-shut {
+    from { transform: translateY(-15px); }
+}
+
 .google-error {
     color: var(--bad);
     font: 600 14px/1.35 Nunito, sans-serif;

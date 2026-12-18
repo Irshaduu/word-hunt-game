@@ -9,7 +9,7 @@
     'use strict';
 
     const {
-        badgeOf, letter, life, lookOf, make, needDefs, person, robo, sound, squish, still, tidyName, turnEyes, whenDrawable,
+        badgeOf, letter, life, lock, lookOf, make, needDefs, person, robo, sound, squish, still, tidyName, turnEyes, whenDrawable,
     } = WordHuntLetters;
     const get = id => document.getElementById(id);
     const all = selector => [...document.querySelectorAll(selector)];
@@ -17,6 +17,7 @@
     const page = document.querySelector('.page');
 
     needDefs();  // the icons at once; the letters wait for their font
+    all('[data-lock]').forEach((el) => { el.innerHTML = lock(); });
     all('.badge').forEach(name => name.style.setProperty('--badge', badgeOf(name.textContent)));
 
     // --- The letters ---
@@ -50,6 +51,8 @@
         sound.wake();
         sound.chime(4);
         squish(toy.firstElementChild, 1.3);
+        const bow = toy.querySelector('.lock__bow');  // the padlock clicks shut once more
+        if (bow && !still()) bow.animate([{ transform: 'translateY(-15px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
     });
 
     const alive = life(page, [() => squish(page.querySelector('.who__letter, .seats .is-you'), 0.6)], [900, 2600]);
