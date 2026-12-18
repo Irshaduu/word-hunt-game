@@ -2,6 +2,7 @@
 Tests for what a player's browser gets: every template, script, style, picture and sound, with the
 comments in them. Most players know whoever made the game only by a nickname, so:
 - nothing in it names them or leads to them: no name, no mail, no link to the code
+- the only pictures are the game's icons
 - nothing is loaded from other websites but Google's, as the privacy page says
 - the link to share is the address the player came by, not one written down here
 """
@@ -16,6 +17,8 @@ LEADS_TO_SOMEONE = ('github', 'gitlab', 'linkedin', 'portfolio', 'irshad', 'moha
 
 # The letters' font and the sign-in button. The last one is only the name of a file format: nothing is loaded from it.
 OTHER_WEBSITES = {'fonts.googleapis.com', 'fonts.gstatic.com', 'accounts.google.com', 'www.w3.org'}
+
+PICTURES = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg', '.ico'}
 
 
 def what_a_browser_gets():
@@ -35,6 +38,11 @@ class NothingLeadsToWhoMadeItTests(SimpleTestCase):
             text = path.read_bytes().lower()
             for word in LEADS_TO_SOMEONE:
                 self.assertNotIn(word.encode(), text, f'{word} in {path.relative_to(settings.BASE_DIR)}')
+
+    def test_the_only_pictures_are_the_games_icons(self):
+        # No test can read what a picture shows, so each new one needs somebody to look at it and add it here.
+        pictures = {path.name for path in what_a_browser_gets() if path.suffix.lower() in PICTURES}
+        self.assertEqual(pictures, {'icon-144x144.png', 'icon-512x512.png', 'icon_1.png'})
 
     def test_pages_load_from_google_and_from_no_other_website(self):
         for path in what_a_browser_gets():
