@@ -1,144 +1,106 @@
 {% extends "game/base.html" %}
 {% load static %}
 
-{% block title %}Game — {{ room_code }} | Word Hunt{% endblock %}
+{# The game: the players at the top (players.js), one line that says what is going on, and the word board. #}
+{# game.js talks to the server and moves everything; winner.js is the end of the game. #}
 
-{% block extra_css %}
-<script>document.documentElement.classList.add('game-page');</script>
-{% endblock %}
+{% block title %}Game — {{ room_code }} | Word Hunt{% endblock %}
+{% block theme_color %}#0c0716{% endblock %}
+{% block icon_font %}{% endblock %}
 
 {% block content %}
-<div class="game-container">
-    <!-- Header: Scoreboard -->
-    <div class="game-header" id="game-header">
-        <div class="header-top">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <span class="header-room-code"><i class="ph-duotone ph-magnifying-glass" style="color: #67E8F9;"></i> {{ room_code }}</span>
-                <!-- Spectator Eye Icon & Count -->
-                <div id="spectator-counter-wrapper" style="display: none; position: relative; cursor: pointer; align-items: center; gap: 4px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 2px 8px; color: #F87171; font-weight: bold; font-size: 0.75rem;">
-                    <i class="ph-duotone ph-eye" style="font-size: 0.9rem; filter: drop-shadow(0 2px 4px rgba(248, 113, 113, 0.3));"></i>
-                    <span id="spectator-count-text">0</span>
-                    
-                    <!-- Spectator Dropdown -->
-                    <div id="spectator-list-dropdown" class="glass-card" style="display: none; position: absolute; top: calc(100% + 8px); left: 0; min-width: 150px; padding: 12px; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); cursor: default; flex-direction: column;">
-                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold;">Spectators</div>
-                        <div id="spectator-list-content" style="display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; color: var(--text-primary); font-size: 0.9rem;">
-                            <!-- Populated by JS -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="voice-slot" id="voice-slot"></div>
-            <button class="btn-exit" onclick="document.getElementById('exit-overlay').classList.add('visible')"><i class="ph-duotone ph-x"></i> Exit</button>
-        </div>
-        <div class="scoreboard" id="scoreboard">
-            <!-- Player cards populated by JS -->
+<main class="game" id="game">
+    <header class="game-top">
+        <span class="game-top__code"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>{{ room_code }}</span>
+        {% if is_spectator %}<span class="game-top__watching">Watching</span>{% endif %}
+        <button type="button" class="pill" id="btn-watchers" aria-expanded="false" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg><span id="watchers-count">0</span><span class="for-reader"> watching</span>
+        </button>
+        <span class="game-top__gap"></span>
+        <div id="voice-slot"></div>
+        <button type="button" class="pill" id="btn-exit"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>Exit</button>
+    </header>
+
+    <ul class="players" id="players" aria-label="Players"></ul>
+
+    <p class="line" id="line" role="status"></p>
+
+    {# The word board. Its words, colours, fonts and places come from the server (words.py) and never change here. #}
+    <div class="board">
+        <div class="board__scroll">
+            <div class="arena" id="arena"></div>
         </div>
     </div>
 
-    <!-- Turn Indicator Banner -->
-    <div class="turn-banner" id="turn-banner">
-        <span id="turn-text"></span>
+    {# The chosen word, for six seconds, and then GO! #}
+    <div class="show" id="show-word" hidden>
+        <p id="show-who"></p>
+        <div class="show__word" id="show-letters"></div>
+        <div class="show__bar"><i></i></div>
+    </div>
+    <div class="show show--go" id="show-go" hidden></div>
+
+    {# Two moments of your own: your turn to pick, and your time is up. #}
+    <div class="show show--me" id="show-turn" hidden>
+        <div class="show__me"></div>
+        <h2>Your turn!</h2>
+        <p>Quick, pick a word!</p>
+    </div>
+    <div class="show show--me is-away" id="show-out" hidden>
+        <div class="show__me"></div>
+        <h2>Time’s up!</h2>
+        <p>Watch the rest of the game.</p>
     </div>
 
-    <!-- The Arena: Word Board -->
-    <div class="arena-wrapper">
-        <div class="arena" id="arena">
-            <!-- Words will be placed here by JS -->
+    <div class="veil" id="veil" hidden></div>
+    <section class="game-ask" id="exit-ask" role="dialog" aria-labelledby="exit-title" hidden>
+        <h2 id="exit-title">Leave the game?</h2>
+        <p>You will be out, and the others play on.</p>
+        <div>
+            <button type="button" class="lace-btn" id="exit-stay">Stay</button>
+            <button type="button" class="jelly-btn" id="exit-leave">Leave</button>
+        </div>
+    </section>
+    <section class="game-ask" id="watchers" aria-labelledby="watchers-title" hidden>
+        <h2 id="watchers-title">Watching this game</h2>
+        <ul id="watchers-list"></ul>
+    </section>
+
+    <div class="toasts" id="toasts" role="log" aria-label="What happens"></div>
+</main>
+
+{# The winner: the top three on their jellies, two buttons to make noise, the rest, and what next. #}
+<section class="win" id="win" aria-labelledby="win-title" data-airhorn="{% static 'game/audio/airhorn.mp3' %}" data-clap="{% static 'game/audio/clap.mp3' %}" hidden>
+    <div class="win__flowers" id="win-flowers" aria-hidden="true"></div>
+    <div class="win__page">
+        <h1 class="win__title" id="win-title"></h1>
+        <p class="win__left" id="win-left"></p>
+        <ol class="podium" id="podium"></ol>
+        {% if not is_spectator %}
+        <div class="noise" id="noise">
+            <button type="button" data-sound="airhorn"><span class="jelly-btn jelly-btn--grape emoji" aria-hidden="true">📣</span>Airhorn</button>
+            <p>Make some noise!<small>Everyone hears it</small></p>
+            <button type="button" data-sound="clap"><span class="jelly-btn jelly-btn--grape emoji" aria-hidden="true">👏</span>Clap</button>
+        </div>
+        {% endif %}
+        <ol class="rest" id="rest" start="4" tabindex="0" aria-label="Everyone else"></ol>
+        <div class="win__next">
+            <button type="button" class="lace-btn" id="btn-home"><svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg>Home</button>
+            {% if not is_spectator %}
+            <button type="button" class="jelly-btn jelly-btn--big" id="btn-again"><svg class="icon" aria-hidden="true"><use href="#icon-again"/></svg><span id="again-text">Play again</span></button>
+            {% endif %}
         </div>
     </div>
-
-    <!-- Word Popup Overlay (6-second display) -->
-    <div class="overlay popup-overlay" id="popup-overlay">
-        <div class="popup-card">
-            <p class="popup-label" id="popup-label">Word chosen by <span id="popup-picker"></span></p>
-            <div class="popup-word" id="popup-word"></div>
-            <div class="popup-timer-bar">
-                <div class="popup-timer-fill" id="popup-timer-fill"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Exit Confirmation Overlay -->
-    <div class="overlay exit-overlay" id="exit-overlay">
-        <div class="exit-card">
-            <h2>Leave Game?</h2>
-            <p>Are you sure you want to exit? You will be eliminated.</p>
-            <div class="exit-actions" style="display: flex; gap: 12px; margin-top: 20px;">
-                <button class="btn btn-secondary" onclick="document.getElementById('exit-overlay').classList.remove('visible')" style="flex: 1; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: white; padding: 10px 16px; font-size: 0.9rem;">Stay</button>
-                <button class="btn btn-primary" id="btn-confirm-leave" style="flex: 1; background: #EF4444; padding: 10px 16px; font-size: 0.9rem;">Leave</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- GO! Animation Overlay -->
-    <div class="overlay go-overlay" id="go-overlay">
-        <div class="go-text">GO!</div>
-    </div>
-
-    <!-- Your Turn To Pick Overlay -->
-    <div class="overlay your-turn-overlay" id="your-turn-overlay">
-        <div class="your-turn-card" style="text-align: center; background: rgba(30,30,45,0.95); padding: 40px; border-radius: 24px; border: 2px solid var(--accent-pink); box-shadow: 0 0 50px rgba(255,107,157,0.4); backdrop-filter: blur(10px);">
-            <div style="font-size: 4rem; margin-bottom: 15px;"><i class="ph-duotone ph-hand-pointing" style="color: var(--accent-pink); filter: drop-shadow(0 4px 12px rgba(255,107,157,0.5)); animation: bounce 1s infinite;"></i></div>
-            <h2 style="font-family: var(--font-display); color: white; font-size: 2.5rem; margin-bottom: 10px;">Your Turn!</h2>
-            <p style="color: var(--text-secondary); font-size: 1.1rem; font-weight: bold;">Quick, pick a word!</p>
-        </div>
-    </div>
-
-    <!-- Eliminated Overlay -->
-    <div class="overlay eliminated-overlay" id="eliminated-overlay">
-        <div class="eliminated-card">
-            <div class="eliminated-icon"><i class="ph-duotone ph-timer" style="color: #F87171; filter: drop-shadow(0 4px 12px rgba(248, 113, 113, 0.4));"></i></div>
-            <h2>Time's Up!</h2>
-            <p>You're out of time. Watch the rest of the game!</p>
-        </div>
-    </div>
-
-    <!-- Game Over Overlay -->
-    <div class="overlay gameover-overlay" id="gameover-overlay">
-        <div class="gameover-card">
-            <div class="confetti-container" id="confetti"></div>
-            <div class="gameover-content">
-                <div class="trophy"><i class="ph-duotone ph-trophy" style="color: #FBBF24; filter: drop-shadow(0 4px 12px rgba(251, 191, 36, 0.5));"></i></div>
-                <h2 class="winner-title" id="winner-title"></h2>
-                <p class="winner-time" id="winner-time"></p>
-
-                <div class="leaderboard" id="leaderboard">
-                    <!-- Populated by JS -->
-                </div>
-
-                <div class="soundboard-section" id="soundboard-section" style="margin-top: 16px; text-align: center;">
-                    <div style="display: flex; gap: 16px; justify-content: center; align-items: center;">
-                        <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; font-weight: bold;">Sounds</div>
-                        <button class="btn-soundboard" id="btn-sound-airhorn" onclick="triggerSound('airhorn')" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: white; cursor: pointer; transition: all 0.2s; font-size: 1.25rem;" title="Airhorn">
-                            📣
-                        </button>
-                        <button class="btn-soundboard" id="btn-sound-clap" onclick="triggerSound('clap')" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: white; cursor: pointer; transition: all 0.2s; font-size: 1.25rem;" title="Clap">
-                            👏
-                        </button>
-                    </div>
-                </div>
-
-                <div class="gameover-actions" style="display: flex; gap: 12px; margin-top: 24px; width: 100%; max-width: 400px; margin-left: auto; margin-right: auto;">
-                    <button class="btn btn-secondary btn-exit-home" id="btn-exit-home" style="flex: 1; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: white; padding: 10px 16px; font-size: 0.9rem;">
-                        <span class="btn-icon"><i class="ph-duotone ph-house"></i></span>
-                        <span class="btn-text">Home</span>
-                    </button>
-                    <button class="btn btn-primary btn-play-again" id="btn-play-again" style="flex: 2; padding: 10px 16px; font-size: 0.9rem;">
-                        <span class="btn-icon"><i class="ph-duotone ph-arrows-clockwise" style="color: #FFF; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));"></i></span>
-                        <span class="btn-text">Play Again</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+</section>
 
 <script>
     const ROOM_CODE = '{{ room_code }}';
     const USERNAME = '{{ username }}';
     const IS_SPECTATOR = {{ is_spectator|yesno:"true,false" }};
 </script>
-<script src="{% static 'game/js/game.js' %}?v=10"></script>
+<script src="{% static 'game/js/letters.js' %}?v=4"></script>
+<script src="{% static 'game/js/players.js' %}?v=1"></script>
+<script src="{% static 'game/js/winner.js' %}?v=1"></script>
+<script src="{% static 'game/js/game.js' %}?v=11"></script>
 {% if voice %}{% include "voice/voice_bar.html" %}{% endif %}
 {% endblock %}

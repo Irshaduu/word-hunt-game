@@ -1,1029 +1,561 @@
 /**
- * Game WebSocket logic for Word Hunt.
- * Handles board rendering, turn management, timer display,
- * word picking/finding, and game over.
+ * The game: who picks, the chosen word, the hunt, and the word board.
+ *
+ * Over /ws/game/<code>/ (GameConsumer in game/consumers.py) it hears everything that happens. The
+ * server keeps the time and the rules; this page only shows them. The players at the top are
+ * players.js, the end of the game is winner.js.
+ *
+ * The board comes first: while people hunt, nothing on the page changes but the clocks.
  */
-
-(function() {
+(function () {
     'use strict';
 
-    // --- State ---
-    let gameState = null;
-    let ws = null;
-    let reconnectAttempts = 0;
-    let reconnectTimer = null;
-    const MAX_RECONNECT = 15;
-    const CLOSE_CANNOT_JOIN = 4004;  // consumers.py: the room can't take this socket, so don't retry
-    let timerInterval = null;
-    let myTimerStart = null;  // local timestamp for smooth countdown
-    let myTimeBank = 100;
-    let isEliminated = false;
-    let isHunting = false;
-    let pickTimerInterval = null;
-    let lastTickSecond = -1;
-    let hasShownEliminatedOverlay = false;
+    const { esc, icon, letter, overlays, person, pick, sound, still, whenDrawable } = WordHuntLetters;
+    const get = id => document.getElementById(id);
 
-    // --- Audio System ---
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
+    const game = get('game');
+    const arena = get('arena');
+    const line = get('line');
 
-    // Preload soundboard audios
-    const soundFiles = {
-        'airhorn': new Audio('/static/game/audio/airhorn.mp3'),
-        'clap': new Audio('/static/game/audio/clap.mp3')
+    let state = '';        // picking, showing, hunting, round_end or game_over (game_manager.py)
+    let people = [];       // everyone in the game, as the server lists them
+    let picker = '';
+    let host = '';
+    let word = '';         // the chosen word, until the next turn
+    let pickEnds = 0;      // when the picker's 20 seconds are up (the wall clock)
+    let ended = false;
+
+    const hidden = () => document.visibilityState === 'hidden';
+    const nameFor = name => (name === USERNAME ? 'You' : name);
+    const mine = () => people.find(p => p.username === USERNAME);   // nobody, for someone who only watches
+    const playing = () => !!mine() && !mine().is_eliminated;
+    const canPick = () => state === 'picking' && playing() && picker === USERNAME;
+    const canHunt = () => state === 'hunting' && playing() && picker !== USERNAME && !mine().found_current_word;
+
+    const players = WordHuntPlayers.mount(get('players'), get('toasts'), { me: USERNAME, onLast: () => play('tick') });
+    const winner = WordHuntWinner.mount({ me: USERNAME, onSound: name => send({ type: 'play_sound', sound: name }) });
+
+    // The letters wait for their font. The board doesn't: its words are only text.
+    whenDrawable(() => {
+        players.redraw();
+        document.querySelectorAll('.show__me').forEach((el) => { el.innerHTML = person(USERNAME); });
+        get('show-go').innerHTML = [['G', 'mint'], ['O', 'sky'], ['!', 'pink']]
+            .map(([ch, colour], i) => `<span style="--i:${i}">${letter(ch, colour, { plain: true })}</span>`).join('');
+    });
+
+    // --- Sounds ---
+    // In a game they matter also long after a touch: your turn, the last seconds. The browser
+    // may want one touch on the page first; that is all it takes.
+
+    sound.stays = true;
+    sound.wake();
+    ['pointerdown', 'click'].forEach(type => document.addEventListener(type, () => sound.wake()));
+
+    const TUNES = {
+        turn() { sound.tone(600, { d: 0.12, v: 0.2 }); sound.tone(800, { d: 0.2, v: 0.2, at: 0.1 }); },
+        tick() { sound.tone(1000, { d: 0.05, v: 0.1, type: 'triangle' }); },
+        showing() { sound.tone(800, { d: 0.12, v: 0.08 }); sound.tone(1200, { d: 0.2, v: 0.08, at: 0.15 }); },
+        go() { sound.chime(4); sound.chime(7); },
+        found() { sound.chime(6); sound.chime(9); },
+        wrong() { sound.tone(200, { d: 0.1, v: 0.06 }); },
+        round() { sound.tone(500, { d: 0.1, v: 0.08 }); sound.tone(500, { d: 0.3, v: 0.08, at: 0.15 }); },
+        out() { sound.tone(300, { to: 100, d: 0.5, v: 0.15, type: 'triangle' }); },
+        over() { [523, 659, 784, 1047].forEach((note, i) => sound.tone(note, { at: i * 0.09, d: 0.5, v: 0.09 })); },
     };
 
-    function initAudio() {
-        if (!audioCtx) audioCtx = new AudioContext();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+    // Behind another app (on a call, most likely) only your own turn is heard, and its last seconds
+    // (countPick). Anything else would only be noise on the call.
+    function play(name) {
+        if (hidden() && name !== 'turn' && name !== 'tick') return;
+        sound.soon(TUNES[name]);
     }
 
-    function playTone(freq, type, duration, vol=0.05) {
-        if (!audioCtx) return;
-        try {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + duration);
-        } catch (e) { }
-    }
+    // --- The connection ---
 
-    function playSound(name) {
-        initAudio();
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        switch(name) {
-            case 'start':
-                // Energetic startup sweep
-                [440, 494, 554, 659, 740, 880].forEach((freq, i) => {
-                    setTimeout(() => playTone(freq, 'sine', 0.15, 0.25), i * 50);
-                });
-                setTimeout(() => playTone(1108, 'square', 0.4, 0.15), 300);
-                break;
-            case 'turn':
-                playTone(600, 'sine', 0.1, 0.2);
-                setTimeout(() => playTone(800, 'sine', 0.2, 0.2), 100);
-                break;
-            case 'tick':
-                playTone(1000, 'triangle', 0.05, 0.1);
-                break;
-            case 'showing':
-                playTone(800, 'sine', 0.1, 0.2);
-                setTimeout(() => playTone(1200, 'sine', 0.2, 0.2), 150);
-                break;
-            case 'round':
-                playTone(500, 'sine', 0.1, 0.2);
-                setTimeout(() => playTone(500, 'sine', 0.3, 0.2), 150);
-                break;
-            case 'eliminated':
-                try {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(300, now);
-                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.5);
-                    gain.gain.setValueAtTime(0.2, now);
-                    gain.gain.linearRampToValueAtTime(0.001, now + 0.5);
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start();
-                    osc.stop(now + 0.5);
-                } catch(e){}
-                break;
-            case 'gameover':
-                // Triumphant Victory Fanfare
-                // Deep bass foundation
-                playTone(130.81, 'sawtooth', 2.0, 0.15); 
-                
-                // Rapid sparkling arpeggio upwards (C major)
-                [261.63, 329.63, 392.00, 523.25, 659.25, 783.99].forEach((freq, i) => {
-                    setTimeout(() => playTone(freq, 'sine', 1.5, 0.1), i * 60);
-                });
-                
-                // Massive final chord rings out
-                setTimeout(() => {
-                    [523.25, 659.25, 783.99, 1046.50].forEach(freq => {
-                        playTone(freq, 'triangle', 2.5, 0.15);
-                    });
-                }, 400);
-                break;
-        }
-    }
+    const CLOSE_CANNOT_JOIN = 4004;  // consumers.py: the room can't take this socket, so don't retry
+    const LONGEST_WAIT = 10000;
+    const TRIES_IN_BACK = 15;        // behind another app it gives up after these; in front, never
+    const LOST_AFTER = 1500;         // a shorter break isn't worth a word
 
-    document.addEventListener('click', () => { if (!audioCtx) initAudio(); }, { once: true });
-
-    // --- WebSocket Setup ---
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.host}/ws/game/${ROOM_CODE}/`;
+    let ws = null;
+    let attempts = 0;
+    let retry = null;
+    let lost = false;        // the line says so
+    let lostTimer = null;
+    let leaving = false;
 
     function connect() {
-        clearTimeout(reconnectTimer);
-        const socket = new WebSocket(wsUrl);
+        clearTimeout(retry);
+        const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${scheme}//${window.location.host}/ws/game/${ROOM_CODE}/`);
         ws = socket;
 
         socket.onopen = () => {
-            console.log('Game WS connected');
-            reconnectAttempts = 0;
-            if (document.visibilityState === 'hidden') send({ type: 'hidden' });
+            attempts = 0;
+            if (hidden()) send({ type: 'hidden' });
         };
 
-        socket.onclose = (e) => {
-            console.log('Game WS closed:', e.code);
+        socket.onclose = (event) => {
             if (socket !== ws) return;  // an older socket that was already replaced
-            stopTimer();
-            if (e.code === CLOSE_CANNOT_JOIN) {
+            if (event.code === CLOSE_CANNOT_JOIN) {
                 // The game is gone (the server restarted, or it ended long ago): the join page says so.
-                window.location.href = `/join/${ROOM_CODE}/`;
+                // Whoever is reading the results keeps them.
+                if (!ended) window.location.href = `/join/${ROOM_CODE}/`;
                 return;
             }
-            if (reconnectAttempts < MAX_RECONNECT) {
-                const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 10000);
-                reconnectAttempts++;
-                reconnectTimer = setTimeout(connect, delay);
-            }
+            // After the end a new socket would only watch the room's next game: Play again goes
+            // straight to the room when there is no connection.
+            if (leaving || ended || (hidden() && attempts >= TRIES_IN_BACK)) return;
+            retry = setTimeout(connect, Math.min(1000 * Math.pow(2, attempts), LONGEST_WAIT));
+            attempts++;
+            if (!lostTimer) lostTimer = setTimeout(() => { lost = true; showLine(); }, LOST_AFTER);
         };
 
-        socket.onerror = (e) => console.error('Game WS error:', e);
-
-        socket.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            handleMessage(data);
-        };
+        socket.onmessage = event => handle(JSON.parse(event.data));
     }
 
-    // Force close WebSocket when leaving the page to prevent ghost connections
-    window.addEventListener('beforeunload', () => {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.close();
-        }
-    });
+    const connected = () => !!ws && ws.readyState === WebSocket.OPEN;
 
-    // Behind another app or a locked screen, the others see "Away"; the game goes on either way.
-    // Back in front: say so, or, if the phone dropped the socket meanwhile, rejoin and resync now
-    // instead of waiting out the back-off.
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-            send({ type: 'hidden' });
-        } else if (!ws || ws.readyState === WebSocket.CLOSED) {
-            reconnectAttempts = 0;
+    function send(message) {
+        if (!connected()) return false;
+        ws.send(JSON.stringify(message));
+        return true;
+    }
+
+    /* Back in front: say so, or reconnect at once if the phone dropped the socket meanwhile. */
+    function comeBack() {
+        if (leaving) return;
+        if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+            attempts = 0;
             connect();
         } else {
             send({ type: 'visible' });
         }
+    }
+
+    // Behind another app or a locked screen, the others see "Away"; the game goes on either way.
+    document.addEventListener('visibilitychange', () => {
+        if (hidden()) send({ type: 'hidden' });
+        else comeBack();
     });
 
-    function send(data) {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify(data));
-        }
-    }
+    window.addEventListener('online', () => {
+        if (!connected()) comeBack();
+    });
 
-    // --- Message Handler ---
-    function handleMessage(data) {
-        console.log('MSG:', data.type, data);
-        switch (data.type) {
+    window.addEventListener('pagehide', () => {
+        leaving = true;
+        if (ws) ws.close();
+    });
+
+    // Back with the browser's Back button: a page it kept from before would show an old game.
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) window.location.reload();
+    });
+
+    function handle(message) {
+        // After the end this page only hears noise and the way back to the room. The room may soon
+        // play its next game, and that is no longer this page's.
+        if (ended && message.type !== 'play_sound' && message.type !== 'redirect_to_lobby') return;
+        switch (message.type) {
             case 'game_state':
-                handleGameState(data);
-                break;
-            case 'presence':
-                // Someone went to another app, or came back. Only the scoreboard changes.
-                if (gameState) gameState.players = data.players;
-                renderScoreboard(data.players, gameState ? gameState.current_picker : '');
-                break;
-            case 'play_sound':
-                handlePlaySound(data);
-                break;
-            case 'word_picked':
-                handleWordPicked(data);
-                break;
-            case 'hunt_start':
-                handleHuntStart(data);
-                break;
-            case 'player_found':
-                handlePlayerFound(data);
-                break;
-            case 'player_eliminated':
-                handlePlayerEliminated(data);
-                break;
-            case 'round_end':
-                handleRoundEnd(data);
+                found();
+                sync(message);
                 break;
             case 'new_turn':
-                handleNewTurn(data);
+                play('round');
+                sync(message);
+                break;
+            case 'presence':
+                // Someone went to another app, or came back. Only their card changes.
+                people = message.players;
+                show();
+                break;
+            case 'word_picked':
+                picked(message);
+                break;
+            case 'hunt_start':
+                hunt(message);
+                break;
+            case 'player_found':
+                someoneFound(message);
+                break;
+            case 'player_eliminated':
+                someoneOut(message);
+                break;
+            case 'round_end':
+                state = 'round_end';
+                people = message.players;
+                show();
                 break;
             case 'game_over':
-                handleGameOver(data);
+                over(message);
+                break;
+            case 'play_sound':
+                winner.cheer(message.sound, message.sender);
                 break;
             case 'redirect_to_lobby':
-                window.location.href = `/lobby/${ROOM_CODE}/`;
+                goToRoom();
                 break;
             case 'spectator_update':
-                handleSpectatorUpdate(data);
-                break;
-            case 'error':
-                console.warn('Server error:', data.message);
+                showWatchers(message.spectators);
                 break;
         }
     }
 
-    // --- Soundboard Logic ---
-    let isSoundboardOnCooldown = false;
-    window.triggerSound = function(soundName) {
-        if (isSoundboardOnCooldown) return;
-        
-        // Visual cooldown
-        isSoundboardOnCooldown = true;
-        const buttons = document.querySelectorAll('.btn-soundboard');
-        buttons.forEach(btn => {
-            btn.style.opacity = '0.5';
-            btn.style.cursor = 'not-allowed';
-            btn.disabled = true;
-        });
-
-        // Send to server
-        send({ type: 'play_sound', sound: soundName });
-
-        // Reset after 2 seconds
-        setTimeout(() => {
-            isSoundboardOnCooldown = false;
-            buttons.forEach(btn => {
-                btn.style.opacity = '1';
-                btn.style.cursor = 'pointer';
-                btn.disabled = false;
-            });
-        }, 2000);
-    };
-
-    function handlePlaySound(data) {
-        const audio = soundFiles[data.sound];
-        if (audio) {
-            // Clone node allows playing overlapping identical sounds easily
-            const clonedAudio = audio.cloneNode();
-            clonedAudio.volume = 0.5; // Don't make it too loud
-            clonedAudio.play().catch(e => console.log('Audio blocked:', e));
-
-            // Show lightweight visual indicator
-            const emoji = data.sound === 'airhorn' ? '📣' : '👏';
-            showToast(`${escapeHtml(data.sender)} ${emoji}`);
-        }
+    /* The connection is back: whatever the line said about it goes. */
+    function found() {
+        clearTimeout(lostTimer);
+        lostTimer = null;
+        lost = false;
     }
 
-    // --- Game State ---
-    function handleGameState(data) {
-        gameState = data;
-        syncMyState(data.players);
-        renderScoreboard(data.players, data.current_picker);
-        renderBoard(data.board);
-        updateTurnBanner(data.current_picker, data.state);
-        setWordClickMode(data.state, data.current_picker);
+    // --- The whole game at once: on (re)connecting, and at each new turn ---
 
-        if (data.spectators) {
-            updateSpectatorsUI(data.spectators);
-        }
-
-        // Restore hunting state on reconnect
-        if (data.state === 'hunting') {
-            const me = data.players.find(p => p.username === USERNAME);
-            if (me && !me.found_current_word && data.current_picker !== USERNAME && !isEliminated) {
-                isHunting = true;
-                myTimeBank = me.time_bank;
-                myTimerStart = Date.now();
-            }
-            startTimer();
-        }
-    }
-
-    function syncMyState(players) {
-        if (typeof IS_SPECTATOR !== 'undefined' && IS_SPECTATOR) return;
-        const me = players.find(p => p.username === USERNAME);
-        if (me) {
-            myTimeBank = me.time_bank;
-            isEliminated = me.is_eliminated;
-            if (isEliminated && !hasShownEliminatedOverlay) {
-                hasShownEliminatedOverlay = true;
-                const el = document.getElementById('eliminated-overlay');
-                el.classList.add('visible');
-                setTimeout(() => el.classList.remove('visible'), 4000);
-            }
-        }
-    }
-
-    // --- Spectators UI ---
-    function handleSpectatorUpdate(data) {
-        if (data.spectators) {
-            updateSpectatorsUI(data.spectators);
-        }
-    }
-
-    function updateSpectatorsUI(spectatorsList) {
-        const wrapper = document.getElementById('spectator-counter-wrapper');
-        const countText = document.getElementById('spectator-count-text');
-        const listContent = document.getElementById('spectator-list-content');
-
-        if (!wrapper || !countText || !listContent) return;
-
-        if (spectatorsList.length > 0) {
-            wrapper.style.display = 'flex';
-            countText.textContent = spectatorsList.length;
-            
-            listContent.innerHTML = '';
-            spectatorsList.forEach(spec => {
-                const row = document.createElement('div');
-                if (spec === USERNAME) {
-                    row.innerHTML = `${escapeHtml(spec)} <span style="color: var(--accent-cyan); font-size: 0.8em;">(You)</span>`;
-                } else {
-                    row.textContent = spec;
-                }
-                listContent.appendChild(row);
-            });
-        } else {
-            wrapper.style.display = 'none';
-            const dropdown = document.getElementById('spectator-list-dropdown');
-            if (dropdown) dropdown.style.display = 'none';
-        }
-    }
-
-    // --- Scoreboard ---
-    function renderScoreboard(players, currentPicker) {
-        const sb = document.getElementById('scoreboard');
-        sb.innerHTML = '';
-
-        players.forEach(p => {
-            const card = document.createElement('div');
-            card.className = 'score-card';
-            if (p.username === currentPicker) card.classList.add('active-picker');
-            if (p.username === USERNAME) card.classList.add('is-you');
-            if (p.is_eliminated) card.classList.add('eliminated');
-            if (p.found_current_word) card.classList.add('found-word');
-            const away = !p.is_connected && !p.is_eliminated;
-            if (away) card.classList.add('is-away');
-
-            const timeClass = p.time_bank <= 10 ? 'time-critical' : p.time_bank <= 30 ? 'time-low' : '';
-
-            card.innerHTML = `
-                <div class="score-name">${escapeHtml(p.username)}${p.username === USERNAME ? ' (you)' : ''}</div>
-                <div class="score-time ${timeClass}" data-player="${escapeHtml(p.username)}">${p.time_bank.toFixed(1)}s</div>
-                ${p.is_eliminated
-                    ? '<div class="score-eliminated">OUT</div>'
-                    : `<div class="score-words">${away ? 'Away' : `${p.words_found} found`}</div>`
-                }
-            `;
-            sb.appendChild(card);
-        });
-    }
-
-    // --- Board Rendering ---
-    function renderBoard(board) {
-        const arena = document.getElementById('arena');
-        arena.innerHTML = '';
-
-        board.forEach(item => {
-            const el = document.createElement('div');
-            el.className = 'arena-word';
-            el.textContent = item.word;
-            el.dataset.word = item.word;
-            el.style.cssText = `
-                left: ${item.x}%;
-                top: ${item.y}%;
-                font-size: ${item.fontSize}px;
-                color: ${item.color};
-                font-family: ${item.font || "'Fredoka', cursive"};
-                transform: translate(-50%, -50%) rotate(${item.rotation}deg) translateZ(0);
-                will-change: transform;
-            `;
-
-            el.addEventListener('click', () => onWordClick(item.word));
-            arena.appendChild(el);
-        });
-    }
-
-    let showingTimerInterval = null;
-
-    function stopShowingTimer() {
-        if (showingTimerInterval) {
-            clearInterval(showingTimerInterval);
-            showingTimerInterval = null;
-        }
-    }
-
-    // --- Turn Banner ---
-    let pickingOverlayShown = false;
-
-    function updateTurnBanner(currentPicker, state) {
-        const banner = document.getElementById('turn-banner');
-        const text = document.getElementById('turn-text');
-        banner.className = 'turn-banner';
-
-        stopPickTimer();
-        stopShowingTimer();
-
-        if (state !== 'picking') {
-            pickingOverlayShown = false;
-        }
-
-        if (state === 'picking') {
-            startPickTimer(currentPicker);
-        } else if (state === 'hunting') {
-            const wordDisplay = gameState && gameState.chosen_word ? `'${gameState.chosen_word.toUpperCase()}'` : 'the word';
-            if (currentPicker === USERNAME) {
-                text.textContent = `😎 You picked ${wordDisplay}. Sit back and watch!`;
-            } else if (typeof IS_SPECTATOR !== 'undefined' && IS_SPECTATOR) {
-                banner.classList.add('hunting');
-                text.textContent = `👀 Spectating... They are finding ${wordDisplay}!`;
-            } else if (isEliminated) {
-                text.textContent = '👀 Watching...';
-            } else {
-                banner.classList.add('hunting');
-                text.textContent = `🔍 FIND ${wordDisplay}! Quick!`;
-            }
-        } else if (state === 'showing') {
-            startShowingTimer(currentPicker);
-        } else if (state === 'round_end') {
-            text.textContent = '✨ Round over! Next turn coming...';
-        } else {
-            text.textContent = '';
-        }
-    }
-
-    function startShowingTimer(currentPicker) {
-        stopShowingTimer();
-        let timeLeft = 6;
-        const banner = document.getElementById('turn-banner');
-        const text = document.getElementById('turn-text');
-        
-        const updateText = () => {
-            const wordDisplay = gameState && gameState.chosen_word ? `'${gameState.chosen_word.toUpperCase()}'` : 'the word';
-            if (currentPicker === USERNAME) {
-                text.textContent = `😎 You picked ${wordDisplay}. Sit back and watch! (${timeLeft}s)`;
-            } else {
-                text.textContent = `👀 Remember ${wordDisplay}... (${timeLeft}s)`;
-            }
-        };
-        
-        updateText();
-        
-        showingTimerInterval = setInterval(() => {
-            timeLeft--;
-            if (timeLeft <= 0) {
-                stopShowingTimer();
-            } else {
-                updateText();
-            }
-        }, 1000);
-    }
-
-    function startPickTimer(currentPicker) {
-        stopPickTimer();
-        let timeLeft = 20;
-        if (gameState && typeof gameState.pick_time_remaining !== 'undefined') {
-            timeLeft = Math.max(0, Math.floor(gameState.pick_time_remaining));
-        }
-        const banner = document.getElementById('turn-banner');
-        const text = document.getElementById('turn-text');
-
-        if (currentPicker === USERNAME && !pickingOverlayShown) {
-            pickingOverlayShown = true;
-            playSound('turn');
-            
-            // Trigger intense visual and haptic feedback
-            const overlay = document.getElementById('your-turn-overlay');
-            if (overlay) {
-                overlay.classList.add('visible');
-                setTimeout(() => overlay.classList.remove('visible'), 2000);
-            }
-            if (navigator.vibrate) {
-                // Vibrate pattern: short pulse, pause, short pulse
-                navigator.vibrate([200, 100, 200]);
-            }
-        }
-
-        const updateText = () => {
-            if (currentPicker === USERNAME) {
-                banner.classList.add('your-turn');
-                text.textContent = `🎯 Your turn! Tap any word to pick it! (${timeLeft}s)`;
-            } else {
-                text.textContent = `⏳ ${currentPicker} is picking a word... (${timeLeft}s)`;
-            }
-        };
-
-        updateText();
-
-        pickTimerInterval = setInterval(() => {
-            timeLeft--;
-            if (timeLeft <= 5 && timeLeft > 0 && timeLeft !== lastTickSecond) {
-                playSound('tick');
-                lastTickSecond = timeLeft;
-            }
-            if (timeLeft <= 0) {
-                stopPickTimer();
-                if (currentPicker === USERNAME && !isEliminated) {
-                    // Auto-pick a random word if time runs out
-                    const words = Array.from(document.querySelectorAll('.arena-word'));
-                    if (words.length > 0) {
-                        const randomWord = words[Math.floor(Math.random() * words.length)].dataset.word;
-                        onWordClick(randomWord);
-                    }
-                }
-            } else {
-                updateText();
-            }
-        }, 1000);
-    }
-
-    function stopPickTimer() {
-        if (pickTimerInterval) {
-            clearInterval(pickTimerInterval);
-            pickTimerInterval = null;
-        }
-    }
-
-    // --- Word Click Mode ---
-    function setWordClickMode(state, currentPicker) {
-        const words = document.querySelectorAll('.arena-word');
-
-        if (typeof IS_SPECTATOR !== 'undefined' && IS_SPECTATOR) {
-            words.forEach(w => w.classList.add('disabled'));
+    function sync(message) {
+        if (ended) return;  // the results stay until their reader is done with them
+        if (message.state === 'lobby') {
+            // Everyone went back to the room while this page was away.
+            goToRoom();
             return;
         }
-
-        if (state === 'picking' && currentPicker === USERNAME && !isEliminated) {
-            // Picker mode: can click any word
-            words.forEach(w => w.classList.remove('disabled'));
-        } else if (state === 'hunting' && currentPicker !== USERNAME && !isEliminated) {
-            // Hunter mode: can click words to find
-            words.forEach(w => w.classList.remove('disabled'));
-        } else {
-            // Spectator / waiting: disable clicks
-            words.forEach(w => w.classList.add('disabled'));
+        state = message.state;
+        people = message.players;
+        picker = message.current_picker || '';
+        host = message.creator || '';
+        word = message.chosen_word || '';
+        pickEnds = Date.now() + (message.pick_time_remaining || 0) * 1000;
+        if (message.spectators) showWatchers(message.spectators);
+        // The word and GO! belong to a turn that is over. "Time's up!" and "Your turn!" stay
+        // their own time: a round often ends right when someone's time runs out.
+        if (covering === get('show-word') || covering === get('show-go')) uncover();
+        if (state === 'game_over') {
+            // It ended while this page was away. The results can be told from the players alone.
+            // Only the winner's seconds can't: the server counts those its own way.
+            const ranked = [...people].sort((a, b) => a.is_eliminated - b.is_eliminated || b.words_found - a.words_found);
+            const left = ranked.find(p => !p.is_eliminated);
+            over({ winner: left ? left.username : null, time_remaining: null, leaderboard: ranked }, true);
+            return;
         }
+        lay(message.board);
+        // Coming back: the word this page had marked is marked again.
+        const chosen = word && wordOnBoard(word);
+        if (chosen && picker === USERNAME) chosen.classList.add('is-chosen');
+        if (chosen && playing() && mine().found_current_word) chosen.classList.add('found');
+        show();
+        // A turn is said once, also to a page that reconnects in the middle of it.
+        const turn = `${picker} ${message.board.length ? message.board[0].word : ''}`;
+        if (canPick() && toldTurn !== turn) {
+            toldTurn = turn;
+            yourTurn();
+        }
+        countPick();
+        tellOut();
     }
 
-    function onWordClick(word) {
-        if (!gameState) return;
-
-        if (gameState.state === 'picking' && gameState.current_picker === USERNAME) {
-            send({ type: 'pick_word', word: word });
-        } else if (isHunting && gameState.current_picker !== USERNAME && !isEliminated) {
-            send({ type: 'found_word', word: word });
-        }
+    /* Each part of the page only changes where something did. */
+    function show() {
+        players.show(people, { picker, host, state });
+        arena.classList.toggle('is-closed', !canPick() && !canHunt());
+        showLine();
     }
 
-    // --- Word Picked (6-second popup) ---
-    function handleWordPicked(data) {
-        playSound('showing');
-        if (gameState) {
-            gameState.state = 'showing';
-            gameState.chosen_word = data.word;
+    // --- The one line that says what is going on ---
+
+    function showLine() {
+        const chosen = `<b>${esc(word)}</b>`;
+        let kind = '';
+        let mark = 'timer';
+        let text = '';
+        let count = false;
+        if (lost) {
+            [mark, text] = ['again', 'Reconnecting…'];
+        } else if (state === 'picking') {
+            count = true;
+            if (canPick()) [kind, mark, text] = ['is-yours', 'tap', 'Your turn! Tap a word'];
+            else text = `<span class="line__name">${esc(picker)}</span>&nbsp;is picking a word…`;
+        } else if (state === 'showing') {
+            [mark, text] = ['eyes', picker === USERNAME ? `You picked ${chosen}` : `Remember ${chosen}`];
+        } else if (state === 'hunting') {
+            if (canHunt()) [kind, mark, text] = ['is-hunt', 'search', `Find ${chosen}!`];
+            else if (playing() && mine().found_current_word) [kind, mark, text] = ['is-found', 'sparkle', 'You found it!'];
+            else if (playing() && picker === USERNAME) [mark, text] = ['eyes', `You picked ${chosen}. Now watch!`];
+            else [mark, text] = ['eyes', `They look for ${chosen}`];
+        } else if (state === 'round_end') {
+            [mark, text] = ['sparkle', 'Round over. Next turn…'];
         }
 
-        updateTurnBanner(data.picker, 'showing');
-        document.querySelectorAll('.arena-word').forEach(w => w.classList.add('disabled'));
-
-        // If picker, highlight the picked word on their board underneath
-        if (data.picker === USERNAME) {
-            document.querySelectorAll('.arena-word').forEach(el => {
-                if (el.dataset.word === data.word) {
-                    el.style.outline = '2px solid rgba(251,191,36,0.6)';
-                    el.style.borderRadius = '8px';
-                }
-            });
+        const html = text && `<span class="line__pill">${icon(mark)}<span class="line__text">${text}</span>${count ? '<i aria-hidden="true"></i>' : ''}</span>`;
+        if (html !== line.dataset.said) {
+            line.dataset.said = html;
+            line.className = `line ${kind}`;
+            line.innerHTML = html;
         }
-
-        // Show the popup overlay to ALL players (including picker)
-        const overlay = document.getElementById('popup-overlay');
-        document.getElementById('popup-picker').textContent = data.picker === USERNAME ? "You" : data.picker;
-        document.getElementById('popup-word').textContent = data.word;
-
-        // Reset and restart the timer bar animation
-        const fill = document.getElementById('popup-timer-fill');
-        fill.style.animation = 'none';
-        fill.offsetHeight; // force reflow
-        fill.style.animation = 'shrink 6s linear forwards';
-
-        overlay.classList.add('visible');
+        writeCount();
     }
 
-    // --- Hunt Start ---
-    function handleHuntStart(data) {
-        playSound('start');
-        // Hide popup
-        document.getElementById('popup-overlay').classList.remove('visible');
+    // --- The picker has 20 seconds ---
 
-        if (gameState) {
-            gameState.state = 'hunting';
-            gameState.players = data.players || gameState.players;
-        }
+    let pickTimer = null;
+    let lastTick = 0;
 
-        // Show GO! animation
-        const goOverlay = document.getElementById('go-overlay');
-        goOverlay.classList.add('visible');
-        setTimeout(() => goOverlay.classList.remove('visible'), 800);
+    const secondsToPick = () => Math.floor((pickEnds - Date.now()) / 1000);
 
-        // Update state
-        syncMyState(data.players || []);
-        renderScoreboard(data.players || [], gameState ? gameState.current_picker : '');
-        updateTurnBanner(gameState ? gameState.current_picker : '', 'hunting');
-
-        // Start hunting if we are a hunter
-        const isSpectator = typeof IS_SPECTATOR !== 'undefined' && IS_SPECTATOR;
-        if (gameState && gameState.current_picker !== USERNAME && !isEliminated && !isSpectator) {
-            isHunting = true;
-            myTimerStart = Date.now();
-
-            // Enable clicking
-            document.querySelectorAll('.arena-word').forEach(w => w.classList.remove('disabled'));
-        } else {
-            // Picker or eliminated — disable
-            document.querySelectorAll('.arena-word').forEach(w => w.classList.add('disabled'));
-        }
-        
-        startTimer();
+    function writeCount() {
+        const count = line.querySelector('i');
+        const seconds = String(Math.max(1, secondsToPick()));
+        if (count && count.textContent !== seconds) count.textContent = seconds;
     }
 
-    // --- Player Found ---
-    function handlePlayerFound(data) {
-        // Update scoreboard
-        if (data.players) {
-            if (gameState) gameState.players = data.players;
-            renderScoreboard(data.players, gameState ? gameState.current_picker : '');
-        }
-
-        // If it's us
-        if (data.username === USERNAME) {
-            isHunting = false;
-            myTimeBank = data.time_bank;
-
-            // Highlight the found word on the board
-            if (gameState && gameState.chosen_word) {
-                highlightWord(gameState.chosen_word);
+    /* Once a second, on the second. At zero the picker's page picks any word, as before. */
+    function countPick() {
+        clearTimeout(pickTimer);
+        if (state !== 'picking') return;
+        const seconds = secondsToPick();
+        if (seconds <= 0) {
+            if (canPick()) {
+                const words = arena.querySelectorAll('.arena-word');
+                if (words.length) send({ type: 'pick_word', word: pick([...words]).dataset.word });
             }
-
-            // Disable further clicking
-            document.querySelectorAll('.arena-word').forEach(w => w.classList.add('disabled'));
-            updateTurnBanner(gameState ? gameState.current_picker : '', 'hunting');
+            return;
         }
-
-        // Flash notification
-        showToast(`${data.username} found it! (${data.time_taken}s)`);
-    }
-
-    function highlightWord(word) {
-        document.querySelectorAll('.arena-word').forEach(el => {
-            if (el.dataset.word === word) {
-                el.classList.add('found');
-            }
-        });
-    }
-
-    // --- Player Eliminated ---
-    function handlePlayerEliminated(data) {
-        if (data.players) {
-            renderScoreboard(data.players, gameState ? gameState.current_picker : '');
+        writeCount();
+        // The last five seconds tick for everyone in front of the game. Behind another app, only
+        // for the picker: someone else's turn is no reason to make noise on a call.
+        if (seconds <= 5 && seconds !== lastTick && (!hidden() || picker === USERNAME)) {
+            lastTick = seconds;
+            play('tick');
         }
+        pickTimer = setTimeout(countPick, pickEnds - Date.now() - seconds * 1000 + 20);
+    }
 
-        if (data.username === USERNAME) {
-            playSound('eliminated');
-            isEliminated = true;
-            isHunting = false;
-            if (!hasShownEliminatedOverlay) {
-                hasShownEliminatedOverlay = true;
-                const el = document.getElementById('eliminated-overlay');
-                el.classList.add('visible');
-                setTimeout(() => el.classList.remove('visible'), 4000);
-            }
-            document.querySelectorAll('.arena-word').forEach(w => w.classList.add('disabled'));
+    // --- The board. Its words, colours, fonts and places come from the server (words.py) ---
+
+    function lay(board) {
+        arena.innerHTML = board.map(w => `<div class="arena-word" data-word="${esc(w.word)}" style="left:${w.x}%;top:${w.y}%;font-size:${w.fontSize}px;color:${esc(w.color)};font-family:${esc(w.font || "'Fredoka', cursive")};transform:translate(-50%,-50%) rotate(${w.rotation}deg)">${esc(w.word)}</div>`).join('');
+    }
+
+    const wordOnBoard = text => [...arena.children].find(el => el.dataset.word === text);
+
+    /* A word on the board does something small: the transform it stands with stays under it. */
+    function nudge(el, frames, duration) {
+        if (still()) return;
+        const base = el.style.transform;
+        el.animate(frames.map(f => ({ transform: `${base} ${f}` })), { duration, easing: 'ease-out' });
+    }
+
+    arena.addEventListener('click', (event) => {
+        const el = event.target.closest('.arena-word');
+        if (!el || arena.classList.contains('is-closed')) return;
+        const tapped = el.dataset.word;
+        if (canPick()) {
+            send({ type: 'pick_word', word: tapped });
+        } else if (canHunt() && word && tapped !== word) {
+            nudge(el, ['translateX(0)', 'translateX(-5px)', 'translateX(5px)', 'translateX(0)'], 220);
+            play('wrong');
+        } else if (canHunt() && send({ type: 'found_word', word: tapped })) {
+            el.classList.add('found');
+            nudge(el, ['scale(1)', 'scale(1.3)', 'scale(1)'], 380);
         }
+    });
 
-        showToast(data.reason === 'left'
-            ? `👋 ${data.username} left the game`
-            : `💀 ${data.username} is out of time!`);
+    // --- What covers the board for a moment: one at a time ---
+
+    let covering = null;
+    let coverTimer = null;
+
+    function cover(el, ms) {
+        uncover();
+        covering = el;
+        el.hidden = false;
+        if (ms) coverTimer = setTimeout(() => uncover(true), ms);
     }
 
-    // --- Round End ---
-    function handleRoundEnd(data) {
-        isHunting = false;
-        stopTimer();
-
-        if (gameState) gameState.state = 'round_end';
-        if (data.players) {
-            renderScoreboard(data.players, gameState ? gameState.current_picker : '');
+    function uncover(slowly) {
+        clearTimeout(coverTimer);
+        const el = covering;
+        covering = null;
+        if (!el) return;
+        if (!slowly || still() || hidden()) {
+            el.hidden = true;
+            return;
         }
-
-        updateTurnBanner('', 'round_end');
-        document.querySelectorAll('.arena-word').forEach(w => w.classList.add('disabled'));
-    }
-
-    // --- New Turn ---
-    function handleNewTurn(data) {
-        playSound('round');
-        gameState = data;
-        isHunting = false;
-        stopTimer();
-        stopPickTimer();
-
-        syncMyState(data.players);
-        renderScoreboard(data.players, data.current_picker);
-        renderBoard(data.board);
-        updateTurnBanner(data.current_picker, data.state);
-        setWordClickMode(data.state, data.current_picker);
-    }
-
-    // --- Game Over ---
-    function handleGameOver(data) {
-        playSound('gameover');
-        isHunting = false;
-        stopTimer();
-        stopPickTimer();
-
-        // Hide eliminated overlay if showing
-        document.getElementById('eliminated-overlay').classList.remove('visible');
-
-        // Build leaderboard
-        const lbEl = document.getElementById('leaderboard');
-        lbEl.innerHTML = '';
-
-        const rankEmojis = ['🥇', '🥈', '🥉', '🥚', '🩲', '💩', '💩', '💩', '💩', '💩'];
-
-        const renderRow = (entry, idx) => {
-            const row = document.createElement('div');
-            row.className = 'lb-row';
-            if (idx === 0) row.classList.add('lb-winner');
-
-            row.innerHTML = `
-                <span class="lb-rank">${rankEmojis[idx] || (idx + 1)}</span>
-                <span class="lb-name">${escapeHtml(entry.username)}${entry.username === USERNAME ? ' (you)' : ''}</span>
-                <div class="lb-stats">
-                    ${entry.is_eliminated
-                        ? '<span class="lb-out">OUT</span>'
-                        : `<span class="lb-time">${entry.time_bank.toFixed(1)}s left</span>`
-                    }
-                    <br><span class="lb-words">${entry.words_found} words found</span>
-                </div>
-            `;
-            return row;
+        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => {
+            if (covering !== el) el.hidden = true;
         };
+    }
 
-        const top5 = data.leaderboard.slice(0, 5);
-        const rest = data.leaderboard.slice(5);
+    // "Your turn!" and "Time's up!" go with a tap, so that tap can't pick a word by mistake.
+    ['show-turn', 'show-out'].forEach(id => get(id).addEventListener('click', () => uncover()));
 
-        top5.forEach((entry, idx) => {
-            lbEl.appendChild(renderRow(entry, idx));
-        });
+    let toldTurn = '';
 
-        if (rest.length > 0) {
-            const toggleBtn = document.createElement('button');
-            toggleBtn.className = 'btn btn-secondary';
-            toggleBtn.style.width = '100%';
-            toggleBtn.style.marginTop = '12px';
-            toggleBtn.style.marginBottom = '8px';
-            toggleBtn.style.padding = '8px';
-            toggleBtn.style.fontSize = '0.9rem';
-            toggleBtn.textContent = 'See More ▼';
+    function yourTurn() {
+        play('turn');
+        cover(get('show-turn'), 2000);
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
 
-            const hiddenContainer = document.createElement('div');
-            hiddenContainer.style.display = 'none';
-            hiddenContainer.style.gap = '8px';
-            hiddenContainer.style.flexDirection = 'column';
-            
-            rest.forEach((entry, idx) => {
-                hiddenContainer.appendChild(renderRow(entry, idx + 5));
-            });
+    /* My time is up: said once. */
+    let toldOut = false;
 
-            toggleBtn.onclick = () => {
-                if (hiddenContainer.style.display === 'none') {
-                    hiddenContainer.style.display = 'flex';
-                    toggleBtn.textContent = 'See Less ▲';
-                } else {
-                    hiddenContainer.style.display = 'none';
-                    toggleBtn.textContent = 'See More ▼';
-                }
-            };
-            
-            lbEl.appendChild(toggleBtn);
-            lbEl.appendChild(hiddenContainer);
+    function tellOut() {
+        const me = mine();
+        if (toldOut || !me || !me.is_eliminated) return;
+        toldOut = true;
+        cover(get('show-out'), 4000);
+    }
+
+    // --- A turn: someone picks, everyone sees the word for six seconds, then the hunt ---
+
+    const WORD_COLOURS = ['pink', 'peach', 'grape', 'sky'];
+
+    /*
+     * The winner page is laid out once, unseen, a second into the first chosen word: the word
+     * covers the board and nobody can tap. A slow phone would otherwise pause at the end, finding
+     * fonts and emoji for the first time (winner.js, rehearse).
+     */
+    let rehearsed = false;
+
+    function rehearse() {
+        if (rehearsed) return;
+        rehearsed = true;
+        setTimeout(() => { if (!ended) winner.rehearse(people); }, 1000);
+    }
+
+    function picked(message) {
+        state = 'showing';
+        word = message.word;
+        picker = message.picker;
+        clearTimeout(pickTimer);
+        play('showing');
+        show();
+        const el = wordOnBoard(word);
+        if (picker === USERNAME && el) el.classList.add('is-chosen');  // the picker sees it under the hunt
+
+        get('show-who').textContent = `${nameFor(picker)} picked`;
+        const letters = get('show-letters');
+        letters.style.setProperty('--n', word.length);
+        letters.setAttribute('aria-label', word);
+        letters.innerHTML = [...word].map((ch, i) => `<span style="--i:${i}">${letter(ch, WORD_COLOURS[i % 4], { plain: true })}</span>`).join('');
+        cover(get('show-word'));
+        rehearse();
+    }
+
+    function hunt(message) {
+        state = 'hunting';
+        people = message.players;
+        play('go');
+        cover(get('show-go'), 800);  // taps go through it to the board
+        show();
+    }
+
+    function someoneFound(message) {
+        people = message.players;
+        const me = message.username === USERNAME;
+        if (me) {
+            const el = wordOnBoard(word);
+            if (el) el.classList.add('found');
+            play('found');
         }
-
-        // Winner info
-        document.getElementById('winner-title').textContent = data.winner
-            ? `${data.winner} Wins!`
-            : 'Game Over!';
-        document.getElementById('winner-time').textContent = data.winner
-            ? `${data.time_remaining}s remaining`
-            : '';
-
-        // Show overlay
-        document.getElementById('gameover-overlay').classList.add('visible');
-
-        // Launch confetti
-        launchConfetti();
+        show();
+        players.toast(message.username, `${me ? 'You' : message.username} found it! ${message.time_taken}s`);
     }
 
-    // --- Timer ---
-    function startTimer() {
-        stopTimer();
-        timerInterval = setInterval(() => {
-            if (gameState && gameState.state !== 'hunting') {
-                stopTimer();
-                return;
-            }
-
-            // Sync all players' timers locally
-            if (gameState && gameState.players) {
-                let minTime = null;
-                gameState.players.forEach(p => {
-                    // Skip the current picker, eliminated players, and those who already found it
-                    if (p.username === gameState.current_picker) return;
-                    if (p.is_eliminated || p.found_current_word) return;
-                    
-                    // Decrement locally
-                    p.time_bank = Math.max(0, p.time_bank - 0.1);
-                    if (minTime === null || p.time_bank < minTime) minTime = p.time_bank;
-                    
-                    const timeEl = document.querySelector(`.score-time[data-player="${escapeHtml(p.username)}"]`);
-                    if (timeEl) {
-                        timeEl.textContent = p.time_bank.toFixed(1) + 's';
-                        timeEl.className = 'score-time';
-                        if (p.time_bank <= 10) timeEl.classList.add('time-critical');
-                        else if (p.time_bank <= 30) timeEl.classList.add('time-low');
-                    }
-                });
-                
-                if (minTime !== null) {
-                    let currentSecond = Math.ceil(minTime);
-                    if (currentSecond <= 5 && currentSecond > 0 && currentSecond !== lastTickSecond) {
-                        playSound('tick');
-                        lastTickSecond = currentSecond;
-                    }
-                }
-            }
-        }, 100);
-    }
-
-    function stopTimer() {
-        if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
+    function someoneOut(message) {
+        people = message.players;
+        show();
+        if (message.username === USERNAME) {
+            play('out');
+            tellOut();
+            return;
         }
+        players.toast(message.username, message.reason === 'left' ? `${message.username} left the game` : `${message.username} is out of time!`);
     }
 
-    // --- Toast Notifications ---
-    let toastContainer = null;
-    function showToast(message) {
-        if (!toastContainer) {
-            toastContainer = document.createElement('div');
-            toastContainer.style.cssText = `
-                position: fixed;
-                bottom: 20px;
-                left: 50%;
-                transform: translateX(-50%);
-                display: flex;
-                flex-direction: column-reverse; /* Newest toasts appear at the bottom */
-                gap: 8px;
-                z-index: 200;
-                align-items: center;
-                pointer-events: none;
-            `;
-            document.body.appendChild(toastContainer);
-        }
+    // --- The end ---
 
-        const toast = document.createElement('div');
-        toast.style.cssText = `
-            background: rgba(0,0,0,0.8);
-            backdrop-filter: blur(10px);
-            color: white;
-            padding: 10px 20px;
-            border-radius: 20px;
-            font-family: var(--font-body);
-            font-size: 0.85rem;
-            font-weight: 600;
-            animation: slideUp 0.3s ease;
-            border: 1px solid rgba(255,255,255,0.1);
-            transition: opacity 0.5s;
-        `;
-        toast.textContent = message;
-        toastContainer.appendChild(toast);
-        
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            setTimeout(() => {
-                toast.remove();
-                if (toastContainer && toastContainer.children.length === 0) {
-                    toastContainer.remove();
-                    toastContainer = null;
-                }
-            }, 500);
-        }, 1000);
+    function over(message, late) {
+        if (ended) return;
+        ended = true;
+        state = 'game_over';
+        clearTimeout(pickTimer);
+        uncover();
+        sheets.close();
+        players.stop();
+        game.hidden = true;
+        winner.show(message);
+        if (!late) play('over');
     }
 
-    // --- Confetti ---
-    function launchConfetti() {
-        const container = document.getElementById('confetti');
-        const colors = ['#FF6B9D', '#C084FC', '#67E8F9', '#FBBF24', '#34D399', '#FB7185', '#818CF8'];
-
-        for (let i = 0; i < 60; i++) {
-            const piece = document.createElement('div');
-            piece.className = 'confetti-piece';
-            piece.style.left = Math.random() * 100 + '%';
-            piece.style.background = colors[Math.floor(Math.random() * colors.length)];
-            piece.style.width = (Math.random() * 8 + 5) + 'px';
-            piece.style.height = (Math.random() * 8 + 5) + 'px';
-            piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
-            piece.style.animationDuration = (Math.random() * 2 + 2) + 's';
-            piece.style.animationDelay = (Math.random() * 1.5) + 's';
-            container.appendChild(piece);
-        }
+    function goToRoom() {
+        if (leaving) return;  // on its way already: once more would start the page again
+        leaving = true;
+        window.location.href = `/lobby/${ROOM_CODE}/`;
     }
 
-    // --- Helpers ---
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+    function goHome() {
+        leaving = true;
+        if (ws) ws.close();
+        window.location.href = '/';
     }
 
-    // Leaving mid-game puts you out at once, as the dialog warns. Going to another app doesn't.
-    const btnConfirmLeave = document.getElementById('btn-confirm-leave');
-    if (btnConfirmLeave) {
-        btnConfirmLeave.addEventListener('click', () => {
-            send({ type: 'leave' });
-            window.location.href = '/';
-        });
-    }
+    get('btn-home').addEventListener('click', goHome);
 
-    // --- Play Again & Home ---
-    const btnHome = document.getElementById('btn-exit-home');
-    if (btnHome) {
-        btnHome.addEventListener('click', () => {
-            window.location.href = '/';
-        });
-    }
-
-    const btnPlayAgain = document.getElementById('btn-play-again');
-    if (btnPlayAgain) {
-        btnPlayAgain.addEventListener('click', () => {
-            if (typeof IS_SPECTATOR !== 'undefined' && IS_SPECTATOR) {
-                window.location.href = '/';
-                return;
-            }
+    const again = get('btn-again');  // not for someone who only watched
+    if (again) {
+        again.addEventListener('click', () => {
+            again.disabled = true;
+            get('again-text').textContent = 'Gathering…';
+            // The server opens the room again and says so. Without an answer, go there anyway:
+            // the room opens itself again for whoever comes back first.
             send({ type: 'play_again' });
-            btnPlayAgain.innerHTML = '<span class="btn-icon"><i class="ph-duotone ph-spinner-gap ph-spin" style="color: #FFF;"></i></span><span class="btn-text">Gathering...</span>';
-            btnPlayAgain.disabled = true;
+            setTimeout(goToRoom, connected() ? 3000 : 0);
         });
     }
 
-    // --- Initialize ---
-    // Spectator dropdown toggle
-    const specWrapper = document.getElementById('spectator-counter-wrapper');
-    const specDropdown = document.getElementById('spectator-list-dropdown');
-    
-    if (specWrapper && specDropdown) {
-        specWrapper.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (specDropdown.style.display === 'none') {
-                specDropdown.style.display = 'flex';
-            } else {
-                specDropdown.style.display = 'none';
-            }
-        });
+    // --- Exit, and the list of who watches: they open over the game, one at a time ---
 
-        document.addEventListener('click', (e) => {
-            if (!specDropdown.contains(e.target) && e.target !== specWrapper && !specWrapper.contains(e.target)) {
-                specDropdown.style.display = 'none';
-            }
-        });
+    const veil = get('veil');
+    const sheets = overlays((open) => {
+        veil.hidden = !open;
+        get('btn-watchers').setAttribute('aria-expanded', String(open === get('watchers')));
+    });
+
+    veil.addEventListener('click', () => sheets.close());
+    get('exit-stay').addEventListener('click', () => sheets.close());
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') sheets.close();
+    });
+
+    // Leaving puts a player out at once, as the question warns. Going to another app doesn't.
+    // Whoever is out already, or only watches, just goes.
+    get('btn-exit').addEventListener('click', () => {
+        if (!playing()) goHome();
+        else sheets.open(get('exit-ask'));
+    });
+
+    get('exit-leave').addEventListener('click', () => {
+        send({ type: 'leave' });
+        goHome();
+    });
+
+    const watchers = get('btn-watchers');
+
+    function showWatchers(names) {
+        watchers.hidden = !names.length;
+        get('watchers-count').textContent = names.length;
+        get('watchers-list').innerHTML = names.map(name => `<li>${esc(nameFor(name))}</li>`).join('');
+        if (!names.length && sheets.now === get('watchers')) sheets.close();
     }
 
-    if (typeof IS_SPECTATOR !== 'undefined' && IS_SPECTATOR) {
-        // Change exit button behavior
-        const btnExit = document.querySelector('.btn-exit');
-        if (btnExit) {
-            btnExit.onclick = () => {
-                if (ws && ws.readyState === WebSocket.OPEN) ws.close();
-                window.location.href = '/';
-            };
-        }
-        
-        // Add spectator badge
-        const headerTop = document.querySelector('.header-top');
-        if (headerTop) {
-            const badge = document.createElement('span');
-            badge.className = 'spectator-badge';
-            badge.style.cssText = 'background: rgba(248, 113, 113, 0.2); color: #F87171; padding: 2px 6px; border-radius: 8px; font-size: 0.75rem; font-weight: bold; margin-left: 8px; border: 1px solid rgba(248, 113, 113, 0.3); display: flex; align-items: center; gap: 4px;';
-            badge.innerHTML = '<i class="ph-duotone ph-monitor-play"></i> Spectating';
-            
-            const roomCodeEl = document.querySelector('.header-room-code');
-            if (roomCodeEl && roomCodeEl.parentNode) {
-                roomCodeEl.parentNode.insertBefore(badge, roomCodeEl.nextSibling);
-            }
-        }
-    }
+    watchers.addEventListener('click', () => {
+        if (sheets.now === get('watchers')) sheets.close();
+        else sheets.open(get('watchers'));
+    });
+
+    /* A small microphone by the letter of everyone in the voice chat (voice/static/voice/voice.js). */
+    window.addEventListener('wordhunt:voice', event => players.voices(event.detail.voices));
 
     connect();
-
 })();
