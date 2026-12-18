@@ -8,7 +8,7 @@
      after --do   runs that line of script, then watches 4 seconds: how many frames came late.
    Also: --slow 4 (a better phone), --wait 8000 (let the page settle longer), --size 412x915, --shot picture.png */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,9 +24,22 @@ if (!exe) throw new Error('No Edge or Chrome found. Put its path in the BROWSER 
 const profile = mkdtempSync(join(tmpdir(), 'slow-phone-'));
 const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
 
+/* The process started above hands over to another one and ends, so stopping it would leave the hidden browser running.
+   Asked over its own line, the browser closes with all its parts; then its empty profile goes too. */
+let port;
+async function close() {
+  if (port) {
+    const line = new WebSocket((await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl);
+    await new Promise(ok => { line.onopen = () => line.send('{"id":1,"method":"Browser.close"}'); line.onclose = line.onerror = ok; setTimeout(ok, 8000); });
+  }
+  proc.kill(); try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* the browser still holds a file: Windows clears its temporary folder in time */ }
+}
+process.on('SIGINT', () => close().finally(() => process.exit(1)));
+
 try {
-  const portFile = join(profile, 'DevToolsActivePort'); for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100); await sleep(200);
-  const port = readFileSync(portFile, 'utf8').split('\n')[0];
+  const portFile = join(profile, 'DevToolsActivePort'); for (let i = 0; i < 300 && !existsSync(portFile); i++) await sleep(100);
+  if (!existsSync(portFile)) throw new Error('The hidden browser did not start within 30 seconds. Is the computer very busy?');
+  await sleep(200); port = readFileSync(portFile, 'utf8').split('\n')[0];
   const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   let id = 0; const waiting = new Map(), errors = [];
@@ -60,4 +73,4 @@ try {
   if (opt.shot) { writeFileSync(opt.shot, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); console.log('picture      ' + opt.shot); }
   if (errors.length) console.log('errors in the page:\n' + errors.join('\n'));
   ws.close();
-} finally { proc.kill(); }
+} finally { await close().catch(() => {}); }
