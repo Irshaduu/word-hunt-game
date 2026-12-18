@@ -130,18 +130,7 @@
                 <section class="part"><h2>Waiting for their answer</h2><ul class="friends">${small('Leo', 'Cancel')}</ul></section><section class="part"><h2>Blocked</h2><ul class="friends">${small('Carl', 'Unblock')}</ul></section></main>`,
         privacy: () => `<main class="page">${back()}<h1 class="page-title">Privacy</h1>
             <header class="calm"><div class="calm__robo is-away" data-robo data-squish></div><h2>Relax, just play.</h2><p>Nobody behind the game watches you, reads your messages or listens to your voice.</p></header>
-            <ul class="promises">${[['🎭', 'Any name is fine', 'Play with a nickname. The game never asks for your real name, photo, email or phone number.'], ['💬', 'Messages disappear', 'What you write in a room is never saved.'], ['🎙️', 'Your voice stays with your friends', 'It goes from phone to phone, and nobody records it.'], ['🍃', 'No ads, no tracking', 'You just play.'], ['👋', 'Go whenever you like', 'Delete your account on your profile, and everything about you is gone.']].map(([e, title, words]) => `<li><span class="emoji" aria-hidden="true">${e}</span><div><b>${title}</b>${words}</div></li>`).join('')}</ul>
-            <details class="past"><summary><span class="past__words">What exactly is saved?</span>${icon('more')}</summary><ul class="exactly">
-                <li><b>Your game name</b>, and when you joined.</li>
-                <li><b>Your PIN</b>, if you use one, scrambled so that nobody can read it.</li>
-                <li><b>With Google sign-in:</b> only a number that tells the game it's you again. Not your email, your name or your photo.</li>
-                <li><b>Your results</b>, and who you played with. Other players can see your game name, results and last games.</li>
-                <li><b>Your friends</b>, friend requests, and people you blocked.</li>
-                <li><b>One cookie</b>, so you stay signed in.</li>
-                <li>Other players can watch a running game. The small eye at the top shows how many do. They hear no voices.</li>
-                <li>Voice goes straight between phones, as in most call apps, so someone very technical in the same call could see your internet address. When two phones can't reach each other, a relay passes the sound on, locked, and keeps nothing.</li>
-                <li>The game lives on Render, its saved data on Neon, and its letters come from Google Fonts. Like for every website, they see technical data such as internet addresses.</li>
-                <li>A guest without a PIN is deleted on signing out, or after a year.</li></ul></details>
+            <ul class="promises">${[['🎭', 'Any name is fine', 'Play with a nickname. The game never asks for your real name, photo, email or phone number.'], ['💬', 'Messages disappear', 'What you write in a room is never saved.'], ['🎙️', 'Your voice stays with your friends', 'It goes from phone to phone, and nobody records it.'], ['📒', 'What is saved', 'Your game name, PIN, results and friends. From Google, only a number to know you again. Others see your name and results.'], ['👋', 'Go whenever you like', 'Delete your account on your profile, and everything about you is gone.'], ['💛', 'Made by one person', 'For friends, their friends and family. No company, no ads, no tracking.']].map(([e, title, words]) => `<li><span class="emoji" aria-hidden="true">${e}</span><div><b>${title}</b>${words}</div></li>`).join('')}</ul>
             <p class="quiet-link">Questions? Ask the friend who sent you the link.</p></main>`,
     };
     function adding() {
@@ -157,7 +146,7 @@
             ['me', 'Your profile', 'You, your numbers and your last games. Tap a game to see who played.', [['', 'You'], ['guest', 'A guest']]],
             ['someone', 'Someone else', 'The same page, with what you can do with them right under the name.', [['', 'A stranger'], ['asks', 'Asked you'], ['sent', 'You asked'], ['friends', 'A friend'], ['blocked', 'Blocked']]],
             ['friends', 'Friends', 'Awake friends stand on top with Play. The others are asleep, as in the room.', [['', 'With friends'], ['none', 'Nobody yet'], ['guest', 'A guest']]],
-            ['privacy', 'Privacy', 'Calm and short. One tap shows exactly what is saved.', []],
+            ['privacy', 'Privacy', 'Six calm promises, and nothing more.', []],
         ];
         document.body.insertAdjacentHTML('beforeend', `<h1>The last pages</h1><p>A model of the pages that still have the old look. Sign-in and ranks are done already: they are part of the home page. Everything here works with the app's own letters and colours.</p>
             <div class="phones">${PHONES.map(([id, title, note, states]) => `<section class="phone"><div class="case"><iframe src="?${id}" title="${title}" loading="lazy"></iframe></div><h2>${title}</h2><p>${note}</p>

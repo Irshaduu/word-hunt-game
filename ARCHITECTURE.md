@@ -128,6 +128,7 @@ The owner asked for a home page with no clutter: nothing to read twice, nothing 
 - **Guest replaced "Try the demo".** A guest picks a free name (the same rules as any name, `accounts/names.py`) and is signed in with no PIN, then lands on the home page like anyone else, or goes on to the room an invite link named. The limits are the demo's: off the leaderboard, no friends, 10 an hour per address.
 - **A guest stays, and can be kept.** The profile page offers a guest a PIN (`set_pin`) or Google (the link a PIN player already had). Either one is a way back in, so `is_guest` goes off: same name, same stats, now on the leaderboard and able to add friends. A guest with neither can't be signed in to again, so two things delete it: signing out (the page asks first), and its sign-in running out after a year (cleared when the next guest is made, never on a timer).
 - **Google's button is Google's.** It draws itself in an iframe at a fixed width, so `google_button.html` measures its place and tells Google that width. The text is "Sign in", the shortest Google offers, so it fits beside Guest on a 320px phone.
+- **For every circle, and not "a children's game".** Family, friends, the office and friends online all play it, parents with their children too. The front page says so with a joke that adults get ("before your friends, your boss and your kids"), and About shows it: four circles, and in the family's a kitten stands beside its mother. It never says "for children": Google doesn't allow its sign-in in apps made mainly for children, laws on children's data would ask for their parents' consent, a room has chat and voice that nobody moderates, and everyone else would take it for a baby game. The words on the board were already chosen for all ages (`test_words.py`).
 - **Signed in, four even buttons** in a grid: Create and Join, then Random match and Practice with Robo. Each label is two short lines, so all four read the same.
 - **The round buttons at the top** each have a small name under them (Menu, Live, Ranks, Friends, Profile).
 - How it looks since December 2026, and how Join works, is in section 14.
@@ -193,7 +194,15 @@ The other pages (choosing a name, waiting for a random match, profiles, friends,
 - **Awake friends stand on top, by CSS alone.** `social/me.js` sets `data-status` on a row, and its order, its closed eyes and its Play button follow. Nothing is moved or drawn again.
 - **A game's day is said in the player's own calendar.** The server sends the moment, and the page turns it into "Today", "Yesterday" or the date, because the server doesn't know where anyone lives.
 - **A second tap sends nothing** for five seconds, so a slow answer from the server can't make two requests or two accounts.
-- **Speed:** left alone, the pages before worked 181 to 269 ms in every second, because their background was drawn again forever. The model of the new ones worked 2 to 18 ms. The built pages are still to be measured, with the laptop plugged in.
+- **Measured the same way**, left alone, in ms of work a second (plugged in, one run each, 18 December 2026). The old pages never rested, because their background was drawn again forever. While scrolling, no frame came late.
+
+| | Before | Now |
+|---|---|---|
+| Choosing a name | 198 | 17 |
+| Waiting for a random match | 269 | 33 |
+| My profile | 196 | 18 |
+| Friends | 181 | 12 |
+| Privacy | 187 | 3 |
 
 ## 15. Private by Design (December 2026)
 
@@ -201,7 +210,8 @@ Most players are online friends from many countries who know whoever made the ga
 
 - **Nothing a browser gets names anyone or links to the code**, comments included. `game/tests/test_private.py` reads every template, script, style, picture and sound. It also fails when a file names a website other than Google's, as the privacy page says there is none.
 - **The repository doesn't say where the game runs**, and not its Google client ID either: that one is in the page's source, so a search for it would lead here. The link to share comes from the address the player came by.
-- **The privacy page is a promise.** Five short ones, and everything that is saved behind one tap. Each was checked against the code; whoever changes what the game saves, sends or loads changes the words too.
+- **The privacy page is a promise.** Six short ones, each checked against the code. Whoever changes what the game saves, sends or loads changes the words too. One of them says what is kept of a Google account, because Google asks every app with its button to say so.
+- **What is saved, exactly:** the game name, when they joined and last signed in; the PIN as a hash, or Google's number; results, and who was in the same game; friends, requests and blocks; a session, for a year. On the phone: the cookies for the session, the forms and a message to show once, and one that Google's button adds. Never saved: chat, voice, pinned messages, who was online. Who else sees internet addresses: Render, Neon and Google's fonts and button, as for any website; for voice, the others in the call, the STUN servers (Google, Cloudflare) and the relay, which can't open the sound.
 - **Deleting an account is the database's work:** every table that points at a player does so with a cascade. The test finds those tables by itself, so one that is added later is checked as well.
 - **What this can't do:** the repository is public, so a technical player could search GitHub for a line of the page's script. Only a private repository would close that.
 

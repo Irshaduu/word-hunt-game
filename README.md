@@ -4,6 +4,8 @@
 
 A real-time, multiplayer word-finding game built with **Django** and **WebSockets**. Designed for quick, low-friction multiplayer sessions during voice calls and casual gatherings, the project prioritizes a "zero-friction" user experience: offering instant home-screen installation via PWA, utilizing lightweight PIN authentication, and featuring 3-letter room codes for verbal sharing.
 
+It looks soft on purpose. It is made for mixed groups: a family call with children in it, friends in several countries, colleagues after work. So anyone must get it in seconds, on any phone. Under the lace is a real-time system with a server that owns the clock, reconnects that lose nothing, peer-to-peer voice, and a bill of $0 a month.
+
 > 🌐 **It is live**, on Render's free plan. Its address isn't here on purpose: see [Private by design](#private-by-design-). If you would like to try it, ask me.
 
 ## Features ✨
@@ -41,7 +43,7 @@ Most players are online friends who know each other by a nickname, so the game k
 - **No trackers, no ads.** Pages load from the game itself and from Google (the font and the sign-in button). A test fails if a file names any other website.
 - **Deleting means deleting.** One button removes everything about a player. A test checks every table that points at players, also ones that are added later.
 - **The game doesn't say who made it, and this page doesn't say where it runs.** Players needn't know the first to trust it, and I needn't give it up to share it. A test reads every file a browser gets, with its comments.
-- **In plain words.** The privacy page has five short promises, and everything that is saved behind one tap. Whoever changes the code changes those words too.
+- **In plain words.** The privacy page is six short promises. Whoever changes the code changes those words too.
 
 ## The $0 System Philosophy 💸
 
