@@ -14,7 +14,7 @@
 <form method="post">
     {% csrf_token %}
     <h1>What should friends call you?</h1>
-    {% if error %}<p class="home-note is-bad" role="alert">{{ error }}</p>{% endif %}
+    {% if error %}<div class="home-note is-bad" role="alert">{{ error }}</div>{% endif %}
     <input type="text" id="username" name="username" class="field" value="{{ name }}" placeholder="Your game name" maxlength="10" aria-label="Your game name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required autofocus>
     <p>Your letter and its animal come from your name. Up to 10 letters or digits, and it can't be changed later.</p>
     <button type="submit" class="jelly-btn jelly-btn--big jelly-btn--wide">Start playing</button>

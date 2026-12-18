@@ -1,4 +1,4 @@
-{# What the server has to say about what was just done. #}
+{# What the server has to say about what was just done. Not a <p>: each page has its own rules for those. #}
 {% for message in messages %}
-<p class="home-note{% if message.tags == 'error' %} is-bad{% endif %}" role="status">{{ message }}</p>
+<div class="home-note{% if message.tags == 'error' %} is-bad{% endif %}" role="status">{{ message }}</div>
 {% endfor %}

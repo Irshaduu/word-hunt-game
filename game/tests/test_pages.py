@@ -58,7 +58,7 @@ class OtherPagesTests(TestCase):
 
     def test_what_the_server_says_is_shown_once(self):
         page = self.client.post(reverse('add_friend'), {'name': 'Nobody'}, follow=True)
-        self.assertContains(page, '<p class="home-note is-bad" role="status">No player is called Nobody.</p>')
+        self.assertContains(page, '<div class="home-note is-bad" role="status">No player is called Nobody.</div>')
         self.assertNotContains(self.page('friends'), 'home-note')
 
     def test_robo_is_offered_but_not_at_once(self):

@@ -4121,7 +4121,7 @@ html, body {
     text-align: center;
 }
 
-.page--name form p:not(.home-note) {
+.page--name form p {
     color: var(--word-soft);
     font: 600 14.5px/1.4 Nunito, sans-serif;
     text-wrap: balance;
