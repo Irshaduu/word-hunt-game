@@ -8,7 +8,7 @@ Render does the rest on every deploy: its build command installs `requirements.t
 
 ## 1. Merge the work
 
-Done: the phases and the room were merged into `main` on 14 December 2026 (pull request #2), and Render deploys `main` on every push. For later work: a branch, a pull request into `main`, merge when the **Tests** check is green.
+Done: the phases and the room were merged into `main` on 14 December 2026 (pull request #2), and the new look on 18 December. For later work: a branch, a pull request into `main`, merge when the **Tests** check is green. Then, on Render, **Manual Deploy → Deploy latest commit**: its auto-deploy is off, so a merge alone changes nothing on the live site.
 
 ## 2. Sign in with Google (Phase 2, about 10 minutes)
 

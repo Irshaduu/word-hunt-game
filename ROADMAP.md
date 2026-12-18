@@ -14,19 +14,20 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 | 5. Voice in games | Talk to up to 3 others during a game | Done; try on two phones |
 | 6. Voice rooms | Rooms where up to 8 people talk | Built, then taken out: the room replaced them |
 | 7. The room | One room to gather, chat, talk and play, like the apps players already use | Done; try on phones |
-| 8. The new look | Squishy Letters: the logo's own letters, alive, on every page | Built on every page; next real phones, then live |
+| 8. The new look | Squishy Letters: the logo's own letters, alive, on every page | Done; try on phones |
 
 ## Where it stands (18 December 2026)
 
-- **Every page has the new look** (branch `squishy-letters`, not merged yet). The room, the home page, the game with its winner, and the last pages (choosing a name, the waiting page, profiles, friends and privacy) are built and approved. The first look and its icon font are gone. The board, the rules and the server's game messages did not change. Section 14 in [ARCHITECTURE.md](ARCHITECTURE.md) says how it works, with the numbers.
-- **Private by design** (the same branch). No pictures of people: Google's is no longer saved, sent or shown. The old voice rooms and their reports are out. Nothing a browser gets leads to whoever made the game, and this repository no longer says where it runs. Section 15 in [ARCHITECTURE.md](ARCHITECTURE.md).
-- **Next:** an evening on real phones, then merge and deploy. **On that deploy two migrations run on the live database**: they delete the saved picture links and the reports for good. For a minute or two before the new version takes over, the old one can't find the picture column, so pages may fail: deploy when nobody plays. **The way back**, if the new version must go: first run `python manage.py migrate game 0004` and `python manage.py migrate voice 0001` against the live database, from this code, then deploy the old commit. Tried on a copy: the column and the table come back empty, and everything else stays.
+- **Every page has the new look** (merged on 18 December 2026). The room, the home page, the game with its winner, and the last pages (choosing a name, the waiting page, profiles, friends and privacy) are built and approved. The first look and its icon font are gone. The board, the rules and the server's game messages did not change. Section 14 in [ARCHITECTURE.md](ARCHITECTURE.md) says how it works, with the numbers.
+- **Private by design** (merged with it). No pictures of people: Google's is no longer saved, sent or shown. The old voice rooms and their reports are out. Nothing a browser gets leads to whoever made the game, and this repository no longer says where it runs. Section 15 in [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Next:** an evening with friends on real phones.
+- **The first deploy of this runs two migrations on the live database**: they delete the saved picture links and the reports for good. For a minute or two before the new version takes over, the old one can't find the picture column, so pages may fail: deploy when nobody plays. **The way back**, if the new version must go: first run `python manage.py migrate game 0004` and `python manage.py migrate voice 0001` against the live database, from this code, then deploy the old commit. Tried on a copy: the column and the table come back empty, and everything else stays.
 - **The look itself** was chosen from live models of six rooms and two whole-app themes. The model, its code and the build guide are in [design/squishy-letters](design/squishy-letters/README.md). `node design/friends.mjs KQZ` fills a room on this computer with pretend friends.
 - **A cleaner home page** (merged on 14 December 2026, pull request #4). Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. A guest stays, and a PIN or Google on the profile page makes the account theirs for good. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. The round buttons at the top have small names under them. On phones the floating words are gone.
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
 - **One room.** The lobby page is now the room: ten places, chat, the host's pinned message, a microphone, Start, and an Invite button that shares a link.
 - **A relay with no card.** Voice can use Metered's free Open Relay (20 GB a month) instead of Cloudflare's. It needs a free Metered account: step 3 in [SETUP.md](SETUP.md).
-- **Merged.** Phases 1–6 and the room went into `main` on 14 December 2026 (pull request #2), and Render deploys `main`.
+- **Merged.** Phases 1–6 and the room went into `main` on 14 December 2026 (pull request #2). Render deploys `main` when somebody presses Deploy; its auto-deploy is off.
 - **Versions are pinned.** Every package has an exact version in `requirements.txt`, and `.python-version` sets Python 3.12 for Render and CI. Nothing was upgraded.
 - Still the owner's, in [SETUP.md](SETUP.md): a nickname address as Google's support email, because players can see it, and the two keys for the no-card voice relay.
 - Still to try for real: voice on two phones over mobile data (with the relay's keys in), and a room of friends for an evening.
@@ -184,7 +185,7 @@ Done when: a room of ten friends on real phones feels smooth and calm, and the o
 
 ## How each phase is built
 
-- `main` always deploys. A phase lands as small commits, and each one passes CI.
+- `main` can always be deployed. A phase lands as small commits, and each one passes CI.
 - Game rules, limits and permissions get tests before the code that uses them.
 - Each phase adds a section to [ARCHITECTURE.md](ARCHITECTURE.md): what was decided and why, with the numbers.
 - Before a phase is merged, its author can explain it without help. For example: what happens when two friend requests cross? When a socket drops in the middle of an invite? Why does voice need TURN?

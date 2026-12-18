@@ -42,4 +42,4 @@ They know the owner only by a nickname. So nothing a browser gets may lead to th
 - With DEBUG on, static URLs aren't hashed, so a browser can keep an old file. Bump the `?v=` on its tag (most have one) when a CSS or JS file changes.
 - Each phase gets tests for its rules, small commits, its section in ARCHITECTURE.md, its status in ROADMAP.md, and the owner's steps in SETUP.md.
 - The git identity on this machine is the owner's: a plain `git commit` works. Add no attribution lines.
-- `main` deploys to Render on every push. Push, merge or open pull requests only when the owner asks.
+- Render deploys `main` only when somebody asks it to (auto-deploy is off), and its build command runs the migrations. Push, merge, open pull requests or deploy only when the owner asks.
