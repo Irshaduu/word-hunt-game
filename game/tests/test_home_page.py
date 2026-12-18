@@ -4,8 +4,12 @@ Tests for the home page (templates/game/home.html), signed in and not:
 - Join sends today's form; what the server says about a room comes back into Join
 - signed out: one form at a time, each to its own address, and Guest beside Google
 - Menu and Ranks are for everyone; Live, Friends and Profile only for someone signed in
+- About shows who plays it: each circle has the letters that home.js draws in it
 """
 
+import re
+
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -104,3 +108,10 @@ class SignedOutHomeTests(TestCase):
         self.assertContains(response, 'data-opens="ranks"')
         for part in ('data-opens="live"', 'data-opens="profile"', 'id="join"', 'id="pwa-install-prompt"'):
             self.assertNotContains(response, part)
+
+    def test_every_circle_in_about_has_its_letters(self):
+        script = (settings.BASE_DIR / 'game/static/game/js/home.js').read_text(encoding='utf-8')
+        drawn = re.findall(r'^        (\w+): \[\[', script[script.index('const CIRCLES'):], flags=re.M)
+        shown = re.findall(r'data-circle="(\w+)"', self.home().content.decode())
+        self.assertEqual(shown, ['family', 'friends', 'office', 'online'])
+        self.assertEqual(drawn, shown)

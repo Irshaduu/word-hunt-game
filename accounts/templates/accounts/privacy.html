@@ -1,7 +1,8 @@
 {% extends "game/page.html" %}
 
-{# Calm first, and everything that is saved behind one tap. All of it has to stay true: whoever changes #}
-{# what the game saves, sends or loads from elsewhere changes these words too. #}
+{# Six calm promises. All of them have to stay true: whoever changes what the game saves, sends or loads #}
+{# from elsewhere changes these words too. The exact list is in ARCHITECTURE.md, section 15. Google wants #}
+{# this page to say what is kept of a Google account. #}
 
 {% block title %}Privacy | Word Hunt{% endblock %}
 
@@ -18,25 +19,10 @@
     <li><span class="emoji" aria-hidden="true">🎭</span><div><b>Any name is fine</b>Play with a nickname. The game never asks for your real name, photo, email or phone number.</div></li>
     <li><span class="emoji" aria-hidden="true">💬</span><div><b>Messages disappear</b>What you write in a room is never saved.</div></li>
     <li><span class="emoji" aria-hidden="true">🎙️</span><div><b>Your voice stays with your friends</b>It goes from phone to phone, and nobody records it.</div></li>
-    <li><span class="emoji" aria-hidden="true">🍃</span><div><b>No ads, no tracking</b>You just play.</div></li>
+    <li><span class="emoji" aria-hidden="true">📒</span><div><b>What is saved</b>Your game name, PIN, results and friends. From Google, only a number to know you again. Others see your name and results.</div></li>
     <li><span class="emoji" aria-hidden="true">👋</span><div><b>Go whenever you like</b>Delete your account on your profile, and everything about you is gone.</div></li>
+    <li><span class="emoji" aria-hidden="true">💛</span><div><b>Made by one person</b>For friends, their friends and family. No company, no ads, no tracking.</div></li>
 </ul>
-
-<details class="past">
-    <summary><span class="past__words">What exactly is saved?</span><svg class="icon" aria-hidden="true"><use href="#icon-more"/></svg></summary>
-    <ul class="exactly">
-        <li><b>Your game name</b>, when you joined, and when you last signed in.</li>
-        <li><b>Your PIN</b>, if you use one, scrambled so that nobody can read it.</li>
-        <li><b>With Google sign-in:</b> only a number that tells the game it's you again. Not your email, your name or your photo.</li>
-        <li><b>Your results</b>, and who you played with. Other players can see your game name, results and last games.</li>
-        <li><b>Your friends</b>, friend requests, and people you blocked.</li>
-        <li><b>Small cookies on your phone</b>, so you stay signed in and the forms are safe. Google's button adds one of its own.</li>
-        <li>Other players can watch a running game. The small eye at the top shows how many do. They hear no voices.</li>
-        <li>Voice goes straight between phones, as in most call apps, so someone very technical in the same call could see your internet address. When two phones can't reach each other, a relay passes the sound on, locked, so that it can't listen.</li>
-        <li>The game lives on Render, its saved data on Neon, and its letters and its Google button come from Google. Like for every website, they see technical data such as internet addresses. So do the helpers that connect phones for voice: Google, Cloudflare and Metered.</li>
-        <li>A guest who never added a PIN or Google is deleted on signing out, or after a year.</li>
-    </ul>
-</details>
 
 <p class="quiet-link">Questions? Ask the friend who sent you the link.</p>
 {% endblock %}

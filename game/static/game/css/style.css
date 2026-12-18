@@ -1096,6 +1096,53 @@ html, body {
     text-align: center;
 }
 
+/* Who plays it: four circles with letters in them, and one word each */
+.circles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    list-style: none;
+}
+
+.circles li {
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    color: var(--word-hello);
+    font: 700 13.5px/1 Nunito, sans-serif;
+}
+
+.circles span {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--place);
+    box-shadow: inset 0 0 0 1.5px var(--place-line);
+}
+
+.circles .animal {
+    position: absolute;
+    bottom: 9px;
+    left: 11px;
+    width: 42px;
+}
+
+.circles .emoji {
+    position: absolute;
+    right: -3px;
+    bottom: -1px;
+    font-size: 21px;
+    line-height: 1;
+}
+
+/* Two in one circle: a kitten in front of its mother, or two friends side by side */
+.circles [data-circle="family"] .animal { bottom: 12px; left: 5px; }
+.circles [data-circle="family"] .animal + .animal { bottom: 7px; left: 33px; width: 25px; }
+.circles [data-circle="friends"] .animal { bottom: 15px; left: 3px; width: 33px; }
+.circles [data-circle="friends"] .animal + .animal { bottom: 11px; left: 29px; }
+
 .about-how {
     padding: 14px 16px;
     border-radius: 18px;
@@ -2115,6 +2162,7 @@ html, body {
     color: var(--word-soft);
     font-size: 14px;
     text-align: center;
+    text-wrap: balance;
 }
 
 /* Only the host sees the pins */
@@ -4218,7 +4266,7 @@ html, body {
     text-align: center;
 }
 
-/* --- Privacy: calm first, and everything that is saved behind one tap --- */
+/* --- Privacy: a sleeping Robo, and six calm promises --- */
 .calm {
     display: grid;
     justify-items: center;
@@ -4284,22 +4332,14 @@ html, body {
     font: 600 17px/1.25 Fredoka, sans-serif;
 }
 
-.exactly {
-    display: grid;
-    gap: 9px;
-    padding: 2px 18px 16px 32px;
-    color: var(--word-hello);
-    font: 600 14.5px/1.5 Nunito, sans-serif;
-}
-
-.exactly b { color: var(--word); }
-
 @media (max-width: 345px) {
     .page { padding-right: 12px; padding-left: 12px; }
     .friend { gap: 8px; }
     .friend .jelly-btn { padding: 0 13px; }
     .answer { padding: 0 11px; font-size: 14px; }
     .past__who { padding-left: 14px; }
+    .circles span { width: 58px; height: 58px; }
+    .circles .animal { margin-left: -3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

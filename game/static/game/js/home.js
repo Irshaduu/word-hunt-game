@@ -105,7 +105,7 @@
     veil.addEventListener('click', over.close);
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') over.close(); });
 
-    const FILLS = { ranks: () => fillRanks(1), live: fillLive };  // what a sheet asks the server for
+    const FILLS = { ranks: () => fillRanks(1), live: fillLive, about: wakeCircles };  // what a sheet does as it opens
 
     home.addEventListener('click', (event) => {
         const opens = event.target.closest('[data-opens]');
@@ -123,6 +123,24 @@
         sheet.focus({ preventScroll: true });  // for the keyboard and a screen reader
         if (FILLS[sheet.id]) FILLS[sheet.id]();
     });
+
+    // Who plays it, in About. A cat with her kitten says "your children too" without a word.
+    const CIRCLES = {
+        family: [['M', 'pink', 'cat'], ['K', 'pink', 'cat']],
+        friends: [['A', 'sky', 'dog'], ['S', 'mint', 'frog']],
+        office: [['B', 'grape', 'bear']],
+        online: [['O', 'peach', 'fox']],
+    };
+
+    /* One circle after another, so that a slow phone never draws them all at once. */
+    function wakeCircles() {
+        all('[data-circle]').forEach((circle, i) => setTimeout(() => {
+            if (!circle.querySelector('svg')) {
+                circle.insertAdjacentHTML('afterbegin', CIRCLES[circle.dataset.circle].map(([ch, colour, animal]) => letter(ch, colour, { animal })).join(''));
+            }
+            squish(circle, 0.8);
+        }, 140 + i * 110));
+    }
 
     async function ask(path, note) {
         note.textContent = 'One moment…';

@@ -4,7 +4,7 @@ Tests for profiles and the privacy page:
 - profiles are for signed-in players; your own name opens your own profile
 - deleting your account removes it and everything about it, in every table, and only when confirmed
 - someone who deleted their account is gone from the others' last games too
-- the privacy page is open to everyone
+- the privacy page is open to everyone, and says what is kept of a Google account
 - a guest keeps their account by setting a PIN on their profile; only a guest can
 """
 
@@ -91,7 +91,9 @@ class ProfileTests(TestCase):
 
 class PrivacyTests(TestCase):
     def test_the_privacy_page_is_open_to_everyone(self):
-        self.assertContains(self.client.get(reverse('privacy')), 'What exactly is saved?')
+        page = self.client.get(reverse('privacy'))
+        self.assertContains(page, 'What is saved')
+        self.assertContains(page, 'From Google, only a number')  # Google wants to read this here
 
 
 class KeepingAGuestAccountTests(TestCase):

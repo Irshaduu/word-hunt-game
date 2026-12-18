@@ -55,7 +55,14 @@
         <button type="button" class="sheet__close" data-closes aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
         <div class="sheet__body">
             <h2 class="sheet__title" id="about-title">Word Hunt game</h2>
-            <p class="about-lead"><b>Simple. Smart. Fun.</b> ✨<br>Play with friends across the globe on a group call, or challenge your cousins during family gatherings!</p>
+            <p class="about-lead"><b>Simple. Smart. Fun.</b> ✨</p>
+            {# Who plays it. home.js draws the letters when the sheet opens: in the family, a small one beside a big one. #}
+            <ul class="circles" aria-label="Play it with">
+                <li><span data-circle="family"></span>Family</li>
+                <li><span data-circle="friends"></span>Friends</li>
+                <li><span data-circle="office"><i class="emoji">💼</i></span>Office</li>
+                <li><span data-circle="online"><i class="emoji">🌍</i></span>Online</li>
+            </ul>
             <div class="about-how">
                 <h3>🎮 How to play</h3>
                 <ul>
@@ -85,5 +92,5 @@
 </main>
 
 <script src="{% static 'game/js/letters.js' %}?v=5"></script>
-<script src="{% static 'game/js/home.js' %}?v=2"></script>
+<script src="{% static 'game/js/home.js' %}?v=3"></script>
 {% endblock %}
