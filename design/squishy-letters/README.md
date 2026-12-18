@@ -92,7 +92,7 @@ What made the difference, and must stay true in the game:
 6. **No `backdrop-filter`, no `filter` on things that move, nothing animated but `transform` and `opacity`.** Today's pages break this: `gradientShift` redraws the background of every page but the game, forever; `confettiFall` moves 60 pieces with `top`; `shrink` animates a width; and blur sits in 14 places. The new look has no use for any of them.
 7. **In the game the word board comes first.** Make each player's card once, then change only its number and classes. Today `renderScoreboard` builds all cards again at every event, which would draw every letter again. Give the clock a box of fixed size (`contain: strict`).
 8. **A hidden page does nothing:** stop the pile and the timer when the page goes behind another app.
-9. **No pictures and no libraries.** The whole look is code, about 29 KB zipped for all four screens (the room alone 18 KB), and cached for good by its hashed name. The airhorn sound alone is 47 KB, so Render's 5 GB are safe.
+9. **No pictures and no libraries.** The whole look is code, about 29 KB zipped for all four screens (the room alone 18 KB), and cached for good by its hashed name. The clap's sound alone is 79 KB, so Render's 5 GB are safe.
 10. **`prefers-reduced-motion`:** the letters just stand there. No flights, no confetti.
 
 Measure before and after each step, on the running page:

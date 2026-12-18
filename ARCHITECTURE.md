@@ -36,11 +36,11 @@ The game uses two complementary audio strategies:
 
 **Procedural Audio (Web Audio API):** All core game sound effects — the start fanfare, countdown ticks, elimination buzzer, and victory chord — are synthesized mathematically in real-time using the browser's native **Web Audio API**. This requires zero audio files, adds zero latency, and reduces the application's static footprint.
 
-**Soundboard (Static `.mp3` Files):** The post-game soundboard (Airhorn, Clap) uses two small, compressed `.mp3` files served directly from WhiteNoise as static assets. This choice was made because these sounds are intended to replicate realistic, recognizable audio effects that are not feasible to synthesize with the Web Audio API's oscillator model. Since December 2026 they load when the game ends, from their hashed addresses, so a browser keeps them for good. Before, every game page fetched both (128 KB) under a plain address that browsers check again after a minute. They are decoded once and played through the Web Audio API too: an iPhone wants a tap of its own for every `<audio>` it plays, so a friend's airhorn was silent there.
+**Soundboard (a duck and a clap):** After a game, everyone can make noise. The clap is a compressed `.mp3` file served by WhiteNoise, because real applause is not feasible to synthesize. It loads when the game ends, from its hashed address, so a browser keeps it for good, and it is decoded once and played through the Web Audio API too: an iPhone wants a tap of its own for every `<audio>` it plays, so a friend's noise was silent there. The duck is made in code (`winner.js`): a falling buzz through the shapes of a beak, five quacks that get shorter and quieter, as ducks really laugh. It took the place of an air horn (December 2026), which annoyed: a 47 KB file that blared for almost three seconds. The duck is soft, a little higher or lower every time, and nothing to load.
 
 **When sounds play.** The game's own sounds come from `sound` in `letters.js`. Elsewhere they play only for a few seconds after a touch, so a phone lying on the table stays quiet. In the game (`sound.stays`) they are heard any time, as before, except behind another app: there only your own turn and its last seconds sound, as the player is most likely on a call.
 
-The two systems co-exist cleanly: the Web Audio API handles all in-game real-time audio, and the static files handle the post-game social soundboard.
+The two systems co-exist cleanly: the Web Audio API handles all in-game real-time audio, and one static file is the clap after it.
 
 ## 5. Real-Time Reconnection Strategy
 
@@ -55,13 +55,13 @@ Real-world mobile networks are flaky. To handle this:
 
 ## 6. Soundboard Architecture & Spam Prevention
 
-The post-game soundboard allows all players in a room to trigger shared sound effects (Airhorn 📣, Clap 👏) that every connected client hears simultaneously. The design prioritizes fun without compromising server performance:
+The post-game soundboard allows all players in a room to trigger shared sound effects (Quack 🦆, Clap 👏) that every connected client hears simultaneously. The design prioritizes fun without compromising server performance:
 
 - **Transport:** Sound trigger events use the existing game WebSocket connection (`game_{room_code}` channel group). No new connections or infrastructure is required.
 - **Server-Side Rate Limiting:** Each `GameConsumer` instance tracks `self.last_sound_time`. If a player sends a `play_sound` message within **2 seconds** of their last one, the server silently discards it. This makes spam physically impossible regardless of client-side behavior.
-- **Allowlisting:** The server only broadcasts sounds whose names are in the explicit allowlist `['airhorn', 'clap']`, preventing injection of arbitrary sound names.
+- **Allowlisting:** The server only broadcasts sounds whose names are in the explicit allowlist `['airhorn', 'clap']`, preventing injection of arbitrary sound names. (The duck kept the name of the air horn, so the server didn't change.)
 - **Client-Side UX:** The soundboard buttons are visually disabled for 2 seconds after each press, providing immediate feedback and discouraging repeated tapping.
-- **Playback:** Each sound is decoded once when the game ends, and every play starts a new source on the game's audio context, so sounds from different players overlap without conflict (`winner.js`).
+- **Playback:** The clap is decoded once when the game ends. Every noise starts new sources on the game's audio context, so sounds from different players overlap without conflict (`winner.js`).
 - **Attribution:** A friend's sound flies up from its button with the friend's name (`winner.js`, December 2026). It was a toast for a second.
 
 ## 7. Sign in with Google
