@@ -123,10 +123,10 @@ class KeepingAGuestAccountTests(TestCase):
         self.client.post(reverse('login'), {'username': 'gus', 'pin': 'ab12'})
         self.assertEqual(int(self.client.session['_auth_user_id']), self.gus.id)
 
-    def test_a_pin_that_is_empty_or_too_long_is_refused(self):
-        for pin in ('', '12345'):
+    def test_a_pin_that_is_not_four_long_is_refused(self):
+        for pin in ('', 'ab1', '12345'):
             page = self.client.post(reverse('set_pin'), {'pin': pin}, follow=True)
-            self.assertContains(page, 'PIN must be maximum 4 characters')
+            self.assertContains(page, 'A PIN needs 4 letters or numbers')
         self.gus.refresh_from_db()
         self.assertTrue(self.gus.profile.is_guest)
         self.assertFalse(self.gus.has_usable_password())

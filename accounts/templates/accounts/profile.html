@@ -21,7 +21,7 @@
     <p>With a PIN (4 letters or numbers){% if GOOGLE_CLIENT_ID %} or Google{% endif %} you can come back any time, be on the leaderboard and add friends.</p>
     <form method="post" action="{% url 'set_pin' %}" class="beside">
         {% csrf_token %}
-        <input type="password" name="pin" class="field" placeholder="New PIN" aria-label="New PIN: 4 letters or numbers" maxlength="4" autocomplete="off" required>
+        <input type="password" name="pin" class="field" placeholder="New PIN" aria-label="New PIN: 4 letters or numbers" minlength="4" maxlength="4" autocomplete="off" required>
         <button type="submit" class="jelly-btn">Keep</button>
     </form>
     {% include "accounts/google_button.html" with google_text="continue_with" google_lock=True %}
