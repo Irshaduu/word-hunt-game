@@ -109,15 +109,6 @@
     font: 600 14.5px/1.3 Nunito, sans-serif;
 }
 
-/* A picture from Google never lies on a letter: it stands by the words */
-.photo {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    object-fit: cover;
-    box-shadow: 0 0 0 2px var(--edge);
-}
 
 /* --- The numbers --- */
 .numbers {
@@ -304,10 +295,6 @@
     text-overflow: ellipsis;
 }
 
-.friend__name .photo {
-    width: 20px;
-    height: 20px;
-}
 
 /* Online, in a game, or offline: me.js keeps data-status right while the page is open */
 .friend__state {
@@ -669,29 +656,80 @@
 
 .robo-offer__face { width: 46px; }
 
-/* --- Privacy: only to read --- */
-.prose {
+/* --- Privacy: calm first, and everything that is saved behind one tap --- */
+.calm {
     display: grid;
-    gap: 12px;
-    max-width: 560px !important;
+    justify-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.calm__robo {
+    position: relative;
+    width: 112px;
+}
+
+.calm__robo::after {
+    content: 'zz';
+    position: absolute;
+    top: 2px;
+    right: -15px;
+    color: var(--word-faint);
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.calm h2 {
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.calm p {
+    max-width: 330px;
     color: var(--word-hello);
-    font: 600 15.5px/1.55 Nunito, sans-serif;
+    font: 600 16px/1.45 Nunito, sans-serif;
+    text-wrap: balance;
 }
 
-.prose h2 {
-    margin-top: 10px;
-    color: var(--word);
-    font: 600 20px/1.2 Fredoka, sans-serif;
-}
-
-.prose ul {
+.promises {
     display: grid;
     gap: 8px;
-    padding-left: 20px;
+    list-style: none;
 }
 
-.prose b { color: var(--word); }
-.prose a { color: var(--pin); }
+.promises li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+}
+
+.promises .emoji {
+    flex: none;
+    font-size: 27px;
+    line-height: 1;
+}
+
+.promises b {
+    display: block;
+    color: var(--word);
+    font: 600 17px/1.25 Fredoka, sans-serif;
+}
+
+.exactly {
+    display: grid;
+    gap: 9px;
+    padding: 2px 18px 16px 32px;
+    color: var(--word-hello);
+    font: 600 14.5px/1.5 Nunito, sans-serif;
+}
+
+.exactly b { color: var(--word); }
 
 @media (max-width: 345px) {
     .page { padding-right: 12px; padding-left: 12px; }
@@ -743,7 +781,6 @@
     // Three icons the app doesn't have yet. They join the others in letters.js.
     const svg = (inside, stroke = 1.9) => `<svg class="icon" viewBox="0 0 24 24" style="stroke-width:${stroke}" aria-hidden="true">${inside}</svg>`;
     const DOTS = svg('<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></g>');
-    const PHOTO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23f3b78a'/%3E%3Ccircle cx='20' cy='16' r='8' fill='%23fff3e6'/%3E%3Cpath d='M4 40c2-11 9-15 16-15s14 4 16 15' fill='%234a7fd6'/%3E%3C/svg%3E";
 
     const badge = (name, tag = 'b', more = '') => `<${tag} class="badge" style="--badge:${badgeOf(name)}" ${more}>${esc(name)}</${tag}>`;
     const face = name => `<span data-letter="${esc(name)}"></span>`;
@@ -759,14 +796,14 @@
     const PAST = [past(1, 6, 7, 42, 'Today', ['Leo', 'Yuki', 'Mina', 'Kai', 'Ravi']), past(3, 6, 4, 0, 'Yesterday', ['Bea', 'Ravi', 'Gus', 'Mina', 'Noor']), past(1, 2, 3, 61, '14 Dec', ['Noor']), past(5, 10, 3, 0, '12 Dec', ['Valentina', 'Bea', 'Kai', 'Leo', 'Gus', 'Rosa', 'Theo', 'Hana', 'Yuki']), past(6, 8, 1, 0, '18 Nov', ['Gus', 'Valentina', 'Ravi', 'Theo', 'Kai', 'Bea', 'Mina'])].join('');
     const numbers = (a, b, c) => `<ul class="numbers"><li><b>${a}s</b>earned</li><li><b>${b}</b>games</li><li><b>${c}</b>wins</li></ul>`;
     const places = list => `<ul class="me-places">${list.map((n, i) => `<li><span class="emoji">${MEDALS[i]}</span> ${n}</li>`).join('')}</ul>`;
-    const who = (name, line, photo) => `<header class="who"><div class="who__letter" data-letter="${name}" data-squish></div>${badge(name, 'h1', '').replace('class="badge"', 'class="badge who__name"')}<p class="who__line">${photo ? `<img class="photo" src="${PHOTO}" alt="">` : ''}${line}</p></header>`;
+    const who = (name, line) => `<header class="who"><div class="who__letter" data-letter="${name}" data-squish></div>${badge(name, 'h1', '').replace('class="badge"', 'class="badge who__name"')}<p class="who__line">${line}</p></header>`;
     const google = words => `<div class="google-model"><b>G</b>${words}</div>`;
     const account = `<section class="part"><h2>Account</h2>${google('Link Google')}<p>Then you can sign in without your PIN, on any device. Your name and stats stay the same.</p>
         <a href="#" class="lace-btn lace-btn--wide">Sign out</a>
         <details class="gone-for-good"><summary>Delete my account</summary><div>This deletes your name, stats and game history for good. It can't be undone.<button type="button" class="answer">Delete everything</button></div></details></section>`;
 
-    const friend = (name, status, right, photo) => `<li class="friend" data-friend="${name}" data-status="${status}"><span class="friend__face" data-letter="${name}"></span>
-        <a class="friend__who" href="#"><span class="friend__name">${badge(name)}${photo ? `<img class="photo" src="${PHOTO}" alt="">` : ''}</span><span class="friend__state" data-friend="${name}" data-status="${status}"></span></a>${right}</li>`;
+    const friend = (name, status, right) => `<li class="friend" data-friend="${name}" data-status="${status}"><span class="friend__face" data-letter="${name}"></span>
+        <a class="friend__who" href="#"><span class="friend__name">${badge(name)}</span><span class="friend__state" data-friend="${name}" data-status="${status}"></span></a>${right}</li>`;
     const play = `<button type="button" class="jelly-btn friend__play">Play</button>`;
     const asks = name => `<li class="friend"><span class="friend__face" data-letter="${name}"></span><a class="friend__who" href="#"><span class="friend__name">${badge(name)}</span></a>
         <button type="button" class="answer answer--yes">Accept</button><button type="button" class="answer">Decline</button></li>`;
@@ -781,7 +818,7 @@
     };
 
     const PAGES = {
-        name: () => `<main class="page page--name"><div class="who"><div class="who__letter" id="you"></div><p class="who__line"><img class="photo" src="${PHOTO}" alt="">Signed in with Google</p></div>
+        name: () => `<main class="page page--name"><div class="who"><div class="who__letter" id="you"></div><p class="who__line">Signed in with Google. Any nickname is fine.</p></div>
             <form><h1>What should friends call you?</h1><input class="field" id="name" value="Amelia" maxlength="10" aria-label="Your game name" autocomplete="off" spellcheck="false">
             <p>Your letter and its animal come from your name. Up to 10 letters or digits, and it can't be changed later.</p>
             <button type="button" class="jelly-btn jelly-btn--big jelly-btn--wide">Start playing</button></form></main>`,
@@ -797,7 +834,7 @@
                 <section class="part"><a href="#" class="lace-btn lace-btn--wide">Sign out</a></section><a href="#" class="quiet-link">Privacy</a></main>`
             : `<main class="page">${back()}${who('Asha', 'Rank #14 · here since October 2026')}${numbers(1284, 33, 12)}${places([12, 9, 6, 4, 2])}
                 <section class="part"><h2>Last games</h2>${PAST}</section>${account}<a href="#" class="quiet-link">Privacy</a></main>`,
-        someone: () => `<main class="page">${back()}${who('Noor', 'Rank #8 · here since November 2026', state === 'friends')}<div class="with-them">${WITH[state] || WITH['']}</div>
+        someone: () => `<main class="page">${back()}${who('Noor', 'Rank #8 · here since November 2026')}<div class="with-them">${WITH[state] || WITH['']}</div>
             ${numbers(1902, 41, 19)}${places([19, 7, 5, 6, 4])}<section class="part"><h2>Last games</h2>${past(1, 6, 8, 55, 'Today', ['Asha', 'Bea', 'Leo', 'Kai', 'Ravi'])}${past(2, 2, 3, 0, '14 Dec', ['Asha'])}${past(4, 5, 2, 0, '9 Dec', ['Gus', 'Rosa', 'Valentina', 'Theo'])}</section></main>`,
         friends: () => state === 'guest'
             ? `<main class="page page--wait">${back()}<h1 class="page-title">Friends</h1><div class="who" style="margin-top:0"><div class="who__letter" data-letter="Guesty"></div></div>
@@ -806,12 +843,23 @@
             ? `<main class="page">${back()}<h1 class="page-title">Friends</h1>${adding()}<div class="who" style="margin-top:34px"><div class="who__letter" data-letter="Asha"></div><p style="max-width:280px;color:var(--word-hello);font-size:17px;line-height:1.4">No friends yet. Add someone by their game name, or tap a name in your last games.</p></div></main>`
             : `<main class="page">${back()}<h1 class="page-title">Friends</h1>${adding()}
                 <section class="part"><h2>They want to be friends <small>2</small></h2><ul class="friends">${asks('Yuki')}${asks('Theo')}</ul></section>
-                <section class="part"><h2>Your friends <small>7</small></h2><ul class="friends">${friend('Gus', 'offline', dots(['Remove friend', 'Block']))}${friend('Hana', 'in_game', play + dots(['Remove friend', 'Block']), true)}${friend('Kai', 'online', play + dots(['Remove friend', 'Block']))}${friend('Mina', 'online', play + dots(['Remove friend', 'Block']))}${friend('Mwmwmwmwmw', 'offline', dots(['Remove friend', 'Block']))}${friend('Rosa', 'offline', dots(['Remove friend', 'Block']))}${friend('Valentina', 'offline', dots(['Remove friend', 'Block']), true)}</ul></section>
+                <section class="part"><h2>Your friends <small>7</small></h2><ul class="friends">${friend('Gus', 'offline', dots(['Remove friend', 'Block']))}${friend('Hana', 'in_game', play + dots(['Remove friend', 'Block']))}${friend('Kai', 'online', play + dots(['Remove friend', 'Block']))}${friend('Mina', 'online', play + dots(['Remove friend', 'Block']))}${friend('Mwmwmwmwmw', 'offline', dots(['Remove friend', 'Block']))}${friend('Rosa', 'offline', dots(['Remove friend', 'Block']))}${friend('Valentina', 'offline', dots(['Remove friend', 'Block']))}</ul></section>
                 <section class="part"><h2>Waiting for their answer</h2><ul class="friends">${small('Leo', 'Cancel')}</ul></section><section class="part"><h2>Blocked</h2><ul class="friends">${small('Carl', 'Unblock')}</ul></section></main>`,
-        privacy: () => `<main class="page">${back()}<h1 class="page-title">Privacy</h1><article class="prose"><p>Word Hunt is a free game made by one person. It keeps as little about you as it can.</p><h2>What it keeps</h2><ul>
-            <li><b>Your game name</b>, and when you joined.</li><li><b>Your PIN</b>, if you use one, stored only as a one-way hash.</li><li><b>Your Google account ID and the link to your Google profile picture</b>, if you sign in with Google. Not your email address: the game never stores it.</li>
-            <li><b>Your games</b>: places, words found, seconds left, and who you played with.</li><li><b>Your friends</b>, friend requests and the people you block.</li><li><b>A sign-in cookie</b>, so you stay signed in. There are no ad or tracking cookies.</li></ul>
-            <h2>Voice</h2><p>Voice chat in games goes straight between players' devices. It is never recorded or stored. Room text chat isn't stored either.</p><h2>Who sees it</h2><p>Signed-in players can see your name, picture, stats and recent games. Nothing is sold or shared with advertisers.</p></article></main>`,
+        privacy: () => `<main class="page">${back()}<h1 class="page-title">Privacy</h1>
+            <header class="calm"><div class="calm__robo is-away" data-robo data-squish></div><h2>Relax, just play.</h2><p>Nobody behind the game watches you, reads your messages or listens to your voice.</p></header>
+            <ul class="promises">${[['🎭', 'Any name is fine', 'Play with a nickname. The game never asks for your real name, photo, email or phone number.'], ['💬', 'Messages disappear', 'What you write in a room is never saved.'], ['🎙️', 'Your voice stays with your friends', 'It goes from phone to phone, and nobody records it.'], ['🍃', 'No ads, no tracking', 'You just play.'], ['👋', 'Go whenever you like', 'Delete your account on your profile, and everything about you is gone.']].map(([e, title, words]) => `<li><span class="emoji" aria-hidden="true">${e}</span><div><b>${title}</b>${words}</div></li>`).join('')}</ul>
+            <details class="past"><summary><span class="past__words">What exactly is saved?</span>${icon('more')}</summary><ul class="exactly">
+                <li><b>Your game name</b>, and when you joined.</li>
+                <li><b>Your PIN</b>, if you use one, scrambled so that nobody can read it.</li>
+                <li><b>With Google sign-in:</b> only a number that tells the game it's you again. Not your email, your name or your photo.</li>
+                <li><b>Your results</b>, and who you played with. Other players can see your game name, results and last games.</li>
+                <li><b>Your friends</b>, friend requests, and people you blocked.</li>
+                <li><b>One cookie</b>, so you stay signed in.</li>
+                <li>Other players can watch a running game. The small eye at the top shows how many do. They hear no voices.</li>
+                <li>Voice goes straight between phones, as in most call apps, so someone very technical in the same call could see your internet address. When two phones can't reach each other, a relay passes the sound on, locked, and keeps nothing.</li>
+                <li>The game lives on Render, its saved data on Neon, and its letters come from Google Fonts. Like for every website, they see technical data such as internet addresses.</li>
+                <li>A guest without a PIN is deleted on signing out, or after a year.</li></ul></details>
+            <p class="quiet-link">Questions? Ask the friend who sent you the link.</p></main>`,
     };
     function adding() {
         return `<form class="beside"><div class="name-field"><input class="field" id="add" placeholder="Add a friend by name" maxlength="10" aria-label="Their game name" autocomplete="off" spellcheck="false"></div><button type="button" class="jelly-btn">Add</button></form>`;
@@ -826,7 +874,7 @@
             ['me', 'Your profile', 'You, your numbers and your last games. Tap a game to see who played.', [['', 'You'], ['guest', 'A guest']]],
             ['someone', 'Someone else', 'The same page, with what you can do with them right under the name.', [['', 'A stranger'], ['asks', 'Asked you'], ['sent', 'You asked'], ['friends', 'A friend'], ['blocked', 'Blocked']]],
             ['friends', 'Friends', 'Awake friends stand on top with Play. The others are asleep, as in the room.', [['', 'With friends'], ['none', 'Nobody yet'], ['guest', 'A guest']]],
-            ['privacy', 'Privacy', 'Only to read: the same words as today.', []],
+            ['privacy', 'Privacy', 'Calm and short. One tap shows exactly what is saved.', []],
         ];
         document.body.insertAdjacentHTML('beforeend', `<h1>The last pages</h1><p>A model of the pages that still have the old look. Sign-in and ranks are done already: they are part of the home page. Everything here works with the app's own letters and colours.</p>
             <div class="phones">${PHONES.map(([id, title, note, states]) => `<section class="phone"><div class="case"><iframe src="?${id}" title="${title}" loading="lazy"></iframe></div><h2>${title}</h2><p>${note}</p>
