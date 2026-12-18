@@ -12,7 +12,7 @@ Read these first:
 
 From "The $0 budget" in ROADMAP.md:
 
-1. Audio never passes through Render. Voice goes peer to peer, or through Cloudflare.
+1. Audio never passes through Render. Voice goes peer to peer, or through a relay.
 2. Nothing queries Postgres on a timer, or Neon's free 100 CU-hours run out.
 3. Every byte Render sends counts: 5 GB a month.
 4. One server with state in memory, no Redis. A restart loses live rooms; what must survive goes to Postgres.
@@ -20,16 +20,18 @@ From "The $0 budget" in ROADMAP.md:
 ## Where things are
 
 - `game/`: the room (the lobby page) and game sockets (`consumers.py`), the game's state machine (`game_manager.py`), random matches (`matchmaking.py`), and `tasks.spawn` for timers.
-- The new look, in `game/static/game/js/`: `letters.js` draws the lace letters, Robo and the icons for every page; `pile.js` is everything that moves in the room; `lobby.js` is the rest of the room (sockets, messages, pinned message, invite, keyboard); `home.js` is the home page, whose templates share `home.html`; `game.js` is the game, with `players.js` (the cards at the top and their clocks) and `winner.js` (the end). Its colours are the variables at the top of `style.css`: use only those.
+- The look, in `game/static/game/js/`: `letters.js` draws the lace letters, Robo and the icons for every page; `pile.js` is everything that moves in the room; `lobby.js` is the rest of the room (sockets, messages, pinned message, invite, keyboard); `home.js` is the home page, whose templates share `home.html`; `game.js` is the game, with `players.js` (the cards at the top and their clocks) and `winner.js` (the end); `pages.js` is every other page (choosing a name, waiting for a match, profiles, friends, privacy), whose templates share `page.html`. Its colours are the variables at the top of `style.css`: use only those.
 - `accounts/`: PIN and Google sign-in (`google.py`), profiles, the privacy page.
 - `social/`: friends and blocks (`rules.py`), who is online (`presence.py`), notices on every page over `/ws/me/` (`me.js`).
-- `voice/`: voice in the room and the game, peer to peer (`VoiceConsumer`, `ice.py`, `voice.js`). The older 8-person voice rooms (`rooms.py`, `RoomConsumer`, `sfu.py`, `room.js`, reports) are off the home page but still at `/rooms/`.
+- `voice/`: voice in the room and the game, peer to peer (`VoiceConsumer`, `ice.py`, `voice.js`).
 - One stylesheet, `game/static/game/css/style.css`. No build step.
-- `design/`: the look being built, Squishy Letters (a live model, its code and the build guide: follow it), and `slow-phone.mjs`, which measures how hard a page works on a slow phone. `design/library/` holds the other designs and is never committed.
+- `design/`: the look, Squishy Letters (live models, their code and the guide with the rules that keep it light: follow it), and `slow-phone.mjs`, which measures how hard a page works on a slow phone. `design/library/` holds the other designs and is never committed.
 
 ## Who plays, and how
 
 Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Word Hunt to play. Leaving the page is normal: away is only shown, and no rule may remove or penalise a player for it. The in-app chat and voice are extras, so they must stay light. The owner wants it simple and stable: no over-engineering.
+
+They know the owner only by a nickname. So nothing a browser gets may lead to the owner, comments included, and the repository doesn't say where the game runs (`game/tests/test_private.py`). What the privacy page says is a promise: change it together with the code. No pictures of people, anywhere.
 
 ## Working here
 
@@ -39,5 +41,5 @@ Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Wo
 - Socket tests use `TransactionTestCase` and keep a reference to every `WebsocketCommunicator`: a dropped one gets collected mid-connect.
 - With DEBUG on, static URLs aren't hashed, so a browser can keep an old file. Bump the `?v=` on its tag (most have one) when a CSS or JS file changes.
 - Each phase gets tests for its rules, small commits, its section in ARCHITECTURE.md, its status in ROADMAP.md, and the owner's steps in SETUP.md.
-- No git identity is set on this machine. Commit with the owner's name and email from earlier commits: `git -c user.name=... -c user.email=... commit`.
+- The git identity on this machine is the owner's: a plain `git commit` works. Add no attribution lines.
 - `main` deploys to Render on every push. Push, merge or open pull requests only when the owner asks.

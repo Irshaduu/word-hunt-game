@@ -8,28 +8,27 @@ Written October 2026. Each phase ships on its own, so the game is finished at th
 |---|---|---|
 | 0. Steadier today | The current game holds up on real phones and networks | Done |
 | 1. Foundation | Nothing visible: the base the social features stand on | Done |
-| 2. Google sign-in | Sign in with Google, real profiles, match history | Done; needs a Google client ID |
+| 2. Google sign-in | Sign in with Google, real profiles, match history | Done |
 | 3. Friends | Friend requests, friends list, who's online | Done |
 | 4. Play together | Invite a friend; random matches, with Robo as the fallback | Done |
 | 5. Voice in games | Talk to up to 3 others during a game | Done; try on two phones |
-| 6. Voice rooms | Rooms where up to 8 people talk | Built, then taken off the home page |
+| 6. Voice rooms | Rooms where up to 8 people talk | Built, then taken out: the room replaced them |
 | 7. The room | One room to gather, chat, talk and play, like the apps players already use | Done; try on phones |
-| 8. The new look | Squishy Letters: the logo's own letters, alive, on every page | The room and home are built; the game is next |
+| 8. The new look | Squishy Letters: the logo's own letters, alive, on every page | Built on every page; next real phones, then live |
 
 ## Where it stands (18 December 2026)
 
-- **The room has the new look** (branch `squishy-letters`, not merged yet). Everyone is a soft lace letter on a floor of jelly, and the jelly is Start. The server, its messages and the rules did not change. Section 14 in [ARCHITECTURE.md](ARCHITECTURE.md) says how it works.
-- **So has the home page**, signed in and signed out, on the same branch. Join is a second main button, and the code wakes up letter by letter.
-- **And the game**, with its winner: the players as small lace letters with their clocks (two rows of five with ten players), one line that says what is going on, the chosen word in lace letters, GO!, and the winners on jellies with the two sounds under them. The board, the rules and the server's messages did not change. While people hunt, the page works about a tenth of what it did. The owner said yes to it. Next: choosing a name, the waiting page, profiles, friends and privacy (Phase 8). Their [model](design/squishy-letters/last-pages.html) is approved, so they can be built.
+- **Every page has the new look** (branch `squishy-letters`, not merged yet). The room, the home page, and the game with its winner are built and approved. The last pages followed on 18 December from their approved [model](design/squishy-letters/last-pages.html): choosing a name, the waiting page, profiles, friends and privacy. The first look and its icon font are gone. The board, the rules and the server's game messages did not change. Section 14 in [ARCHITECTURE.md](ARCHITECTURE.md) says how it works, with the numbers.
+- **Private by design** (the same branch). No pictures of people: Google's is no longer saved, sent or shown. The old voice rooms and their reports are out. Nothing a browser gets leads to whoever made the game, and this repository no longer says where it runs. Section 15 in [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Next:** the owner's yes to the last pages, an evening on real phones, then merge and deploy. **On that deploy two migrations run on the live database**: they delete the saved picture links and the reports for good. For a minute or two before the new version takes over, the old one can't find the picture column, so pages may fail: deploy when nobody plays.
 - **The look itself** was chosen from live models of six rooms and two whole-app themes. The model, its code and the build guide are in [design/squishy-letters](design/squishy-letters/README.md). `node design/friends.mjs KQZ` fills a room on this computer with pretend friends.
 - **A cleaner home page** (merged on 14 December 2026, pull request #4). Signed out: one form at a time (Register, Login or Guest), then Google and Guest side by side. "Try the demo" became **Guest**: pick a free name and you're in, no PIN. A guest stays, and a PIN or Google on the profile page makes the account theirs for good. Signed in: four even buttons, Create and Join, then Random match and Practice with Robo. The round buttons at the top have small names under them. On phones the floating words are gone.
 - **Away is only shown now.** Most players are on a call in another app (HelloTalk, WhatsApp) while they play, so they leave the page constantly. Away no longer frees a seat, leaves anyone out at the start, or puts anyone out mid-game. The lobby and the scoreboard show who is away, and the host can free the seat of someone who won't be back.
-- **One room.** The lobby page is now the room: ten places, chat, the host's pinned message, a microphone, Start, and an Invite button that shares a link. The separate voice rooms are off the home page (their code stays, at `/rooms/`).
+- **One room.** The lobby page is now the room: ten places, chat, the host's pinned message, a microphone, Start, and an Invite button that shares a link.
 - **A relay with no card.** Voice can use Metered's free Open Relay (20 GB a month) instead of Cloudflare's. It needs a free Metered account: step 3 in [SETUP.md](SETUP.md).
 - **Merged.** Phases 1–6 and the room went into `main` on 14 December 2026 (pull request #2), and Render deploys `main`.
 - **Versions are pinned.** Every package has an exact version in `requirements.txt`, and `.python-version` sets Python 3.12 for Render and CI. Nothing was upgraded.
-- Still the owner's: the keys in [SETUP.md](SETUP.md), `GOOGLE_CLIENT_ID` and the two for the no-card voice relay. Each feature stays hidden or falls back until its key is in.
-- Cloudflare Realtime asks for a card or PayPal before it turns on, even for the free 1,000 GB. It is no longer needed: the no-card relay covers voice in rooms, and the 8-person voice rooms that needed Cloudflare's SFU are off the home page.
+- Still the owner's, in [SETUP.md](SETUP.md): a nickname address as Google's support email, because players can see it, and the two keys for the no-card voice relay.
 - Still to try for real: voice on two phones over mobile data (with the relay's keys in), and a room of friends for an evening.
 - Known cost of "away is only shown": a round can wait on a player who left for good, until their clock runs out. If that hurts in random matches, the fix is to let a round end without hunters who are away.
 - Later: give far-away players back half their round trip when they find a word (Phase 4).
@@ -42,14 +41,14 @@ Every phase has to fit these free tiers (checked October 2026):
 |---|---|---|
 | Render web service | 512 MB RAM, 0.1 CPU, 750 hours/month (enough for one always-on service), **5 GB outbound/month** | Every page, static file and WebSocket message sent |
 | Neon Postgres | **100 CU-hours/month** (about 400 hours awake at 0.25 CU), 1 GB storage, 5 GB egress | Any query wakes it; it sleeps 5 minutes after the last one |
-| Cloudflare Realtime (TURN + SFU) | 1,000 GB egress/month, shared by both | Relayed and forwarded audio |
+| Voice relay: Metered (no card), or Cloudflare's TURN | 20 GB, or 1,000 GB a month | The voices of phones that can't connect directly |
 | Google sign-in | Free | — |
 
 At a limit, Render (with no card on file) switches the app off until the 1st, and Neon suspends the database until the next month. So the four rules below are about keeping the game online, not only about saving money:
 
-1. **Audio never passes through Render.** Voice goes browser to browser, or through Cloudflare. Render only takes HTTP and WebSocket traffic anyway.
+1. **Audio never passes through Render.** Voice goes browser to browser, or through the relay. Render only takes HTTP and WebSocket traffic anyway.
 2. **Nothing queries Postgres on a timer.** The uptime pinger keeps Render awake around the clock, so a timed query would keep Neon awake too: 0.25 CU × 730 hours ≈ 182 CU-hours, and Neon would stop about 17 days into the month. Online status, queues, invites and live rooms stay in memory. Only what a person owns (accounts, friendships, results) goes to Postgres.
-3. **Every byte Render sends counts.** Keep messages small and images at the size they're shown. Keep static files cached for good, which WhiteNoise's hashed names already do. Load avatars straight from Google's CDN.
+3. **Every byte Render sends counts.** Keep messages small and images at the size they're shown. Keep static files cached for good, which WhiteNoise's hashed names already do.
 4. **One server, state in memory.** No Redis while there is one instance. A restart loses live rooms, so anything that must survive a restart goes to Postgres.
 
 Once a month, check the Bandwidth graph in Render and the Usage page in Neon.
@@ -99,15 +98,15 @@ Decided while building it:
 - **Google's own button, with the token checked on the server, instead of django-allauth.** Google Identity Services hands the page a signed ID token. `accounts/google.py` checks Google's signature (with PyJWT, against Google's published keys, which it caches), that the token is for this app (its audience is our client ID), and that it hasn't expired. That is one view and two profile fields, instead of allauth's tables, settings and pages. The only setting is the client ID, and it isn't a secret.
 - **No separate display name and no friend code.** A new player chooses a unique game name once, under the same rules as a PIN sign-up, so friends find each other by name.
 - **PIN sign-up stays open.** It's the zero-friction way in, and a guest still needs only a name. Google is offered first once it's set up.
-- **No email is stored**, only Google's account id and the link to the account's picture.
+- **No email is stored**, only Google's account id. (The link to the account's picture was kept too, until December 2026.)
 
 Done:
 
 - [x] Sign in with Google on the home page, hidden until `GOOGLE_CLIENT_ID` is set. A new player picks a name; a returning one goes straight in.
 - [x] PIN players link Google from their profile and keep their name and stats.
-- [x] Profiles show the player's picture, stats, rank, and last 20 games with who was in them. Anyone signed in can open anyone's.
+- [x] Profiles show the player's stats, rank, and last 20 games with who was in them. Anyone signed in can open anyone's.
 - [x] Every game between people is kept as a `Match`, with each player's `MatchPlayer` result, in the same transaction as the stats.
-- [x] Google pictures show in the lobby, loaded from Google's CDN. Only `googleusercontent.com` links are kept.
+- [x] ~~Google pictures show in the lobby.~~ Undone in December 2026: no pictures of people anywhere.
 - [x] "Delete my account" on the profile page removes the player and everything kept about them.
 - [x] A privacy page, linked from the menu and the home page.
 - [x] The server now accepts only letters and digits in names, and the leaderboard escapes names.
@@ -159,22 +158,7 @@ Done when: two phones on different mobile networks talk through a whole game. Ch
 
 ## Phase 6 — Voice rooms (up to 8)
 
-Decided while building it:
-
-- **Rooms live in memory** (rule 4), like game rooms: a restart closes them. Only reports go to Postgres.
-- **Room chat isn't stored.** The server passes each message along and forgets it.
-- **Guests can't use rooms.** Strangers need a real name someone can report.
-- **A reload isn't leaving.** An owner who leaves has 30 seconds to come back. After that the room goes to whoever has been there longest, or closes if it's empty.
-
-Done:
-
-- [x] **Rooms** (`voice/rooms.py`): a public list, busiest first, at **Voice rooms** on the home page. A room has a name (or "Asha's room") and holds 8. Each player can open 5 rooms an hour. Its socket, `/ws/rooms/<id>/`, carries who is in it, the chat, and the owner's tools.
-- [x] **Voice through Cloudflare's Realtime SFU** (`voice/sfu.py`). Each person sends their voice once and receives the others'. Django makes every SFU call (publish, pull, renegotiate), so the app secret never reaches a page, and a pull only brings in people the player may hear. Without the keys, rooms work with text chat only.
-- [x] **Moderation came first.** The owner can mute (it holds through a reload, and every page silences that player too), remove (they can't come back) and lock (the owner still gets in). Anyone can report (kept, 5 an hour per player; read them with `python manage.py list_reports`) or block. People blocked with each other, either way, don't see, hear or read each other in a room. Nobody joins a room whose owner they're blocked with.
-- [x] **Chat**: up to 300 characters, one message a second.
-- Budget: a full 8-person room uses roughly 1–1.3 GB an hour of Cloudflare's 1,000 GB, so about 800 room-hours a month fit. Render only carries a room's small messages: who is in it, chat lines, and the SFU offers and answers.
-
-Done when: 8 people talk in a room for an hour, and the owner can mute and kick. Checked in the browser with two players: the room listed and joined, chat both ways, mute (still on after a reload), remove (told, sent back, can't return), lock, and the owner's reload keeping the room. The check found three bugs, now fixed: the chat box covered the member menu, a reload undid a mute, and a reload cost the owner the room. Voice through the SFU needs the Cloudflare keys and real people: 8 people for an hour is still to do.
+Public rooms where up to eight people talked and typed through Cloudflare's SFU, with an owner who could mute, remove and lock, and reports. Built in October 2026 and taken out in December 2026: the room (Phase 7) replaced them, Cloudflare asks for a card, and a public list of strangers needs moderation nobody has time for. The last commit that has them is `0ddfd9c`.
 
 ## Phase 8 — The new look
 
@@ -193,7 +177,7 @@ To do, one step at a time, each shown to the owner before the next:
 - [x] The letters and the room.
 - [x] Home, signed in and signed out, with Join as a second main button where the code is typed in lace letters.
 - [x] The top of the game, the chosen word, GO! and the winner.
-- [ ] Choosing a name, the waiting page, profiles, friends and privacy. (Sign-in and ranks came with Home.)
+- [x] Choosing a name, the waiting page, profiles, friends and privacy. (Sign-in and ranks came with Home.)
 
 Done when: a room of ten friends on real phones feels smooth and calm, and the owner is proud to show it.
 

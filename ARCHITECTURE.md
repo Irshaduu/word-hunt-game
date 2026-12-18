@@ -71,7 +71,7 @@ Google sign-in uses Google's own button (Google Identity Services) and checks it
 - **The page gets an ID token.** After the player picks an account, Google hands the page a JWT and the page posts it to `/auth/google/`. Nothing else from the browser is trusted.
 - **The server checks it** (`accounts/google.py`): RS256 signature against Google's published keys (PyJWT's `PyJWKClient`, cached for six hours, so most sign-ins make no request to Google), audience equal to our client ID, issuer Google, not expired. The account is identified by `sub`, which never changes.
 - **Names stay the key.** A returning account (`PlayerProfile.google_sub`) is signed in. A PIN player who is signed in links Google instead. Someone new chooses a game name under the same rules as a PIN sign-up (`accounts/names.py`), and gets an account with no usable password.
-- **What is stored:** `google_sub` and the account's picture URL, kept only if it's on `googleusercontent.com`, since pages load it as-is. No email.
+- **What is stored:** `google_sub`, a number, and nothing else. Google also says the email address, the name and the picture; they are never looked at, except the first name, which is offered once as a game name and then forgotten, also by the session of someone who never chooses (December 2026; until then the picture was saved and shown).
 - **Two headers change.** `Cross-Origin-Opener-Policy: same-origin-allow-popups`, because Google's popup reports back to the page that opened it, which Django's default `same-origin` blocks. And `Referrer-Policy: strict-origin-when-cross-origin`, because Google's button checks which site it's on from the Referer, which Django's default `same-origin` leaves out. That is the browsers' own default: other sites get the origin only, never a path.
 - **Off until configured:** with no `GOOGLE_CLIENT_ID`, the button isn't rendered and nothing else changes.
 
@@ -99,7 +99,7 @@ Friendships are rows people own, so they live in Postgres (`social/models.py`, r
 Voice is WebRTC, peer to peer: the sound goes straight between browsers and never through Render (rule 1 in [ROADMAP.md](ROADMAP.md)).
 
 - **The server only introduces.** `/ws/voice/<room>/` (`voice/consumers.py`) keeps, in memory, who is in each room's voice chat. It passes each pair's offer, answer and ICE candidates only to the player they're addressed to: a few KB per pair. The newcomer calls everyone already talking, so two players never call each other at once.
-- **Up to four.** In a mesh, each phone uploads its voice once per listener, so a fifth is turned away. Bigger rooms use an SFU (section 11).
+- **Up to four.** In a mesh, each phone uploads its voice once per listener, so a fifth is turned away. More would need a server in the middle (section 12).
 - **ICE servers** (`voice/ice.py`): STUN finds a direct path for most pairs. For networks that won't allow one, many mobile carriers among them, a TURN relay carries the sound. Two are supported, and one is enough: Metered's Open Relay (20 GB a month free, no card) and Cloudflare's TURN (1,000 GB free, but it asks for a card; used first if both are set). The server asks the relay for credentials once an hour, so its key never reaches a browser, and hands them only to players in a room with voice, so nobody can fetch them to relay anything else. Cloudflare's last four hours; Metered's don't expire, which is the price of no card. A relayed pair uses roughly 30 to 70 MB an hour, so 20 GB is some hundreds of relayed pair-hours a month. Without keys, voice works wherever direct paths do.
 - **Across pages.** Lobby and game are separate pages (Phase 1 decision), so `voice.js` remembers in `sessionStorage` that the player is in voice, and the next page rejoins without asking for the microphone again. On the server, the newer socket replaces the older one, and the older one's close can't take the player out.
 - **Safety.** No voice in random matches. People who blocked each other are never introduced, and their sockets pass nothing between them, even if a page tried.
@@ -116,36 +116,27 @@ Most players are on a call in another app (HelloTalk, WhatsApp) and switch to Wo
 - **Not in random matches.** Strangers get no chat, as they get no voice: nobody there could be reported.
 - **An invite link survives signing in.** `/join/ABC/` opened by someone signed out lands on the home page as `?next=`. The room's code is kept in the session, and the home page sends them on once they're signed in. Only that one shape of link is followed.
 
-## 12. Voice Rooms (off the home page)
+## 12. The Old Voice Rooms (gone)
 
-Since December 2026 nothing links here: the room above replaced it for gathering, and a public list of rooms for strangers means moderation nobody has time for. The code and its tests stay, at `/rooms/`, as the way to more than four voices if that is ever wanted.
-
-
-Rooms of up to eight where people talk and type (`voice/rooms.py`, `/ws/rooms/<id>/`). In a mesh, each of eight phones would upload its voice seven times, so rooms use Cloudflare's Realtime SFU: each phone sends its voice once, and Cloudflare forwards it to the others.
-
-- **Django holds the SFU's secret** (`voice/sfu.py`). The page makes the WebRTC offer, and the server makes the calls: a new session, then the microphone published as one track; a pull of the others' tracks by session and track name; and a renegotiation when Cloudflare answers a pull with an offer of its own. The sound goes through Cloudflare, never Render (rule 1). The 1,000 GB a month is shared with TURN: about 800 hours of full rooms.
-- **In memory.** Rooms, members, chat and the owner's lists live in memory (rule 4), so a restart closes every room. Beyond signing in, Postgres is read when someone joins (are they a guest, and who are they blocked with?) and written for reports and blocks. Nothing on a timer touches it (rule 2).
-- **Moderation before listing.** The owner mutes, removes and locks. A mute is kept per room, so a reload doesn't undo it, and every listener's page silences that player too, so a page that ignored the mute still isn't heard. Anyone can report (kept with the room's name and the reason, for `manage.py list_reports`) or block. Blocks work both ways: neither person sees, hears or reads the other, and the SFU pull won't hand out their track.
-- **A reload isn't leaving.** An owner who leaves has 30 seconds to come back, then the room goes to whoever has been there longest, or closes if it's empty. Each of the owner's absences is numbered, so a timer from an earlier one can't act on a later one.
-- **Chat is passed along, never stored**: 300 characters, one message a second per socket. Each page keeps the last 200 lines.
+Public rooms where up to eight strangers talked and typed, through Cloudflare's SFU, with an owner's tools and reports: built in October 2026, never switched on (Cloudflare asks for a card), and taken out in December 2026, because the room above replaced them and a public list needs moderation nobody has time for. The last commit that has them is `0ddfd9c`.
 
 ## 13. The Home Page and Guests (December 2026)
 
 The owner asked for a home page with no clutter: nothing to read twice, nothing to scroll on a phone.
 
 - **Signed out, one form at a time.** Register, Login or Guest, with placeholders instead of labels. Under them, Google and Guest share a row. After a wrong PIN or a taken guest name the same form comes back (`auth_form` in the session, read once by `landing`).
-- **Guest replaced "Try the demo".** A guest picks a free name (the same rules as any name, `accounts/names.py`) and is signed in with no PIN, then lands on the home page like anyone else, or goes on to the room an invite link named. The limits are the demo's: off the leaderboard, no friends, no voice rooms, 10 an hour per address.
+- **Guest replaced "Try the demo".** A guest picks a free name (the same rules as any name, `accounts/names.py`) and is signed in with no PIN, then lands on the home page like anyone else, or goes on to the room an invite link named. The limits are the demo's: off the leaderboard, no friends, 10 an hour per address.
 - **A guest stays, and can be kept.** The profile page offers a guest a PIN (`set_pin`) or Google (the link a PIN player already had). Either one is a way back in, so `is_guest` goes off: same name, same stats, now on the leaderboard and able to add friends. A guest with neither can't be signed in to again, so two things delete it: signing out (the page asks first), and its sign-in running out after a year (cleared when the next guest is made, never on a timer).
-- **Google's button is Google's.** It draws itself in an iframe at a fixed width, so `google_button.html` measures its half of the row and tells Google that width (`google_fit`). The text is "Sign in", the shortest Google offers, so it fits beside Guest on a 320px phone.
+- **Google's button is Google's.** It draws itself in an iframe at a fixed width, so `google_button.html` measures its place and tells Google that width. The text is "Sign in", the shortest Google offers, so it fits beside Guest on a 320px phone.
 - **Signed in, four even buttons** in a grid: Create and Join, then Random match and Practice with Robo. Each label is two short lines, so all four read the same.
 - **The round buttons at the top** each have a small name under them (Menu, Live, Ranks, Friends, Profile).
 - How it looks since December 2026, and how Join works, is in section 14.
 
 ## 14. The New Look: Squishy Letters (December 2026)
 
-The owner picked the look from live models. The model, its code, and the rules that keep it light are in [design/squishy-letters](design/squishy-letters/README.md). It moves into the app page by page (Phase 8 in [ROADMAP.md](ROADMAP.md)): the room first, then the home page, then the game.
+The owner picked the look from live models. The model, its code, and the rules that keep it light are in [design/squishy-letters](design/squishy-letters/README.md). It moved into the app page by page (Phase 8 in [ROADMAP.md](ROADMAP.md)): the room, the home page, the game, and then every other page. The first look is gone, with its icon font.
 
-- **One file draws everyone** (`js/letters.js`). A player is the first letter of their name: seven layers of the same SVG text make the lace, with a face and the ears of their animal. Robo is a ball of glass. There are no pictures and no library. Animal and colour come from the name alone (`lookOf`), with the sum the room always used, so everyone sees the same friend and nobody lost their animal. Google pictures stay on the profile and friends pages.
+- **One file draws everyone** (`js/letters.js`). A player is the first letter of their name: seven layers of the same SVG text make the lace, with a face and the ears of their animal. Robo is a ball of glass. There are no pictures and no library. Animal and colour come from the name alone (`lookOf`), with the sum the room always used, so everyone sees the same friend and nobody lost their animal.
 - **Every colour is a variable** at the top of `style.css`, so another theme is a change in one place.
 - **The pile** (`js/pile.js`) is a small physics loop: up to ten balls on a surface of thirty points. A letter is drawn once, at its biggest, and after that only its transform changes. The jelly changes its shape on every frame, so it has a canvas of its own. The loop stops when everything lies still, behind another app, and while a list is open over it.
 - **Only what changed is touched.** The server sends the whole list each time somebody switches apps. `show()` compares it with who is there, and adds, removes, wakes or puts to sleep. The first list after connecting says who is here, not who just came, so those are placed unseen: nobody falls from the sky for something that happened while nobody looked.
@@ -168,7 +159,7 @@ The home page:
 - **The field can take the cursor at once.** A phone only opens its keyboard inside the tap itself and only for a field that can be seen, so Join is visible from the first moment and fades in, and all of it stands in the half the keyboard leaves free.
 - **Who you would be.** Signed out, your own letter stands in the field as you type a name, because animal and colour come from the name alone. The eight letters watch you type, and look away from your PIN.
 - **What opens over a page** is one helper for both pages (`overlays()` in `letters.js`): one thing at a time, and the phone's own Back closes it instead of leaving the page.
-- **No icon font.** Home, the room and the game draw their own icons (`ICONS` in `letters.js`), so a first visit loads 70 KB from other websites and not 258. The page itself went from 9.4 to 3.4 KB zipped, since its script is a cached file now. The pages that haven't moved yet still load the font, through a block in `base.html`.
+- **No icon font.** Home, the room and the game draw their own icons (`ICONS` in `letters.js`), so a first visit loads 70 KB from other websites and not 258. The page itself went from 9.4 to 3.4 KB zipped, since its script is a cached file now.
 - **Measured the same way**: left alone, the old home page worked 133 ms in every second signed in and 91 ms signed out, as its background was drawn again forever. The new one works 30 ms and 14 ms.
 
 The game and its winner:
@@ -194,6 +185,25 @@ The game and its winner:
 | Late frames when the game ends | 28%, longest 167 ms | 1%, longest 133 ms |
 
 At a new turn both pages spend their longest moment on the same work: laying out the 71 new words in their seven fonts. Traced, it took 150–220 ms on today's page and 175–230 ms on the new one, so the two are the same there.
+
+The other pages (choosing a name, waiting for a random match, profiles, friends, privacy):
+
+- **One parent and one script** (`page.html`, `js/pages.js`). The server writes their words, lists and forms, and the forms work without the script. It draws the letters and colours the names, wakes a letter up while a name is typed, lights the places that wait for strangers, and closes open menus.
+- **Only what is seen is drawn.** A letter costs a slow phone about 10 ms, so in a list of friends each is drawn when it comes near the screen.
+- **Awake friends stand on top, by CSS alone.** `social/me.js` sets `data-status` on a row, and its order, its closed eyes and its Play button follow. Nothing is moved or drawn again.
+- **A game's day is said in the player's own calendar.** The server sends the moment, and the page turns it into "Today", "Yesterday" or the date, because the server doesn't know where anyone lives.
+- **A second tap sends nothing** for five seconds, so a slow answer from the server can't make two requests or two accounts.
+- **Speed:** left alone, the pages before worked 181 to 269 ms in every second, because their background was drawn again forever. The model of the new ones worked 2 to 18 ms. The built pages are still to be measured, with the laptop plugged in.
+
+## 15. Private by Design (December 2026)
+
+Most players are online friends from many countries who know whoever made the game only by a nickname, and many are careful themselves. So the door goes one way: the portfolio may lead to the game, the game never leads back.
+
+- **Nothing a browser gets names anyone or links to the code**, comments included. `game/tests/test_private.py` reads every template, script, style, picture and sound. It also fails when a file names a website other than Google's, as the privacy page says there is none.
+- **The repository doesn't say where the game runs**, and not its Google client ID either: that one is in the page's source, so a search for it would lead here. The link to share comes from the address the player came by.
+- **The privacy page is a promise.** Five short ones, and everything that is saved behind one tap. Each was checked against the code; whoever changes what the game saves, sends or loads changes the words too.
+- **Deleting an account is the database's work:** every table that points at a player does so with a cascade. The test finds those tables by itself, so one that is added later is checked as well.
+- **What this can't do:** the repository is public, so a technical player could search GitHub for a line of the page's script. Only a private repository would close that.
 
 ---
 *By constraining the system to $0 and acknowledging the <200 user limit, these constraints led to custom state machines and a hybrid audio synthesis model, resulting in a lightweight and efficient MVP without introducing unnecessary infrastructure complexity.*
