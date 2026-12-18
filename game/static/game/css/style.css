@@ -299,8 +299,10 @@
     box-shadow: inset 0 0 0 2px var(--word-faint);
 }
 
+/* Thin and dim, so an empty field doesn't look filled in. Still 4.5 to 1 on the field: it can be read in the sun */
 .field::placeholder {
-    color: var(--word-faint);
+    color: var(--word-dim);
+    font-weight: 400;
     opacity: 1;
 }
 
@@ -802,12 +804,6 @@ html, body {
 
 .way-in form[hidden] {
     display: none;
-}
-
-/* Thin and dim, so an empty field doesn't look filled in. Still 4.5 to 1 on the field: it can be read in the sun */
-.way-in .field::placeholder {
-    color: var(--word-dim);
-    font-weight: 400;
 }
 
 .tabs {
