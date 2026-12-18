@@ -8,32 +8,39 @@ Render does the rest on every deploy: its build command installs `requirements.t
 
 ## 1. Merge the work
 
-Done: the phases and the room were merged into `main` on 14 December 2026 (pull request #2), and Render deploys `main` on every push. For later work: a branch, a pull request into `main`, merge when the **Tests** check is green.
+Done: the phases and the room were merged into `main` on 14 December 2026 (pull request #2), and the new look on 18 December. For later work: a branch, a pull request into `main`, merge when the **Tests** check is green. Then, on Render, **Manual Deploy → Deploy latest commit**: its auto-deploy is off, so a merge alone changes nothing on the live site.
 
 ## 2. Sign in with Google (Phase 2, about 10 minutes)
 
-You need a **client ID**. It isn't a secret: it shows in the page source. There is no client secret to keep.
+You need a **client ID**. It isn't a secret: it shows in the page source. But don't write it down
+here: this repository is public, and a search for the ID would lead from the game to it. You find it
+again in Google Cloud Console, under **Clients**.
 
-Done so far (28 October 2026): steps 1, 4 and 5. The "Word Hunt" project has its web client, and
-sign-in worked on `http://localhost`. The client ID is
-`1047709907473-j8iqafu466f8ia0vt1rl5md7k4j8rnc1.apps.googleusercontent.com`.
-Still to do: check that Branding (step 2) is filled in and Audience (step 3) is published, then step 6.
+Done: steps 1 and 3 to 7, and signing in works on the live site. **Still to check: step 2.** Players can
+see the support email, so it must be an address with your nickname, not your own Gmail.
+
+`yourapp` below is the name of your service on Render.
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project, for example "Word Hunt".
 2. **Google Auth Platform → Branding:**
-   - App name: Word Hunt. User support email: your Gmail.
-   - App home page: `https://word-hunt-game.onrender.com`
-   - Privacy policy: `https://word-hunt-game.onrender.com/privacy/`
-   - Authorized domain: `word-hunt-game.onrender.com`
+   - App name: Word Hunt.
+   - User support email: **a nickname address**. Google can show it to everyone who signs in. Its list has
+     only the address you are signed in with, and the Google Groups you manage. So make a group at
+     [groups.google.com](https://groups.google.com) with a nickname address, where only owners see the
+     members and anyone may write. Then open this page again and choose it.
+   - App home page: `https://yourapp.onrender.com`
+   - Privacy policy: `https://yourapp.onrender.com/privacy/`
+   - Authorized domain: `yourapp.onrender.com`
+   - Developer contact: only Google writes to it, so your own address is fine.
 3. **Audience:** External, then **Publish app**. The game only asks for Google's basic scopes (openid, email, profile), which need no verification.
 4. **Clients → Create client → Web application:**
    - Authorized JavaScript origins:
-     - `https://word-hunt-game.onrender.com`
+     - `https://yourapp.onrender.com`
      - for testing on your computer: `http://localhost` and `http://localhost:8000`
    - No redirect URIs: the button hands its result straight to the page.
 5. Copy the **Client ID**. It ends in `.apps.googleusercontent.com`.
-6. **Render → word-hunt-game → Environment:** add `GOOGLE_CLIENT_ID` = the client ID, then save. Render redeploys.
-7. Check: the home page shows **Continue with Google**. Sign in, choose a name, and you're in. On your profile, a PIN account gets a **Sign in with Google** button to link the two.
+6. **Render → your service → Environment:** add `GOOGLE_CLIENT_ID` = the client ID, then save. Render redeploys.
+7. Check: the home page shows **Sign in** with Google's G. Sign in, choose a name, and you're in. On your profile, a PIN account gets a **Sign in with Google** button to link the two.
 
 To try it on your computer, set the same variable before `python manage.py runserver`.
 
@@ -46,7 +53,7 @@ roughly 30 to 70 MB an hour.
 
 1. Sign up at [metered.ca/tools/openrelay](https://www.metered.ca/tools/openrelay/) (**Signup for free account**). Pick an app name: it becomes your domain, `yourname.metered.live`.
 2. In the dashboard, open **TURN Server** and copy the **API Key**.
-3. Render → word-hunt-game → Environment: add `METERED_TURN_DOMAIN` = `yourname.metered.live` and `METERED_TURN_API_KEY` = the key. Save; Render redeploys.
+3. Render → your service → Environment: add `METERED_TURN_DOMAIN` = `yourname.metered.live` and `METERED_TURN_API_KEY` = the key. Save; Render redeploys.
 4. Check: two phones on mobile data (not the same Wi-Fi) join a room, both tap **Voice**, and hear each other.
 
 The key stays on the server. If 20 GB runs out before the month ends, voice goes back to direct
@@ -57,23 +64,8 @@ connections only until the 1st; nothing is charged.
 then add `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` on Render. It is used instead
 of Metered when both are set. You don't need it.
 
-## 4. The old voice rooms (skip this)
-
-The 8-person voice rooms are off the home page since December 2026: the room you get from
-**Create Room** replaced them. They still exist at `/rooms/` and would need Cloudflare's Realtime
-SFU (and so a card) for voice. Nothing to do here unless you bring them back:
-
-1. [Cloudflare dashboard](https://dash.cloudflare.com/) → **Realtime → Serverless SFU**, and create an app.
-2. Copy its **App ID** and **App Secret**.
-3. Render → Environment: add `CLOUDFLARE_SFU_APP_ID` and `CLOUDFLARE_SFU_APP_SECRET`.
-4. Check: open a room. It shows **Join the voice chat** where it used to say voice isn't switched on yet.
-
-The secret stays on the server: the server makes every call to the SFU.
-
-**Reading reports.** People can report someone in a room. On your computer, set the same `DB_*` variables Render has, then run `python manage.py list_reports`.
-
 ## Optional: lock the Host header
 
-Render → Environment → `DJANGO_ALLOWED_HOSTS` = `word-hunt-game.onrender.com`
+Render → Environment → `DJANGO_ALLOWED_HOSTS` = `yourapp.onrender.com`
 
 Django then answers other host names with 400. It's off by default because a typo here would answer every request with 400. Check the site right after saving.

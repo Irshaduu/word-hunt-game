@@ -11,10 +11,10 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
 
-# DJANGO_ALLOWED_HOSTS (comma-separated, e.g. word-hunt-game.onrender.com) locks the Host header
+# DJANGO_ALLOWED_HOSTS (comma-separated, e.g. yourapp.onrender.com) locks the Host header
 # down; left unset, any host is accepted, as before.
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()]
-CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com', 'https://word-hunt-game.onrender.com']
+CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
 
 INSTALLED_APPS = [
     'daphne',
@@ -130,11 +130,6 @@ CLOUDFLARE_TURN_API_TOKEN = os.environ.get('CLOUDFLARE_TURN_API_TOKEN', '')
 # "yourapp.metered.live". Cloudflare's is used instead if both are set (voice/ice.py).
 METERED_TURN_DOMAIN = os.environ.get('METERED_TURN_DOMAIN', '')
 METERED_TURN_API_KEY = os.environ.get('METERED_TURN_API_KEY', '')
-
-# Voice rooms (up to 8): Cloudflare Realtime SFU forwards each person's voice to the others.
-# Unset, voice rooms work as text chat.
-CLOUDFLARE_SFU_APP_ID = os.environ.get('CLOUDFLARE_SFU_APP_ID', '')
-CLOUDFLARE_SFU_APP_SECRET = os.environ.get('CLOUDFLARE_SFU_APP_SECRET', '')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

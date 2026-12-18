@@ -50,9 +50,8 @@ def generate_room_code():
 
 
 class PlayerState:
-    def __init__(self, username, avatar=''):
+    def __init__(self, username):
         self.username = username
-        self.avatar = avatar         # Google picture URL, or '' for the animal avatar
         self.time_bank = 100.0       # seconds
         self.words_found = 0         # total words successfully found
         self.is_eliminated = False
@@ -70,7 +69,6 @@ class PlayerState:
 
         return {
             'username': self.username,
-            'avatar': self.avatar,
             'time_bank': round(effective_time, 1),
             'words_found': self.words_found,
             'is_eliminated': self.is_eliminated,
@@ -134,7 +132,7 @@ class GameRoom:
     def update_activity(self):
         self.last_activity = time.time()
 
-    def add_player(self, username, avatar=''):
+    def add_player(self, username):
         """Add a player to the room. Returns (success, error_msg)."""
         self.update_activity()
         if self.state == GAME_OVER:
@@ -146,14 +144,12 @@ class GameRoom:
             return False, "Room is full (max 10 players)"
         if username in self.players:
             # Reconnecting player: back in the same seat
-            player = self.players[username]
-            player.is_connected = True
-            player.avatar = avatar or player.avatar
+            self.players[username].is_connected = True
             return True, None
         if self.state != LOBBY:
             return False, "Game already in progress"
 
-        self.players[username] = PlayerState(username, avatar)
+        self.players[username] = PlayerState(username)
         self.player_order.append(username)
         return True, None
 

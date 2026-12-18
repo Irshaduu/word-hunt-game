@@ -74,7 +74,6 @@ def landing(request):
         context['third_places'] = profile.third_places
         context['fourth_places'] = profile.fourth_places
         context['fifth_places'] = profile.fifth_places
-        context['avatar_url'] = profile.avatar_url
         context['is_guest'] = profile.is_guest
         context['global_rank'] = global_rank(request.user)
         context['friend_requests'] = FriendRequest.objects.filter(to_user=request.user).count()

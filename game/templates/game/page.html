@@ -1,0 +1,22 @@
+{% extends "game/base.html" %}
+{% load static %}
+
+{# The parent of every page that isn't home, the room or the game: choosing a name, waiting for a random #}
+{# match, profiles, friends, privacy. Back at the top, what the server has to say, then the page itself. #}
+{# pages.js draws the letters and moves what moves. #}
+
+{% block content %}
+<main class="page {% block page_class %}{% endblock %}" {% block page_data %}{% endblock %}>
+    {% block page_back %}
+    <a href="{% url 'landing' %}" class="round page-back">
+        <span class="round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></span>
+        {% block back_word %}Home{% endblock %}
+    </a>
+    {% endblock %}
+    {% include "social/messages.html" %}
+    {% block page %}{% endblock %}
+</main>
+
+<script src="{% static 'game/js/letters.js' %}?v=5"></script>
+<script src="{% static 'game/js/pages.js' %}?v=1"></script>
+{% endblock %}

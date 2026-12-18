@@ -1,0 +1,13 @@
+/* The colours of the letters, in one place. For each letter colour: 0 the dark edge (its name badge too), 1 the outline, 2 the ring, 3 the body.
+   --lace is how strong the white flowers are, --shine the light from above, --shade the dark below, --say the bubble of a message.
+   The night around the letters is almost black, so paler lace seems to glow. The owner chose this, the softest of three levels. */
+:root{
+  --pink0:#9d0f4b;--pink1:#e43782;--pink2:#da739f;--pink3:#e88fb7;
+  --peach0:#a14406;--peach1:#ee8030;--peach2:#ea9554;--peach3:#f3a96c;
+  --grape0:#5114a5;--grape1:#8841e4;--grape2:#a47adc;--grape3:#bf9ee9;
+  --sky0:#0b48a0;--sky1:#297ee5;--sky2:#6aa0db;--sky3:#8abbee;
+  --mint0:#036f55;--mint1:#07be8c;--mint2:#5cc5a4;--mint3:#78d4ba;
+  --honey0:#976304;--honey1:#eaaf12;--honey2:#e5b941;--honey3:#eecc6c;
+  --code0:#62448c;--code1:#a08ac4;--code2:#b9a8d6;--code3:#d0c5e6;
+  --lace:.52;--shine:.34;--shade:.26;--bunny:#d3c1cb;--bunny-in:#e391a8;--say:#ebe2f6;
+}

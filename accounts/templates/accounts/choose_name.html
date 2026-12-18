@@ -1,44 +1,22 @@
-{% extends "game/base.html" %}
+{% extends "game/page.html" %}
+
+{# Someone new from Google picks the name they will play under. Their letter wakes up as they type it. #}
 
 {% block title %}Choose your name | Word Hunt{% endblock %}
+{% block page_class %}page--name{% endblock %}
+{% block page_back %}{% endblock %}
 
-{% block content %}
-<div class="landing-bg">
-    <div class="landing-container">
-        <div class="logo-section">
-            {% if picture %}
-            <img class="profile-photo profile-photo--lg" src="{{ picture }}" alt="" referrerpolicy="no-referrer">
-            {% endif %}
-            <h1 class="logo-title logo-title-sm">Welcome!</h1>
-            <p class="logo-subtitle">Choose the name you'll play under.</p>
-        </div>
-
-        <div class="card glass-card">
-            {% if error %}
-            <div class="error-banner"><span><i class="ph-duotone ph-warning"></i> {{ error }}</span></div>
-            {% endif %}
-            <form method="post">
-                {% csrf_token %}
-                <div class="input-group">
-                    <label for="username" class="input-label">Your game name</label>
-                    <input type="text" id="username" name="username" class="text-input" value="{{ name }}"
-                           maxlength="10" autocomplete="off" required autofocus>
-                </div>
-                <p class="form-note">Friends see it in rooms and find you by it. Up to 10 letters or digits; it can't be changed later.</p>
-                <button type="submit" class="btn btn-accent" style="width: 100%;">
-                    <span class="btn-text">Start playing</span>
-                </button>
-            </form>
-        </div>
-    </div>
+{% block page %}
+<div class="who">
+    <div class="who__letter" id="you" data-squish></div>
+    <p class="who__line">Signed in with Google. Any nickname is fine.</p>
 </div>
-
-<script>
-    // The same tidy-up as the home page: letters and digits, the first one a capital.
-    document.getElementById('username').addEventListener('input', (e) => {
-        let val = e.target.value.replace(/[^a-zA-Z0-9]/g, '');
-        if (val.length > 0) val = val.charAt(0).toUpperCase() + val.slice(1).toLowerCase();
-        e.target.value = val;
-    });
-</script>
+<form method="post">
+    {% csrf_token %}
+    <h1>What should friends call you?</h1>
+    {% if error %}<div class="home-note is-bad" role="alert">{{ error }}</div>{% endif %}
+    <input type="text" id="username" name="username" class="field" value="{{ name }}" placeholder="Your game name" maxlength="10" aria-label="Your game name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required autofocus>
+    <p>Your letter and its animal come from your name. Up to 10 letters or digits, and it can't be changed later.</p>
+    <button type="submit" class="jelly-btn jelly-btn--big jelly-btn--wide">Start playing</button>
+</form>
 {% endblock %}

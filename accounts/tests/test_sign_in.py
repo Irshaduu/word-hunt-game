@@ -1,8 +1,9 @@
 """
 Tests for signing in with Google (the credential check itself is in test_google.py and mocked here):
-- a returning Google player is signed in, and their picture kept current
+- a returning Google player is signed in
 - someone new chooses a name and gets an account with no PIN
-- a chosen name follows the same rules as a PIN sign-up, and one is suggested from Google
+- of what Google says, only the account's number is kept: no email, no name, no picture
+- a chosen name follows the same rules as a PIN sign-up, and one is suggested from Google, once
 - a PIN player links Google from their profile; a guest who links Google keeps their account
 - a bad credential gets an error, not a sign-in
 - the Google button shows only once GOOGLE_CLIENT_ID is set
@@ -17,11 +18,10 @@ from django.urls import reverse
 from accounts import google
 from game.models import PlayerProfile
 
-PICTURE = 'https://lh3.googleusercontent.com/a/photo=s96-c'
 
-
-def google_account(sub='g-1', given_name='Asha', picture=PICTURE):
-    return {'sub': sub, 'given_name': given_name, 'name': f'{given_name} Menon', 'picture': picture}
+def google_account(sub='g-1', given_name='Asha'):
+    return {'sub': sub, 'given_name': given_name, 'name': f'{given_name} Menon', 'email': f'{given_name}@example.com',
+            'picture': 'https://lh3.googleusercontent.com/a/photo=s96-c'}
 
 
 @override_settings(GOOGLE_CLIENT_ID='test-client')
@@ -33,13 +33,12 @@ class GoogleSignInTests(TestCase):
     def signed_in_as(self):
         return User.objects.filter(id=self.client.session.get('_auth_user_id')).first()
 
-    def test_a_returning_google_player_is_signed_in_with_their_picture_current(self):
+    def test_a_returning_google_player_is_signed_in(self):
         asha = User.objects.create_user(username='Asha')
-        PlayerProfile.objects.filter(user=asha).update(google_sub='g-1', avatar_url='https://lh3.googleusercontent.com/old')
+        PlayerProfile.objects.filter(user=asha).update(google_sub='g-1')
         response = self.sign_in(google_account())
         self.assertEqual(response.json(), {'next': reverse('landing')})
         self.assertEqual(self.signed_in_as(), asha)
-        self.assertEqual(PlayerProfile.objects.get(user=asha).avatar_url, PICTURE)
 
     def test_someone_new_chooses_a_name_and_gets_an_account_with_no_pin(self):
         response = self.sign_in(google_account(sub='g-2', given_name='Ben'))
@@ -54,7 +53,22 @@ class GoogleSignInTests(TestCase):
         ben = User.objects.get(username='Ben')
         self.assertEqual(self.signed_in_as(), ben)
         self.assertFalse(ben.has_usable_password())
-        self.assertEqual((ben.profile.google_sub, ben.profile.avatar_url), ('g-2', PICTURE))
+        self.assertEqual(ben.profile.google_sub, 'g-2')
+
+    def test_only_the_account_number_is_kept_of_what_google_says(self):
+        self.sign_in(google_account(sub='g-2', given_name='Ben'))
+        self.assertContains(self.client.get(reverse('choose_name')), 'value="Ben"')
+        # Offered once: someone who stops here leaves no name behind.
+        self.assertEqual(self.client.session['google_pending'], {'sub': 'g-2'})
+        self.assertContains(self.client.get(reverse('choose_name')), 'value=""')
+
+        self.client.post(reverse('choose_name'), {'username': 'Nick'})
+        nick = User.objects.get(username='Nick')
+        kept = str([User.objects.filter(id=nick.id).values(), PlayerProfile.objects.filter(user=nick).values(),
+                    dict(self.client.session)])
+        self.assertIn('g-2', kept)
+        for said in ('Ben', 'Menon', 'example.com', 'googleusercontent'):
+            self.assertNotIn(said, kept)
 
     def test_a_chosen_name_follows_the_pin_sign_up_rules(self):
         User.objects.create_user(username='Ben', password='1234')
@@ -77,7 +91,7 @@ class GoogleSignInTests(TestCase):
         response = self.sign_in(google_account(sub='g-3'))
         self.assertEqual(response.json(), {'next': reverse('my_profile')})
         cara.profile.refresh_from_db()
-        self.assertEqual((cara.profile.google_sub, cara.profile.avatar_url), ('g-3', PICTURE))
+        self.assertEqual(cara.profile.google_sub, 'g-3')
 
     def test_an_account_linked_to_one_google_account_refuses_another(self):
         cara = User.objects.create_user(username='Cara', password='1234')

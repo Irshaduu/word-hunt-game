@@ -1,44 +1,351 @@
 /* ===========================================
-   Word Hunt — "Candy Pop" Theme
-   A cute, glassmorphic, mobile-first design
+   Word Hunt
+   One look on every page: Squishy Letters, soft lace letters in a dark night.
+   First what the pages share, then each page in a section of its own.
    =========================================== */
 
-/* --- CSS Variables (Design Tokens) --- */
+/* --- Every colour of the look, in one place ---
+   Another theme, or a Christmas one, is a change here and nowhere else. The letters are kept
+   soft on purpose: the night is almost black, so anything close to white would glare. */
 :root {
-    --bg-primary: #0f0e17;
-    --bg-gradient-1: #1a1a2e;
-    --bg-gradient-2: #16213e;
-    --bg-gradient-3: #0f3460;
-    --bg-card: rgba(255, 255, 255, 0.06);
-    --bg-card-hover: rgba(255, 255, 255, 0.1);
-    --border-glass: rgba(255, 255, 255, 0.12);
+    /* The letters. For each colour: 0 the dark edge (and the name's badge), 1 the outline,
+       2 the ring, 3 the body. */
+    --pink0: #9d0f4b;  --pink1: #e43782;  --pink2: #da739f;  --pink3: #e88fb7;
+    --peach0: #a14406; --peach1: #ee8030; --peach2: #ea9554; --peach3: #f3a96c;
+    --grape0: #5114a5; --grape1: #8841e4; --grape2: #a47adc; --grape3: #bf9ee9;
+    --sky0: #0b48a0;   --sky1: #297ee5;   --sky2: #6aa0db;   --sky3: #8abbee;
+    --mint0: #036f55;  --mint1: #07be8c;  --mint2: #5cc5a4;  --mint3: #78d4ba;
+    --honey0: #976304; --honey1: #eaaf12; --honey2: #e5b941; --honey3: #eecc6c;
+    --code0: #62448c;  --code1: #a08ac4;  --code2: #b9a8d6;  --code3: #d0c5e6;
+    --robo0: #0f4ba3;  --robo1: #2f7ff0;  --robo2: #5aa8ff;   /* Robo's badge, and his jelly on the podium */
+    --lace: 0.52;                          /* how strong the white flowers are */
+    --shine: 0.34;                         /* the light from above */
+    --shade: 0.26;                         /* the dark below */
+    --bunny: #d3c1cb;                      /* a rabbit's ears, and their inside */
+    --bunny-in: #e391a8;
 
-    --accent-pink: #FF6B9D;
-    --accent-purple: #C084FC;
-    --accent-cyan: #67E8F9;
-    --accent-yellow: #FBBF24;
-    --accent-green: #34D399;
-    --accent-orange: #FB923C;
-    --accent-red: #F87171;
-    --accent-rose: #FB7185;
+    /* The night, with a warm glow where the ground is */
+    --night: #0c0716;
+    --night-glow: #4a1450;
+    --night-far: #2a0f3a;
+    --star-off: #3a2a57;                   /* a star whose seat is empty */
+    --pink: #ff4f97;   --pink-halo: #ff4f9780;     /* the stars, and the light around them */
+    --peach: #ff9a45;  --peach-halo: #ff9a4580;
+    --grape: #9d58ff;  --grape-halo: #9d58ff80;
+    --sky: #3f94ff;    --sky-halo: #3f94ff80;
+    --mint: #2fd6a0;   --mint-halo: #2fd6a080;
+    --honey: #ffc62e;  --honey-halo: #ffc62e80;
+    --warm-sky: #3f94ff5c;                 /* the light behind everyone */
+    --warm-peach: #ff8a3d55;
+    --warm-grape: #9d58ff5c;
+    --warm-pink: #ff4f975c;
 
-    --text-primary: #FFFFFF;
-    --text-secondary: rgba(255, 255, 255, 0.7);
-    --text-muted: rgba(255, 255, 255, 0.4);
+    /* Buttons and panels, the thin line around them, and the words on them */
+    --panel: #26143c;
+    --panel-high: #1a0f2e;                 /* what opens over the page */
+    --panel-low: #1d1132;                  /* lace buttons, and the places for a code: empty, next, full */
+    --place: #33194f;
+    --place-line: #ffb97059;
+    --place-full: #ffffff0d;
+    --veil: #0c0716c7;                     /* the page behind something open */
+    --edge: #ffffff2e;
+    --word: #ffffff;
+    --word-soft: #cdb8e6;
+    --word-hello: #e3d3f5;
+    --word-foot: #bfa9d6;
+    --word-faint: #c3add9;
+    --word-dim: #8f7bb0;
+    --word-pink: #ffdff0;
+    --pinned: #ffffff17;                   /* the host's message, and its pin */
+    --pin: #ff8fc0;
+    --yes: #5cf0b6;                        /* done, talking, open microphone */
+    --yes-ink: #0c2a20;
+    --no: #ff9db4;                         /* muted, leave voice, sign out */
+    --bad: #ffb3cf;                        /* something went wrong */
+    --grape-line: #b98aff;                 /* icons and dashed edges on the dark */
+    --robo-line: #5aabff;
+    --red-line: #ff7d7d;
+    --blue-line: #69b1ff;
+    --green-line: #43dba8;
 
-    --font-display: 'Fredoka', cursive;
-    --font-body: 'Nunito', sans-serif;
+    /* The game: the board, the light behind the picker and behind whoever found the word, the clocks */
+    --game-glow: #3a1450;
+    --board: #130a22;
+    --board-line: #ffffff1c;
+    --word-hover: #ffffff1a;
+    --gold: #ffe07f;                       /* the picker's name, the winner's seconds */
+    --gold-glow: #ffd23f88;
+    --gold-line: #fbbf2499;                /* the word the picker chose, on their board */
+    --found-glow: #2fd6a099;
+    --found-word: #2fd6a033;
+    --found-top: #63e9c0; --found-low: #1fb88a; --found-side: #0b6e53; --found-ink: #06281e;
+    --clock-low: #ffd23f;                  /* under 30 seconds */
+    --clock-last: #ff9db4;                 /* under 10 */
+    --show-veil: #0c0716e6;                /* behind the chosen word */
+    --go-veil: #0c071699;
+    --bar: #2e1847;
+    --bar-top: #ff9ccb;
+    --mouth: #7b1440;
+    --mouth-in: #ff8db0;
+    --rank-row: #20123a;                   /* the winner page: everyone after the top three */
+    --block-light: #ffffff55;
+    --block-ink: #00000055;
+    --flower-middle: #fff6c9;
 
-    --radius-sm: 8px;
-    --radius-md: 16px;
-    --radius-lg: 24px;
-    --radius-xl: 32px;
+    /* What people say: the only pale thing above the letters */
+    --say: #ebe2f6;
+    --say-ink: #2a1040;
+    --hush: #ffffff1a;                     /* the same a while later */
+    --hushed: #efe3ff;
 
-    --shadow-glow: 0 0 30px rgba(192, 132, 252, 0.15);
-    --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.3);
+    /* The three jellies: the light on top, the middle, the bottom, the side, the words' shadow, the glow around */
+    --jelly-top: #ff86bd; --jelly-mid: #f7479a; --jelly-low: #a81a7c; --jelly-side: #7d0f58; --jelly-ink: #8d1462; --jelly-glow: #ff4f9d8c; --jelly-shadow: #ff4f9d4d;
+    --tang-top: #ffb970;  --tang-mid: #ee7415;  --tang-low: #b84a05;  --tang-side: #733005;  --tang-ink: #833603;  --tang-shadow: #ff8a3d40;
+    --grape-top: #c8a3ff; --grape-mid: #8a48f0; --grape-low: #5820b4; --grape-side: #330f78; --grape-ink: #330f78; --grape-shadow: #9d58ff40;
 }
 
-/* --- Global Reset --- */
+/* --- The letters, Robo and the icons, as letters.js draws them --- */
+.lace {
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.animal {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.animal .shut,
+.is-away .animal .open,
+.is-blink .open {
+    visibility: hidden;
+}
+
+.is-away .animal .shut,
+.is-blink .shut {
+    visibility: visible;
+}
+
+/* Robo's eyes slide round his ball */
+.robo .eye,
+.robo .open,
+.robo .shut {
+    transition: transform 0.28s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.robo .open {
+    transform: rotate(var(--lean)) scale(var(--w), var(--h));
+}
+
+.robo .shut {
+    transform: scaleX(var(--w));
+}
+
+.icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* --- Its two buttons: jelly for what most people are here to do, lace for the rest ---
+   Jelly is shown by the light on its edge, never by a straight white line. */
+.jelly-btn,
+.lace-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 0;
+    border-radius: 22px;
+    color: var(--word);
+    font: 600 18px/1.13 Fredoka, 'Trebuchet MS', sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.12s;
+}
+
+.jelly-btn {
+    --top: var(--jelly-top);
+    --mid: var(--jelly-mid);
+    --low: var(--jelly-low);
+    --side: var(--jelly-side);
+    --ink: var(--jelly-ink);
+    --glow: var(--jelly-shadow);
+    position: relative;
+    background: linear-gradient(var(--top), var(--mid) 40%, var(--low));
+    box-shadow: 0 5px 0 var(--side), inset 0 3px 0 #ffffff59, inset 0 12px 12px -6px #ffffff4d;
+    text-shadow: 0 2px 0 var(--ink);
+}
+
+.jelly-btn--tang {
+    --top: var(--tang-top);
+    --mid: var(--tang-mid);
+    --low: var(--tang-low);
+    --side: var(--tang-side);
+    --ink: var(--tang-ink);
+    --glow: var(--tang-shadow);
+}
+
+/* The big ones have bubbles inside, as the jelly in the room */
+.jelly-btn--big {
+    border-radius: 26px;
+    box-shadow: 0 6px 0 var(--side), 0 14px 26px var(--glow);
+}
+
+.jelly-btn--big::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 3px 0 #ffffff59, inset 0 14px 16px -6px #ffffff4d, inset 0 -9px 14px -5px var(--side);
+    background:
+        radial-gradient(circle at 10% 74%, #ffffff47 0 4.6px, transparent 5.2px),
+        radial-gradient(circle at 17.5% 88%, #ffffff38 0 2.4px, transparent 3px),
+        radial-gradient(circle at 90% 30%, #ffffff42 0 5.6px, transparent 6.2px),
+        radial-gradient(circle at 82.5% 15%, #ffffff38 0 2.5px, transparent 3.1px),
+        radial-gradient(circle at 93.5% 66%, #ffffff30 0 2.7px, transparent 3.3px);
+    pointer-events: none;
+}
+
+.lace-btn {
+    position: relative;
+    border-radius: 26px;
+    background: var(--panel-low);
+    box-shadow: 0 5px 0 var(--night);
+}
+
+.lace-btn::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
+    left: 3px;
+    border: 2px dashed var(--dash, var(--word-dim));
+    border-radius: 23px;
+    pointer-events: none;
+}
+
+.jelly-btn:active,
+.lace-btn:active {
+    transform: translateY(4px) scale(1.02, 0.97);
+}
+
+.jelly-btn:disabled,
+.lace-btn:disabled {
+    color: var(--word-dim);
+    text-shadow: none;
+    cursor: default;
+}
+
+/* --- A round button with its name under it --- */
+.round {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--word-soft);
+    font: 700 11px/1 Nunito, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.round__circle {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word);
+}
+
+/* --- A text field --- */
+.field {
+    width: 100%;
+    min-width: 0;
+    height: 52px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 26px;
+    outline: none;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word);
+    font: 500 16px/1.2 Fredoka, 'Trebuchet MS', sans-serif; /* any smaller and an iPhone zooms in */
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.field:focus {
+    box-shadow: inset 0 0 0 2px var(--word-faint);
+}
+
+.field::placeholder {
+    color: var(--word-faint);
+    opacity: 1;
+}
+
+/* --- Google's own button. It draws itself, as wide as it is told to be (accounts/google_button.html) --- */
+.google-sign-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.google-sign-in #g_id_onload {
+    display: none;
+}
+
+.google-sign-in .g_id_signin {
+    width: 100%;
+    max-width: 400px; /* Google draws it no wider */
+    height: 40px;     /* it comes after its script has loaded */
+    margin: 0 auto;
+    overflow: hidden;
+}
+
+.google-error {
+    color: var(--bad);
+    font: 600 14px/1.35 Nunito, sans-serif;
+    text-align: center;
+}
+
+/* An emoji names the phone's own emoji font: then the browser needn't search every font for it */
+.emoji {
+    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+    font-style: normal;
+}
+
+/* Only for someone who hears the page instead of seeing it */
+.for-reader {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* --- Every page starts from here --- */
 *,
 *::before,
 *::after {
@@ -50,2210 +357,14 @@
 html, body {
     font-size: 16px;
     -webkit-tap-highlight-color: transparent;
-    font-family: var(--font-body);
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    font-family: Nunito, sans-serif;
+    background: var(--night);
+    color: var(--word);
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
 }
 
-/* --- Animated Background --- */
-.landing-bg {
-    min-height: 100vh;
-    background: linear-gradient(135deg, #0f0e17 0%, #1a1a2e 25%, #16213e 50%, #0f3460 75%, #1a1a2e 100%);
-    background-size: 400% 400%;
-    animation: gradientShift 15s ease infinite;
-    position: relative;
-    overflow: hidden;
-}
-
-@keyframes gradientShift {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-}
-
-/* --- Floating Bubbles (Landing Page) --- */
-.bubble {
-    position: absolute;
-    font-family: var(--font-display);
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.06);
-    pointer-events: none;
-    animation: float 20s ease-in-out infinite;
-    user-select: none;
-}
-
-.bubble-1 { top: 10%; left: 5%; font-size: 3rem; animation-delay: 0s; animation-duration: 18s; }
-.bubble-2 { top: 60%; left: 80%; font-size: 2.5rem; animation-delay: -3s; animation-duration: 22s; }
-.bubble-3 { top: 30%; left: 70%; font-size: 4rem; animation-delay: -6s; animation-duration: 16s; }
-.bubble-4 { top: 80%; left: 15%; font-size: 2rem; animation-delay: -9s; animation-duration: 24s; }
-
-/* On a phone there is no empty edge for them: they would drift behind the buttons. */
-@media (max-width: 767px) {
-    .bubble { display: none; }
-}
-
-@keyframes float {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    25% { transform: translateY(-20px) rotate(5deg); }
-    50% { transform: translateY(10px) rotate(-3deg); }
-    75% { transform: translateY(-15px) rotate(2deg); }
-}
-
-/* --- Landing Container --- */
-.landing-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    padding: 88px 20px 32px; /* the round buttons and their names sit in the top 76px */
-    position: relative;
-    z-index: 1;
-}
-
-/* --- Home: the round buttons at the top, each with its name under it --- */
-.top-buttons {
-    position: absolute;
-    top: 20px;
-    z-index: 100;
-    display: flex;
-    gap: 4px;
-}
-
-.top-buttons--right { right: 16px; }
-.top-buttons--left { left: 16px; z-index: 1000; } /* scrolls with the page, like the others */
-
-.top-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    width: 48px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: rgba(255, 255, 255, 0.55);
-    font-family: var(--font-body);
-    font-size: 0.65rem;
-    font-weight: 700;
-    line-height: 1;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.top-btn__circle {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    font-size: 1.2rem;
-    transition: background 0.2s, border-color 0.2s, transform 0.2s;
-}
-
-.top-btn__circle > i {
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-}
-
-.top-btn:hover .top-btn__circle,
-.top-btn:focus-visible .top-btn__circle {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: var(--accent-cyan);
-}
-
-.top-btn:active .top-btn__circle {
-    transform: scale(0.94);
-}
-
-/* --- Logo --- */
-.logo-section {
-    text-align: center;
-    margin-bottom: 28px;
-}
-
-.logo-icon {
-    font-size: 4rem;
-    margin-bottom: 8px;
-    animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-}
-
-.logo-title {
-    font-family: var(--font-display);
-    font-size: 3rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple), var(--accent-cyan));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -1px;
-}
-
-.logo-title-sm {
-    font-size: 2rem;
-}
-
-.logo-subtitle {
-    font-family: var(--font-body);
-    font-size: 1rem;
-    color: var(--text-secondary);
-    margin-top: 4px;
-    font-weight: 600;
-}
-
-@keyframes bounceIn {
-    0% { transform: scale(0); opacity: 0; }
-    60% { transform: scale(1.2); }
-    100% { transform: scale(1); opacity: 1; }
-}
-
-/* --- Glass Card --- */
-.glass-card {
-    background: var(--bg-card);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--border-glass);
-    border-radius: var(--radius-lg);
-    padding: 28px 24px;
-    box-shadow: var(--shadow-card), var(--shadow-glow);
-    width: 100%;
-    max-width: 400px;
-    animation: slideUp 0.5s ease-out;
-}
-
-@keyframes slideUp {
-    from { transform: translateY(30px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-}
-
-/* --- Input Group --- */
-.input-group {
-    margin-bottom: 20px;
-}
-
-.input-label {
-    display: block;
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    margin-bottom: 8px;
-}
-
-.text-input {
-    width: 100%;
-    padding: 14px 18px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 2px solid rgba(255, 255, 255, 0.1);
-    border-radius: var(--radius-md);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-size: 1.1rem;
-    font-weight: 600;
-    outline: none;
-    transition: all 0.3s ease;
-}
-
-.text-input::placeholder {
-    color: var(--text-muted);
-    font-weight: 400;
-}
-
-.text-input:focus {
-    border-color: var(--accent-purple);
-    box-shadow: 0 0 0 4px rgba(192, 132, 252, 0.15);
-    background: rgba(255, 255, 255, 0.08);
-}
-
-/* --- Buttons --- */
-.button-group {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-/* Home: Create and Join, then Random match and Robo. Two rows of two, all the same size:
-   a picture on the left and two short lines beside it. */
-.button-group .btn {
-    min-width: 0;
-    min-height: 64px;
-    padding: 10px 12px;
-    gap: 10px;
-    text-align: left;
-    text-decoration: none;
-    line-height: 1.2;
-}
-
-.button-group .btn-icon {
-    font-size: 1.5rem;
-    line-height: 1;
-}
-
-.button-group .btn-text {
-    width: min-content; /* one word a line, so all four read the same on a phone */
-}
-
-.button-group + .button-group,
-form + .button-group {
-    margin-top: 12px;
-}
-
-/* With room to spare, the two words share a line. */
-@media (min-width: 768px) {
-    .button-group .btn-text { width: auto; }
-}
-
-/* The smallest phones: a little less air. */
-@media (max-width: 350px) {
-    .button-group .btn { padding: 10px 8px; gap: 8px; }
-}
-
-.btn {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 14px 20px;
-    border: none;
-    border-radius: var(--radius-md);
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    overflow: hidden;
-}
-
-.btn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
-    opacity: 0;
-    transition: opacity 0.3s;
-}
-
-.btn:hover::after {
-    opacity: 1;
-}
-
-.btn:active {
-    transform: scale(0.96);
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
-    color: white;
-    box-shadow: 0 4px 15px rgba(255, 107, 157, 0.3);
-}
-
-.btn-primary:hover {
-    box-shadow: 0 6px 25px rgba(255, 107, 157, 0.5);
-    transform: translateY(-2px);
-}
-
-.btn-secondary {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    border: 2px solid rgba(255, 255, 255, 0.15);
-}
-
-.btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: var(--accent-cyan);
-}
-
-.btn-accent {
-    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-green));
-    color: #0f0e17;
-    box-shadow: 0 4px 15px rgba(103, 232, 249, 0.3);
-    width: 100%;
-}
-
-.btn-accent:hover {
-    box-shadow: 0 6px 25px rgba(103, 232, 249, 0.5);
-    transform: translateY(-2px);
-}
-
-.btn-icon {
-    font-size: 1.2rem;
-}
-
-.btn-text {
-    position: relative;
-    z-index: 1;
-}
-
-.btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none !important;
-}
-
-/* --- Join Panel --- */
-.join-panel {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.4s ease, margin-top 0.4s ease, padding-top 0.4s ease;
-    margin-top: 0;
-}
-
-.join-panel.visible {
-    max-height: 200px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border-glass);
-}
-
-/* --- Robo's face ---
-   A ball of blue glass with two white eyes: the face Irshad's Agent wears on his portfolio
-   (its 2026 look). Now and then Robo blinks and looks around. It is drawn in CSS, so it looks
-   the same on every phone, and it is Robo everywhere: the practice button, the guest page's
-   note, and Robo's avatar in the lobby (lobby.js). */
-.robo-face {
-    --face: 26px;
-    position: relative;
-    display: inline-block;
-    flex: none;
-    width: var(--face);
-    height: var(--face);
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.3), transparent 46%),
-        radial-gradient(circle, #5aabff 0 34%, #3286ff 68%, #2a72ee 88%, #74b6ff 100%);
-    box-shadow:
-        0 0 0 calc(var(--face) * 0.07) rgba(38, 44, 56, 0.95),
-        0 0 calc(var(--face) * 0.6) rgba(60, 140, 255, 0.3),
-        inset 0 calc(var(--face) * -0.07) calc(var(--face) * 0.14) rgba(10, 40, 120, 0.45);
-}
-
-/* The eyes: one <i>, drawn by its ::before and ::after, so they turn and blink together. */
-.robo-face i {
-    position: absolute;
-    inset: 0;
-    transform-origin: 50% 36%;
-    animation: roboLook 11s ease-in-out infinite;
-}
-
-.robo-face i::before,
-.robo-face i::after {
-    content: '';
-    position: absolute;
-    top: 26%;
-    width: 9%;
-    height: 20%;
-    border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 0 calc(var(--face) * 0.12) rgba(255, 255, 255, 0.55);
-}
-
-.robo-face i::before { left: 44.5%; }
-.robo-face i::after { left: 68.5%; }
-
-/* In a line of text (the guest page's note) */
-.robo-face--inline {
-    --face: 1.15em;
-    vertical-align: -0.25em;
-    margin: 0 0.1em;
-}
-
-/* Mostly still: a blink, a look to one side, then up to the other, another blink. */
-@keyframes roboLook {
-    0%, 27%, 100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
-    27.8% { scale: 1 0.1; }
-    28.6% { scale: 1 1; }
-    40% { translate: 0 0; rotate: 0deg; }
-    45%, 54% { translate: -26% 3%; scale: 0.8 1; rotate: -5deg; }
-    60% { translate: 0 0; scale: 1 1; rotate: 0deg; }
-    66%, 73% { translate: 18% -4%; scale: 0.88 1; rotate: 4deg; }
-    79% { translate: 0 0; scale: 1 1; rotate: 0deg; }
-    88% { scale: 1 1; }
-    88.8% { scale: 1 0.1; }
-    89.6% { scale: 1 1; }
-}
-
-/* A pointer on the button: Robo looks at the words. */
-@keyframes roboGlance {
-    to { translate: 12% 2%; }
-}
-
-/* The lobby is loading: eyes up, wandering from side to side. */
-@keyframes roboThink {
-    0%, 100% { translate: -16% -9%; }
-    50% { translate: 16% -9%; }
-}
-
-/* --- Practice with Robo (a link dressed as a button) ---
-   Robo's face, what the button does in one line, and an arrow. A tap shows at once that it
-   worked: Robo thinks and the line says so until the lobby opens (landing_auth.html). */
-.practice-btn {
-    width: 100%;
-    margin-top: 12px;
-    justify-content: flex-start;
-    gap: 14px;
-    padding: 12px 16px 12px 14px;
-    text-align: left;
-    text-decoration: none;
-    border-color: rgba(90, 171, 255, 0.32);
-    background: linear-gradient(135deg, rgba(50, 134, 255, 0.18), rgba(50, 134, 255, 0.04) 65%);
-}
-
-/* Above the button's hover shine (.btn::after) */
-.practice-btn > * {
-    position: relative;
-    z-index: 1;
-}
-
-.practice-btn .robo-face { --face: 38px; }
-
-.practice-btn__words {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-    min-width: 0;
-}
-
-.practice-btn__title {
-    font-size: 1.02rem;
-    line-height: 1.2;
-}
-
-.practice-btn__sub {
-    font-family: var(--font-body);
-    font-size: 0.8rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--text-secondary);
-}
-
-.practice-btn__go {
-    color: #74b6ff;
-    font-size: 1.05rem;
-    transition: translate 0.25s ease, opacity 0.25s ease;
-}
-
-.practice-btn:focus-visible {
-    outline: 2px solid #74b6ff;
-    outline-offset: 3px;
-}
-
-.practice-btn:focus-visible .robo-face i { animation: roboGlance 0.3s ease-out forwards; }
-.practice-btn:focus-visible .practice-btn__go { translate: 3px 0; }
-
-@media (hover: hover) {
-    .practice-btn:hover {
-        border-color: #5aabff;
-        background: linear-gradient(135deg, rgba(50, 134, 255, 0.26), rgba(50, 134, 255, 0.08) 65%);
-        box-shadow: 0 6px 24px rgba(50, 134, 255, 0.25);
-    }
-    .practice-btn:hover .robo-face i { animation: roboGlance 0.3s ease-out forwards; }
-    .practice-btn:hover .practice-btn__go { translate: 3px 0; }
-}
-
-.practice-btn[aria-busy="true"] {
-    cursor: progress;
-    border-color: #5aabff;
-}
-
-.practice-btn[aria-busy="true"] .robo-face i { animation: roboThink 2.4s ease-in-out infinite; }
-.practice-btn[aria-busy="true"] .practice-btn__sub { color: #9fcbff; }
-.practice-btn[aria-busy="true"] .practice-btn__go { opacity: 0.3; translate: 0 0; }
-
-/* The smallest phones: a little less face and air, so the title keeps to one line. */
-@media (max-width: 350px) {
-    .practice-btn { gap: 12px; padding: 12px; }
-    .practice-btn .robo-face { --face: 32px; }
-}
-
-/* On the home page it shares a row with Random match: Robo's face and two short lines. */
-.button-group .practice-btn {
-    width: auto;
-    margin-top: 0;
-    gap: 10px;
-    justify-content: center;
-}
-
-.button-group .practice-btn .robo-face { --face: 28px; }
-.button-group .practice-btn__words { flex: none; gap: 0; }
-.button-group .practice-btn__title { font-size: 1rem; }
-
-/* With reduced motion Robo holds still, and looks up while the lobby loads. */
-@media (prefers-reduced-motion: reduce) {
-    .robo-face i { animation: none !important; }
-    .practice-btn[aria-busy="true"] .robo-face i { translate: 0 -9%; }
-}
-
-/* --- Username Display (Step 2 header) --- */
-.username-display {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 20px;
-    padding: 12px 16px;
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-glass);
-    flex-wrap: wrap;
-}
-
-.username-greeting {
-    font-family: var(--font-body);
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    font-weight: 600;
-}
-
-.username-tag {
-    font-family: var(--font-display);
-    font-size: 1.1rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-}
-
-.btn-change {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 20px;
-    color: var(--text-muted);
-    font-family: var(--font-body);
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 4px 12px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-change:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--text-primary);
-    border-color: var(--accent-cyan);
-}
-
-/* --- Error Banner --- */
-.error-banner {
-    background: rgba(248, 113, 113, 0.15);
-    border: 1px solid rgba(248, 113, 113, 0.3);
-    border-radius: var(--radius-sm);
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    font-size: 0.9rem;
-    color: var(--accent-red);
-    animation: shake 0.4s ease;
-    transition: opacity 0.5s ease;
-}
-
-.error-banner.fade-out {
-    opacity: 0;
-}
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-5px); }
-    75% { transform: translateX(5px); }
-}
-
-/* --- Footer --- */
-.footer-note {
-    margin-top: 24px;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    text-align: center;
-}
-
-/* =============================================
-   LOBBY PAGE
-   ============================================= */
-
-/* The room (templates/game/lobby.html, js/lobby.js): seats, the host's note, chat, Start */
-.room {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    max-width: 460px;
-    min-height: 100vh;
-    min-height: 100dvh;
-    margin: 0 auto;
-    padding: 12px 14px 20px;
-    position: relative;
-    z-index: 1;
-}
-
-.room-top {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.room-top .btn-exit-lobby {
-    position: static;
-}
-
-.room-top__name {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 6px;
-}
-
-.room-top__label {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-}
-
-.room-top__code {
-    font-family: var(--font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-    letter-spacing: 4px;
-    color: var(--accent-purple);
-}
-
-.room-top .btn-copy {
-    padding: 6px 10px;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-/* Ten seats, five to a row */
-.seats {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 14px 4px;
-    padding: 14px 8px;
-    border-radius: var(--radius-md);
-    background: var(--bg-card);
-    border: 1px solid var(--border-glass);
-}
-
-.seat {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    min-width: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--text-primary);
-    font-family: var(--font-body);
-}
-
-.seat__avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.6rem;
-    transition: box-shadow 0.1s;
-}
-
-.seat__avatar img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.seat__avatar .robo-face { --face: 44px; }
-
-/* Speaking (voice.js sets it on anything with data-voice) */
-.seat__avatar.is-speaking {
-    box-shadow: 0 0 0 2px var(--accent-green), 0 0 12px var(--accent-green);
-}
-
-.seat__name {
-    max-width: 100%;
-    font-size: 0.72rem;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.seat__tag {
-    min-height: 0.9rem;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: var(--accent-cyan);
-}
-
-/* Away: behind another app or a locked screen. Only shown: the seat stays theirs */
-.seat.is-away .seat__avatar,
-.seat.is-away .seat__name {
-    opacity: 0.4;
-}
-
-.seat.is-away .seat__tag {
-    color: var(--text-secondary);
-}
-
-.seat__host,
-.seat__mic,
-.seat__remove {
-    position: absolute;
-    top: 30px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-size: 0.7rem;
-    background: #1c1b2b;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.seat__host {
-    top: -6px;
-    left: calc(50% - 30px);
-    color: var(--accent-yellow);
-}
-
-.seat__mic {
-    left: calc(50% + 10px);
-    color: var(--accent-green);
-}
-
-.seat__mic.is-muted {
-    color: var(--accent-red);
-}
-
-/* The host's way to free the seat of someone away who won't be back */
-.seat__remove {
-    top: -6px;
-    left: calc(50% + 10px);
-    padding: 0;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-
-.seat--empty {
-    cursor: pointer;
-    color: var(--text-muted);
-}
-
-.seat--empty .seat__avatar {
-    font-size: 1rem;
-    border: 1px dashed rgba(255, 255, 255, 0.2);
-}
-
-.seat--empty .seat__name {
-    font-weight: 600;
-}
-
-/* The host's pinned note */
-.room-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: rgba(192, 132, 252, 0.1);
-    border: 1px solid rgba(192, 132, 252, 0.25);
-    font-size: 0.9rem;
-    line-height: 1.4;
-}
-
-.room-note[hidden],
-.room-note-add[hidden] {
-    display: none;
-}
-
-.room-note > i {
-    margin-top: 2px;
-    color: var(--accent-purple);
-}
-
-.room-note__text {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
-}
-
-.room-note__edit,
-.room-note-add {
-    border: none;
-    background: none;
-    color: var(--text-secondary);
-    font-family: var(--font-body);
-    cursor: pointer;
-}
-
-.room-note-add {
-    align-self: flex-start;
-    padding: 2px 4px;
-    font-size: 0.85rem;
-}
-
-/* Chat fills what's left of the screen */
-.room .room-chat {
-    flex: 1;
-    height: auto;
-    min-height: 130px;
-    max-height: 46vh;
-    margin-bottom: 0;
-}
-
-.chat-line--news {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-}
-
-.room-voice-row {
-    display: flex;
-    align-items: center;
-    min-height: 30px;
-}
-
-/* The seats show who is talking, so the bar's own row of people isn't needed here */
-.room-voice-row .voice-people {
-    display: none;
-}
-
-.room-bar {
-    display: flex;
-    gap: 8px;
-}
-
-.room-bar .text-input {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 14px;
-    font-size: 1rem;
-}
-
-.room-bar .btn {
-    flex: none;
-    width: auto;
-    padding: 0 18px;
-    font-size: 1.1rem;
-}
-
-.room .start-action-wrapper {
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-
-.room .btn-start {
-    max-width: none;
-}
-
-.room .btn-note {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    text-align: center;
-}
-
-.room .waiting-message {
-    margin-top: 0;
-}
-
-.room .invite-card {
-    max-width: none;
-    margin-top: 8px;
-}
-
-.btn-copy {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    font-family: var(--font-body);
-    font-size: 0.85rem;
-    padding: 8px 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-copy:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--text-primary);
-}
-
-.btn-exit-lobby {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    color: var(--text-secondary);
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-weight: 600;
-    font-size: 0.75rem;
-    background: rgba(255, 255, 255, 0.05);
-    padding: 6px 10px;
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: all 0.2s ease;
-    z-index: 10;
-}
-
-.btn-exit-lobby:hover {
-    background: rgba(255, 107, 157, 0.15);
-    color: var(--accent-pink);
-    border-color: rgba(255, 107, 157, 0.3);
-}
-
-.card-title {
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.player-count {
-    font-size: 0.9rem;
-    color: var(--text-muted);
-}
-
-/* Start Button */
-.btn-start {
-    width: 100%;
-    max-width: 400px;
-    padding: 14px;
-    font-size: 1.2rem;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-/* Waiting Message */
-.waiting-message {
-    text-align: center;
-    color: var(--text-secondary);
-    margin-top: 20px;
-}
-
-/* The three dots on the random-match waiting page */
-.waiting-dots {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-
-.waiting-dots span {
-    width: 10px;
-    height: 10px;
-    background: var(--accent-purple);
-    border-radius: 50%;
-    animation: dotPulse 1.4s ease-in-out infinite;
-}
-
-.waiting-dots span:nth-child(2) { animation-delay: 0.2s; }
-.waiting-dots span:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes dotPulse {
-    0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
-    40% { transform: scale(1); opacity: 1; }
-}
-
-
-/* =============================================
-   GAME PAGE
-   ============================================= */
-
-.game-container {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
-    background: var(--bg-primary);
-    overflow: hidden;
-    position: relative;
-}
-
-/* --- Game Header / Scoreboard --- */
-.game-header {
-    padding: 8px 12px 6px;
-    background: rgba(255, 255, 255, 0.03);
-    border-bottom: 1px solid var(--border-glass);
-    flex-shrink: 0;
-}
-
-.header-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
-    padding: 0 4px;
-}
-
-.btn-exit {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: var(--radius-sm);
-    color: var(--text-secondary);
-    padding: 4px 10px;
-    font-size: 0.8rem;
-    font-family: var(--font-body);
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-exit:hover {
-    background: rgba(248, 113, 113, 0.15);
-    border-color: rgba(248, 113, 113, 0.3);
-    color: var(--accent-red);
-}
-
-.header-room-code {
-    font-family: var(--font-display);
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    letter-spacing: 2px;
-}
-
-.scoreboard {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    padding-bottom: 2px;
-}
-
-.scoreboard::-webkit-scrollbar {
-    display: none;
-}
-
-.score-card {
-    flex: 1 1 calc(20% - 6px);
-    min-width: 60px;
-    max-width: 90px;
-    padding: 8px 4px;
-    background: rgba(30, 30, 45, 0.7);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-radius: 16px;
-    text-align: center;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-    transition: all 0.3s ease;
-    position: relative;
-}
-
-.score-card.active-picker {
-    border-color: var(--accent-yellow);
-    background: rgba(251, 191, 36, 0.15);
-}
-
-.score-card.is-you {
-    border-color: var(--accent-cyan);
-    background: rgba(34, 211, 238, 0.15);
-}
-
-.score-card.active-picker.is-you {
-    border-color: var(--accent-yellow);
-}
-
-.score-card.eliminated {
-    opacity: 0.4;
-}
-
-/* Behind another app or a locked screen: still in the game, and their clock still runs */
-.score-card.is-away {
-    border-style: dashed;
-}
-
-.score-card.is-away .score-name,
-.score-card.is-away .score-time {
-    opacity: 0.5;
-}
-
-.score-card.found-word {
-    border-color: var(--accent-green);
-    background: rgba(52, 211, 153, 0.1);
-}
-
-.score-name {
-    font-family: var(--font-display);
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-}
-
-.score-time {
-    font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--accent-cyan);
-    margin: 2px 0;
-}
-
-.score-time.time-low {
-    color: var(--accent-yellow);
-}
-
-.score-time.time-critical {
-    color: var(--accent-red);
-    animation: pulse 0.5s ease infinite;
-}
-
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-}
-
-.score-words {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-}
-
-.score-eliminated {
-    font-size: 0.65rem;
-    color: var(--accent-red);
-    font-weight: 700;
-}
-
-/* --- Turn Banner --- */
-.turn-banner {
-    margin: 8px auto;
-    padding: 6px 16px;
-    text-align: center;
-    font-family: var(--font-display);
-    font-size: 0.85rem;
-    font-weight: 700;
-    background: rgba(192, 132, 252, 0.15);
-    border: 1px solid rgba(192, 132, 252, 0.3);
-    box-shadow: 0 0 15px rgba(192, 132, 252, 0.2);
-    border-radius: 20px;
-    color: var(--accent-purple);
-    width: fit-content;
-    max-width: 90%;
-    flex-shrink: 0;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    letter-spacing: 0.5px;
-}
-
-.turn-banner.your-turn {
-    background: rgba(255, 107, 157, 0.15);
-    border: 1px solid rgba(255, 107, 157, 0.3);
-    box-shadow: 0 0 15px rgba(255, 107, 157, 0.2);
-    color: var(--accent-pink);
-}
-
-.turn-banner.hunting {
-    background: rgba(52, 211, 153, 0.15);
-    border: 1px solid rgba(52, 211, 153, 0.3);
-    box-shadow: 0 0 15px rgba(52, 211, 153, 0.2);
-    color: var(--accent-green);
-}
-
-/* --- Arena --- */
-.arena-wrapper {
-    flex: 1 1 0;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 4px;
-    position: relative;
-    -webkit-overflow-scrolling: touch;
-}
-
-.arena {
-    position: relative;
-    width: 100%;
-    height: 750px;
-    background: #101018; /* Solid dark background to prevent repaint lags on scroll */
-    border-radius: var(--radius-lg);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    /* box-shadow removed for mobile scroll performance */
-    overflow: hidden;
-}
-
-.arena-word {
-    position: absolute;
-    font-family: var(--font-display);
-    font-weight: 600;
-    cursor: pointer;
-    user-select: none;
-    padding: 2px 5px;
-    border-radius: 6px;
-    transition: transform 0.15s ease, background 0.15s ease;
-    white-space: nowrap;
-    z-index: 1;
-}
-
-.arena-word:hover {
-    transform: scale(1.15);
-    background: rgba(255, 255, 255, 0.1);
-    z-index: 10;
-}
-
-.arena-word:active {
-    transform: scale(0.95);
-}
-
-.arena-word.found {
-    background: rgba(52, 211, 153, 0.3) !important;
-    border: 2px solid var(--accent-green);
-    animation: wordFound 0.5s ease;
-}
-
-@keyframes wordFound {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.3); }
-    100% { transform: scale(1); }
-}
-
-.arena-word.disabled {
-    pointer-events: none;
-    opacity: 0.6;
-}
-
-/* --- Overlays --- */
-.overlay {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.overlay.visible {
-    pointer-events: auto;
-    opacity: 1;
-}
-
-/* Popup Overlay */
-.popup-overlay {
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(10px);
-}
-
-.popup-card {
-    text-align: center;
-    animation: popUp 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-}
-
-@keyframes popUp {
-    from { transform: scale(0.5); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-}
-
-.popup-label {
-    font-family: var(--font-body);
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    margin-bottom: 16px;
-}
-
-.popup-word {
-    font-family: var(--font-display);
-    font-size: 3.5rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple), var(--accent-cyan));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    text-transform: uppercase;
-    letter-spacing: 4px;
-    margin-bottom: 20px;
-}
-
-.popup-timer-bar {
-    width: 200px;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 3px;
-    margin: 0 auto;
-    overflow: hidden;
-}
-
-.popup-timer-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent-pink), var(--accent-purple));
-    border-radius: 3px;
-    width: 100%;
-    animation: shrink 1.5s linear forwards;
-}
-
-@keyframes shrink {
-    from { width: 100%; }
-    to { width: 0%; }
-}
-
-/* GO! Overlay */
-.go-overlay {
-    background: rgba(0, 0, 0, 0.5);
-}
-
-.go-text {
-    font-family: var(--font-display);
-    font-size: 8rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: goAnim 0.8s ease-out forwards;
-}
-
-@keyframes goAnim {
-    0% { transform: scale(0) rotate(-20deg); opacity: 0; }
-    50% { transform: scale(1.3) rotate(5deg); opacity: 1; }
-    100% { transform: scale(1) rotate(0deg); opacity: 0; }
-}
-
-/* Exit Overlay */
-.exit-overlay {
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(5px);
-}
-
-.exit-card {
-    text-align: center;
-    padding: 30px 20px;
-    background: rgba(20, 20, 35, 0.4);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-    width: 90%;
-    max-width: 320px;
-}
-
-.exit-card h2 {
-    font-family: var(--font-display);
-    font-size: 1.8rem;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-}
-
-.exit-card p {
-    color: var(--text-secondary);
-    font-size: 0.95rem;
-}
-
-/* Eliminated Overlay */
-.eliminated-overlay {
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(5px);
-}
-
-.eliminated-card {
-    text-align: center;
-    padding: 40px;
-}
-
-.eliminated-icon {
-    font-size: 4rem;
-    margin-bottom: 16px;
-}
-
-.eliminated-card h2 {
-    font-family: var(--font-display);
-    font-size: 2rem;
-    color: var(--accent-red);
-    margin-bottom: 8px;
-}
-
-.eliminated-card p {
-    color: var(--text-secondary);
-    font-size: 1rem;
-}
-
-/* Game Over Overlay */
-.gameover-overlay {
-    background: rgba(0, 0, 0, 0.85);
-    backdrop-filter: blur(15px);
-}
-
-.gameover-card {
-    width: 90%;
-    max-width: 400px;
-    max-height: 90vh;
-    overflow-y: auto;
-    position: relative;
-}
-
-.gameover-content {
-    text-align: center;
-    padding: 20px;
-}
-
-.trophy {
-    font-size: 4rem;
-    animation: trophyBounce 1s ease infinite;
-}
-
-@keyframes trophyBounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-}
-
-.winner-title {
-    font-family: var(--font-display);
-    font-size: 1.8rem;
-    background: linear-gradient(135deg, var(--accent-yellow), var(--accent-orange));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin: 12px 0 4px;
-}
-
-.winner-time {
-    color: var(--text-secondary);
-    font-size: 1rem;
-    margin-bottom: 24px;
-}
-
-/* Leaderboard */
-.leaderboard {
-    width: 100%;
-    margin-bottom: 24px;
-}
-
-.lb-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: var(--radius-sm);
-    margin-bottom: 8px;
-    border: 1px solid transparent;
-}
-
-.lb-row.lb-winner {
-    background: rgba(251, 191, 36, 0.1);
-    border-color: rgba(251, 191, 36, 0.3);
-}
-
-.lb-rank {
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    font-weight: 700;
-    width: 30px;
-    text-align: center;
-}
-
-.lb-name {
-    flex: 1;
-    font-weight: 700;
-    text-align: left;
-}
-
-.lb-stats {
-    text-align: right;
-    font-size: 0.85rem;
-}
-
-.lb-time {
-    color: var(--accent-cyan);
-    font-weight: 700;
-    font-family: var(--font-display);
-}
-
-.lb-words {
-    color: var(--text-muted);
-    font-size: 0.75rem;
-}
-
-.lb-out {
-    color: var(--accent-red);
-    font-size: 0.75rem;
-    font-weight: 700;
-}
-
-/* Play Again */
-.btn-play-again {
-    width: 100%;
-    max-width: 300px;
-    padding: 16px;
-    font-size: 1.1rem;
-}
-
-/* --- Confetti --- */
-.confetti-container {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-.confetti-piece {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    top: -10px;
-    animation: confettiFall linear forwards;
-}
-
-@keyframes confettiFall {
-    to {
-        top: 110%;
-        transform: rotate(720deg);
-    }
-}
-
-/* =============================================
-   RESPONSIVE ADJUSTMENTS
-   ============================================= */
-
-@media (max-width: 380px) {
-    .logo-title { font-size: 2.4rem; }
-    .glass-card { padding: 20px 16px; }
-    .code-letter { width: 50px; height: 58px; font-size: 1.8rem; }
-    .popup-word { font-size: 2.5rem; }
-    .score-card { min-width: 60px; padding: 5px 6px; }
-    .score-name { font-size: 0.6rem; max-width: 55px; }
-    .score-time { font-size: 0.85rem; }
-}
-
-@media (min-width: 768px) {
-    .glass-card { max-width: 440px; }
-    .score-card { min-width: 90px; }
-}
-
-@keyframes bounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-}
-
-/* --- Pages: profile, privacy --- */
-.page-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    min-height: 100vh;
-    padding: 72px 16px 32px;
-    position: relative;
-    z-index: 1;
-}
-
-.page-container > .glass-card {
-    max-width: 480px;
-}
-
-.btn-back {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: var(--text-secondary);
-    font-weight: 600;
-    font-size: 0.85rem;
-    text-decoration: none;
-}
-
-.btn-back:hover {
-    background: rgba(255, 255, 255, 0.14);
-    color: var(--text-primary);
-}
-
-.profile-head {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.profile-photo {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-.profile-photo--lg {
-    width: 72px;
-    height: 72px;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-}
-
-.logo-section .profile-photo--lg {
-    margin-bottom: 12px;
-}
-
-.profile-photo--letter {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
-    color: #fff;
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 700;
-}
-
-.profile-name {
-    font-family: var(--font-display);
-    font-size: 1.6rem;
-    margin: 0;
-}
-
-.profile-meta {
-    margin: 2px 0 0;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-}
-
-.profile-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
-.profile-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 12px 8px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: var(--radius-sm);
-}
-
-.profile-stat__value {
-    font-family: var(--font-display);
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--accent-green);
-}
-
-.profile-stat__label {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.profile-places {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 14px;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: var(--radius-sm);
-    font-size: 0.9rem;
-}
-
-.game-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    font-size: 0.9rem;
-}
-
-.card-title + .game-row {
-    border-top: none;
-}
-
-.game-row__place {
-    min-width: 44px;
-    text-align: center;
-    font-family: var(--font-display);
-    font-weight: 700;
-    padding: 4px 6px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.game-row__place--1 {
-    background: rgba(251, 191, 36, 0.2);
-    color: var(--accent-yellow);
-}
-
-.game-row__body {
-    flex: 1;
-    min-width: 0;
-}
-
-.game-row__with {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.game-row__with a,
-.prose-card a,
-.footer-note a {
-    color: var(--accent-cyan);
-    text-decoration: none;
-}
-
-.game-row__when {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    white-space: nowrap;
-}
-
-.empty-note {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    margin: 0;
-}
-
-.form-note {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    margin: 0 0 16px;
-    line-height: 1.5;
-}
-
-.profile-signout {
-    width: 100%;
-    justify-content: center;
-    text-decoration: none;
-}
-
-.danger-zone {
-    margin-top: 16px;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-}
-
-.danger-zone summary {
-    cursor: pointer;
-}
-
-.danger-zone p {
-    margin: 10px 0;
-}
-
-.btn-danger {
-    width: 100%;
-    justify-content: center;
-    background: rgba(248, 113, 113, 0.15);
-    color: var(--accent-red);
-    border: 1px solid rgba(248, 113, 113, 0.35);
-}
-
-.prose-card {
-    line-height: 1.6;
-    font-size: 0.95rem;
-}
-
-.prose-card h2 {
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    margin: 18px 0 6px;
-    color: var(--accent-cyan);
-}
-
-.prose-card p,
-.prose-card ul {
-    margin: 0 0 10px;
-    color: var(--text-secondary);
-}
-
-.prose-card ul {
-    padding-left: 20px;
-}
-
-/* --- Sign in with Google --- */
-.google-sign-in {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px; /* Google's button draws in after its script loads */
-    margin-bottom: 16px;
-}
-
-.google-error {
-    margin: 0;
-    color: var(--accent-red);
-    font-size: 0.85rem;
-    text-align: center;
-}
-
-/* --- Home, signed out: one form at a time, then Google and Guest side by side --- */
-.auth-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.auth-tab {
-    flex: 1;
-    padding: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-muted);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    font-family: var(--font-body);
-    font-size: 0.95rem;
-    font-weight: 700;
-    transition: all 0.2s;
-}
-
-.auth-tab.active {
-    background: rgba(255, 255, 255, 0.15);
-    color: var(--text-primary);
-    border-color: var(--accent-cyan);
-}
-
-.auth-form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.auth-form[hidden] {
-    display: none;
-}
-
-.auth-form .btn {
-    flex: none;
-    width: 100%;
-    margin-top: 4px;
-}
-
-.auth-hint {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    text-align: center;
-}
-
-.auth-divider {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 18px 0 14px;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.12);
-}
-
-/* Google's button and Guest, the same size. Without Google's keys, Guest has the row. */
-.auth-quick {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    align-items: center;
-}
-
-.auth-quick .google-sign-in {
-    display: contents;
-}
-
-.auth-quick #g_id_onload {
-    display: none;
-}
-
-.auth-quick .g_id_signin {
-    min-width: 0;
-    height: 40px; /* Google's button draws in after its script loads */
-    overflow: hidden;
-}
-
-.auth-quick .google-error {
-    grid-column: 1 / -1;
-    order: 1;
-}
-
-.guest-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    height: 40px;
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-}
-
-.guest-btn i {
-    color: var(--accent-cyan);
-    font-size: 1.15rem;
-}
-
-.guest-btn:hover,
-.guest-btn.active {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: var(--accent-cyan);
-}
-
-.guest-btn:only-child {
-    grid-column: 1 / -1;
-}
-
-/* The profile page, for a guest: a PIN and its button on one line. */
-.keep-form {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.keep-form .text-input {
-    flex: 1;
-    min-width: 0;
-}
-
-.keep-form .btn {
-    flex: none;
-    width: auto;
-}
-
-.keep-form ~ .auth-divider {
-    margin: 0 0 14px;
-}
-
-.notice-banner {
-    background: rgba(52, 211, 153, 0.12);
-    border: 1px solid rgba(52, 211, 153, 0.3);
-    border-radius: var(--radius-sm);
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    font-size: 0.9rem;
-    color: var(--accent-green);
-}
-
-/* --- Friends --- */
-.page-messages {
-    width: 100%;
-    max-width: 480px;
-}
-
-.profile-photo--sm {
-    font-size: 1rem;
-}
-
-.add-friend-form {
-    display: flex;
-    gap: 8px;
-}
-
-.add-friend-form .text-input {
-    flex: 1;
-    min-width: 0;
-}
-
-.friend-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.card-title + .friend-row {
-    border-top: none;
-}
-
-.friend-row__who {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.friend-row__name {
-    flex: 1;
-    min-width: 0;
-    color: var(--text-primary);
-    font-weight: 700;
-    text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Online status, kept current by social/me.js */
-.friend-status {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
-
-.friend-status::before {
-    content: '';
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-right: 6px;
-    background: rgba(255, 255, 255, 0.25);
-}
-
-.friend-status[data-status="offline"]::after { content: 'Offline'; }
-.friend-status[data-status="online"]::after { content: 'Online'; }
-.friend-status[data-status="in_game"]::after { content: 'In a game'; }
-
-.friend-status[data-status="online"] { color: var(--accent-green); }
-.friend-status[data-status="online"]::before { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); }
-.friend-status[data-status="in_game"] { color: var(--accent-yellow); }
-.friend-status[data-status="in_game"]::before { background: var(--accent-yellow); }
-
-.btn-small {
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 0.8rem;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.btn-small:hover {
-    background: rgba(255, 255, 255, 0.14);
-}
-
-.btn-small--yes {
-    background: rgba(52, 211, 153, 0.2);
-    border-color: rgba(52, 211, 153, 0.4);
-    color: var(--accent-green);
-}
-
-.row-menu {
-    position: relative;
-}
-
-.row-menu summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 8px;
-    color: var(--text-muted);
-}
-
-.row-menu summary::-webkit-details-marker {
-    display: none;
-}
-
-.row-menu__items {
-    position: absolute;
-    right: 0;
-    top: 100%;
-    z-index: 10;
-    min-width: 150px;
-    padding: 6px;
-    background: #1E1E2D;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
-.row-menu__items button {
-    width: 100%;
-    text-align: left;
-    padding: 8px 10px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 0.85rem;
-    cursor: pointer;
-}
-
-.row-menu__items button:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
-
-/* An open menu can reach past the bottom of its card: lift that card over the cards below it,
-   or the next card covers the menu and takes its clicks. */
-.glass-card:has(.row-menu[open]) {
-    position: relative;
-    z-index: 5;
-}
-
-.friend-buttons {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 16px;
-}
-
-.friend-state {
-    color: var(--text-secondary);
-    font-weight: 700;
-    font-size: 0.9rem;
-}
-
-.friend-state--yes {
-    color: var(--accent-green);
-}
-
-.request-badge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 9px;
-    background: var(--accent-red);
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 800;
-    line-height: 18px;
-    text-align: center;
-}
-
-/* Notices from social/me.js, at the top so they never cover the game's own toasts */
+/* --- Notices from social/me.js, on any page: at the top, so they never cover what the game says --- */
 .me-toasts {
     position: fixed;
     top: 16px;
@@ -2271,16 +382,13 @@ form + .button-group {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: rgba(20, 20, 32, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 0.9rem;
-    animation: slideUp 0.25s ease-out;
+    padding: 11px 12px 11px 18px;
+    border-radius: 24px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+    color: var(--word);
+    font: 600 16px/1.25 Fredoka, 'Trebuchet MS', sans-serif;
+    animation: notice-in 0.25s ease-out;
 }
 
 .me-toast span {
@@ -2288,227 +396,3957 @@ form + .button-group {
 }
 
 .me-toast__action {
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
+    padding: 11px 15px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--panel);
+    color: var(--word-soft);
     font: inherit;
-    font-size: 0.8rem;
+    font-size: 15px;
+    line-height: 1;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
 }
 
 .me-toast__action--primary {
-    background: var(--accent-green);
-    border-color: var(--accent-green);
-    color: #0f0e17;
+    background: var(--yes);
+    color: var(--yes-ink);
 }
 
-.add-friend-form .btn {
-    flex: 0 0 auto;
-    width: auto;
-    padding-left: 22px;
-    padding-right: 22px;
+@keyframes notice-in {
+    from { transform: translateY(30px); opacity: 0; }
 }
 
-/* --- Play together --- */
-/* Invite and Play buttons show only while the friend is online (data-status from social/me.js) */
-.invite-btn[data-status="offline"],
-.invite-btn[data-status="in_game"],
-.invite-form[data-status="offline"],
-.invite-form[data-status="in_game"] {
-    display: none;
+/* =============================================
+   THE HOME PAGE
+   (templates/game/home.html, landing_auth.html, landing.html, js/home.js)
+   The same rules as the room keep it light: see there.
+   ============================================= */
+
+.home {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 82px 18px 14px;
+    overflow: hidden;
+    background: radial-gradient(90% 46% at 50% 100%, var(--night-glow) 0, var(--night-far) 36%, var(--night) 100%);
+    color: var(--word);
+    color-scheme: dark;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 500;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-.invite-card {
-    margin-top: 24px;
+.home a:focus-visible,
+.home button:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
 }
 
-.invite-result:empty {
-    display: none;
+/* A little coloured dust in the sky */
+.home-dust i {
+    position: absolute;
+    z-index: -1;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    opacity: 0.85;
 }
 
-.invite-result {
-    margin: 12px 0 0;
+.home-dust i:nth-child(1) { left: 10%; top: 14%; background: var(--pink1); box-shadow: 0 0 15px var(--pink1); }
+.home-dust i:nth-child(2) { left: 88%; top: 17%; background: var(--sky1); box-shadow: 0 0 18px var(--sky1); }
+.home-dust i:nth-child(3) { left: 18%; top: 52%; background: var(--grape1); box-shadow: 0 0 12px var(--grape1); }
+.home-dust i:nth-child(4) { left: 92%; top: 46%; background: var(--peach1); box-shadow: 0 0 12px var(--peach1); }
+.home-dust i:nth-child(5) { left: 6%; top: 38%; background: var(--sky1); box-shadow: 0 0 12px var(--sky1); }
+.home-dust i:nth-child(6) { left: 80%; top: 57%; background: var(--pink1); box-shadow: 0 0 15px var(--pink1); }
+
+/* The round buttons stay above the veil, so one tap goes from one sheet to the next */
+.home-top {
+    position: absolute;
+    top: 13px;
+    right: 12px;
+    left: 12px;
+    z-index: 21;
+    display: flex;
+    gap: 3px;
 }
 
+.home-top__gap {
+    flex: 1;
+}
 
-.waiting-card {
+.home-top .round {
+    width: 47px;
+}
+
+.home-top .round__circle {
+    width: 41px;
+    height: 41px;
+}
+
+.home-top [data-letter] .animal {
+    width: 31px;
+}
+
+.round__circle--live { color: var(--red-line); }
+.round__circle--ranks { color: var(--blue-line); }
+.round__circle--friends { position: relative; color: var(--green-line); }
+
+/* How many people ask to be friends */
+.request-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--pink1);
+    color: var(--word);
+    font: 800 11.2px/18px Nunito, sans-serif;
     text-align: center;
 }
 
-.waiting-card .waiting-title {
+/* --- The name: two rows of four letters, each leaning its own way --- */
+.logo {
+    --l: min(25.5vw, 15.5vh, 118px);
+    display: grid;
+    grid-template-columns: repeat(4, auto);
     justify-content: center;
-    margin-top: 16px;
+    min-height: calc(var(--l) * 1.9);
+    margin: auto 0;
+    transition: transform 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 
-.waiting-card .practice-btn {
-    margin-top: 4px;
+.logo i {
+    --down: 0%;
+    width: var(--l);
+    height: calc(var(--l) * 0.95);
+    margin: 0 calc(var(--l) * -0.055);
+    cursor: pointer;
+    touch-action: manipulation;
+    transform: translateY(var(--down)) rotate(var(--lean));
+}
+
+.logo i:nth-child(1),
+.logo i:nth-child(4) { --down: 7%; }
+.logo i:nth-child(2),
+.logo i:nth-child(3) { --down: -5%; }
+.logo i:nth-child(6) { --down: 5%; }
+
+.logo span {
+    display: block;
+}
+
+.logo.is-dropping span {
+    animation: home-drop 0.85s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 75ms) backwards;
+}
+
+/* In pixels: with % the browser could not hand the movement to the graphics chip */
+@keyframes home-drop {
+    0% { transform: translateY(-560px); }
+    55% { transform: translateY(0) scale(1.14, 0.8); }
+    75% { transform: translateY(-6px) scale(0.95, 1.08); }
+    100% { transform: none; }
+}
+
+.home-hello {
+    color: var(--word-hello);
+    font-size: 18px;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.home-hello b {
+    color: var(--word);
+    font-weight: 700;
+}
+
+.home-note {
+    max-width: 360px;
+    padding: 9px 16px;
+    border-radius: 16px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word-pink);
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.home-note.is-bad {
+    color: var(--bad);
+}
+
+/* --- What to do: two jellies, then two in lace --- */
+.home-acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 430px;
+    margin: 8px 0 4px;
+}
+
+.act {
+    width: 100%;
+    height: min(76px, 11.5vh);
+    min-height: 62px;
+    padding: 0 8px;
+    gap: 11px;
+}
+
+.act .icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+}
+
+.act > span:last-child {
+    width: min-content; /* one word a line, so all four read the same */
+    text-align: left;
+    line-height: 1.13;
+}
+
+.act small {
+    font-size: 0.82em;
+    font-weight: 500;
+    color: var(--word-hello);
+    white-space: nowrap;
+}
+
+@media (max-width: 345px) {
+    .act { gap: 7px; }
+    .act__robo { width: 35px; height: 35px; }
+}
+
+.act--random { --dash: var(--grape-line); }
+.act--random .icon { color: var(--grape-line); }
+.act--robo { --dash: var(--robo-line); }
+
+.act__robo {
+    flex: none;
+    width: 40px;
+    height: 40px;
+}
+
+.home-foot {
+    color: var(--word-foot);
+    font: 600 13.5px/1.35 Nunito, sans-serif;
+    text-align: center;
+}
+
+.home-foot i {
+    color: var(--pin);
+    font-style: normal;
+}
+
+.home-foot small {
+    display: block;
+    color: var(--word-dim);
+    font-size: 12px;
+}
+
+.home-foot a {
+    display: inline-block;
+    padding: 6px 14px;
+    color: var(--word-soft);
+}
+
+/* --- Join: three places for three letters. The eight letters of the name hop down and watch --- */
+.home-hello,
+.home-acts,
+.home-foot,
+.join {
+    transition: opacity 0.25s, transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1), visibility 0.25s;
+}
+
+.is-joining .logo {
+    transform: translateY(var(--drop, 0)) scale(0.86);
+}
+
+.is-joining .home-hello,
+.is-joining .home-note,
+.is-joining .home-acts,
+.is-joining .home-foot {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(24px);
+}
+
+/* Visible at once, not at the end of the fade: a hidden field can't take the cursor, and then no
+   keyboard would open. Closed it is only invisible, so it can fade */
+.join {
+    position: absolute;
+    top: max(84px, 11vh);
+    right: 18px;
+    left: 18px;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    gap: 13px;
+    transition: opacity 0.25s, transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1), visibility 0s;
+}
+
+.join[hidden] {
+    display: grid;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-24px);
+    transition: opacity 0.25s, transform 0.4s, visibility 0.25s;
+}
+
+.join__title {
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.join__places {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px;
+    width: min(100%, 322px);
+}
+
+.join__places span {
+    display: grid;
+    place-items: center;
+    height: min(28vw, 100px);
+    border: 2px dashed var(--place-line);
+    border-radius: 30px;
+    background: var(--panel-low);
+}
+
+.join__places .is-next {
+    border-color: var(--tang-top);
+    background: var(--place);
+}
+
+.join__places .is-full {
+    border-color: transparent;
+    background: var(--place-full);
+}
+
+.join__places .animal {
+    width: 88px;
+    max-width: 90%;
+}
+
+.join__places input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    opacity: 0;
+    font-size: 16px; /* any smaller and an iPhone zooms in */
+    cursor: pointer;
+}
+
+.join__help {
+    min-height: 42px;
+    max-width: 280px;
+    color: var(--word-hello);
+    font-size: 16px;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.join__help.is-bad {
+    color: var(--bad);
+}
+
+.join .lace-btn {
+    --dash: var(--grape-line);
+    height: 50px;
+    padding: 0 24px;
+    font-size: 17px;
+    gap: 8px;
+}
+
+.join .lace-btn .icon {
+    color: var(--grape-line);
+}
+
+/* --- Signed out: one form at a time, then Google and Guest in one row --- */
+.home--out .logo {
+    --l: min(23vw, 12vh, 104px);
+}
+
+.way-in {
+    display: grid;
+    justify-items: center;
+    gap: 11px;
+    width: 100%;
+    max-width: 360px;
+}
+
+.way-in form {
+    display: grid;
+    gap: 11px;
+    width: 100%;
+}
+
+.way-in form[hidden] {
+    display: none;
+}
+
+.tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    width: 100%;
+    padding: 4px;
+    border-radius: 24px;
+    background: var(--panel-low);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.tabs button {
+    height: 40px;
+    border: 0;
+    border-radius: 20px;
+    background: none;
+    color: var(--word-soft);
+    font: 600 16px/1 Fredoka, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.tabs button[aria-pressed="true"] {
+    background: var(--place);
+    color: var(--word);
+}
+
+/* Your letter, with your animal, stands in the field as you type your name */
+.name-field {
+    position: relative;
+}
+
+.name-field__face {
+    position: absolute;
+    top: 3px;
+    left: 9px;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+}
+
+.name-field .has-face {
+    padding-left: 62px;
+}
+
+.way-in .jelly-btn {
+    height: 54px;
+    margin-bottom: 4px;
+}
+
+.way-in__hint,
+.way-in__or {
+    color: var(--word-soft);
+    font-size: 14px;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.way-in__quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+}
+
+.way-in__quick > :only-child {
+    grid-column: 1 / -1;
+}
+
+.way-in__quick .lace-btn {
+    height: 44px;
+    font-size: 16px;
+}
+
+.way-in__quick .google-sign-in {
+    display: contents;
+}
+
+.way-in__quick .google-error {
+    grid-column: 1 / -1;
+    order: 1;
+}
+
+/* A small phone: a little less of everything, so Guest is seen without scrolling */
+@media (max-height: 640px) {
+    .home--out { gap: 6px; padding-bottom: 8px; }
+    .home--out .logo { --l: min(17vw, 9.5vh); }
+    .home--told .logo { --l: min(14vw, 7.5vh); }
+    .home--out .home-hello { font-size: 15px; }
+    .way-in,
+    .way-in form { gap: 8px; }
+    .way-in .field { height: 46px; }
+    .way-in .name-field__face { top: 1px; width: 42px; height: 42px; }
+    .way-in .jelly-btn { height: 48px; margin-bottom: 2px; }
+    .tabs button { height: 36px; }
+    .way-in__or { line-height: 1; }
+    .home--out .home-foot a { padding: 2px 14px; }
+}
+
+/* --- What opens behind the round buttons --- */
+.veil {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    background: var(--veil);
+}
+
+.veil[hidden] {
+    display: none;
+}
+
+.home .sheet {
+    position: fixed;
+    top: 84px;
+    right: 12px;
+    bottom: auto;
+    left: auto;
+    z-index: 22;
+    width: calc(100% - 24px);
+    max-width: 380px;
+}
+
+.sheet__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 12px;
+    max-height: calc(100vh - 100px);
+    max-height: calc(100dvh - 100px);
+    padding: 22px 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--edge) transparent;
+    scrollbar-width: thin;
+}
+
+.sheet__title {
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.sheet__note:empty {
+    display: none;
+}
+
+.sheet__body > .jelly-btn,
+.sheet__body > .lace-btn {
+    padding: 13px 26px;
+}
+
+.home .sheet:focus {
+    outline: none;
+}
+
+.home .sheet--menu {
+    right: auto;
+    left: 12px;
+    display: grid;
+    width: 178px;
+    padding: 8px;
+    border-radius: 22px;
+}
+
+.home .sheet--menu[hidden] {
+    display: none;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border: 0;
+    border-radius: 15px;
+    background: none;
+    color: var(--word);
+    font: 600 16px/1.2 Fredoka, sans-serif;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.menu-item:hover {
+    background: var(--panel);
+}
+
+/* Lists of people and of games */
+.rows {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    list-style: none;
+}
+
+.rows:empty {
+    display: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 12px 9px 8px;
+    border-radius: 18px;
+    background: var(--panel);
+    color: var(--word);
     text-decoration: none;
 }
 
-/* --- Voice chat (voice/static/voice/voice.js) --- */
+.row.is-you {
+    box-shadow: inset 0 0 0 2px var(--pin);
+}
+
+.row__rank {
+    flex: none;
+    width: 26px;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.row__face {
+    flex: none;
+    width: 40px;
+}
+
+.row__words {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.3;
+}
+
+.row__words small {
+    display: block;
+    margin-top: 3px;
+    color: var(--word-soft);
+    font: 600 12.5px/1.3 Nunito, sans-serif;
+}
+
+.row__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.row__seconds {
+    margin-left: auto;
+    color: var(--yes);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.row__places {
+    display: flex;
+    justify-content: space-between;
+    max-width: 215px;
+    margin-top: 5px;
+    color: var(--word-soft);
+    font: 600 12.5px/1.3 Nunito, sans-serif;
+    white-space: nowrap;
+}
+
+.row__code {
+    flex: none;
+    padding: 0 4px 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.row__go {
+    flex: none;
+    color: var(--red-line);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.about-lead,
+.about-how {
+    color: var(--word-hello);
+    font: 600 15px/1.5 Nunito, sans-serif;
+}
+
+.about-lead {
+    text-align: center;
+}
+
+/* Who plays it: four circles with letters in them, and one word each */
+.circles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    list-style: none;
+}
+
+.circles li {
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    color: var(--word-hello);
+    font: 700 13.5px/1 Nunito, sans-serif;
+}
+
+.circles span {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--place);
+    box-shadow: inset 0 0 0 1.5px var(--place-line);
+}
+
+.circles .animal {
+    position: absolute;
+    bottom: 9px;
+    left: 11px;
+    width: 42px;
+}
+
+.circles .emoji {
+    position: absolute;
+    right: -3px;
+    bottom: -1px;
+    font-size: 21px;
+    line-height: 1;
+}
+
+/* Two in one circle: a kitten in front of its mother, or two friends side by side */
+.circles [data-circle="family"] .animal { bottom: 12px; left: 5px; }
+.circles [data-circle="family"] .animal + .animal { bottom: 7px; left: 33px; width: 25px; }
+.circles [data-circle="friends"] .animal { bottom: 15px; left: 3px; width: 33px; }
+.circles [data-circle="friends"] .animal + .animal { bottom: 11px; left: 29px; }
+
+.about-how {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--panel);
+}
+
+.about-how h3 {
+    margin-bottom: 8px;
+    color: var(--word);
+    font: 700 18px/1.2 Fredoka, sans-serif;
+}
+
+.about-how ul {
+    padding-left: 18px;
+}
+
+.about-how li + li {
+    margin-top: 6px;
+}
+
+.about-how b,
+.about-lead b {
+    color: var(--word);
+}
+
+.share-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 6px 11px 16px;
+    border-radius: 22px;
+    background: var(--panel);
+}
+
+.share-row__link {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--word-hello);
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.share-row .jelly-btn {
+    padding: 11px 18px;
+    font-size: 16px;
+}
+
+.me-letter {
+    width: 108px;
+    margin: 16px 0 -4px;
+}
+
+.me-seconds {
+    color: var(--word-soft);
+    font: 600 14px/1.2 Nunito, sans-serif;
+    text-align: center;
+}
+
+.me-seconds b {
+    display: block;
+    color: var(--yes);
+    font: 700 32px/1.15 Fredoka, sans-serif;
+}
+
+.me-places {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 18px;
+    background: var(--panel);
+    font-size: 17px;
+    font-weight: 600;
+    list-style: none;
+}
+
+.sign-out {
+    padding: 8px 18px;
+    color: var(--no);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* "Install as App Now": over the name, so it covers no button */
+.install {
+    position: absolute;
+    top: 84px;
+    right: 12px;
+    left: 12px;
+    z-index: 19;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 400px;
+    margin: 0 auto;
+    padding: 12px 14px;
+    border-radius: 24px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+    animation: sheet-up 0.28s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.install[hidden],
+.is-joining .install {
+    display: none;
+}
+
+.install img {
+    flex: none;
+    border-radius: 12px;
+}
+
+.install p {
+    flex: 1;
+    min-width: 0;
+    color: var(--word-soft);
+    font-size: 14px;
+    line-height: 1.3;
+}
+
+.install p b {
+    display: block;
+    color: var(--word);
+    font-size: 17px;
+}
+
+.install__buttons {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+}
+
+.install .jelly-btn {
+    padding: 9px 15px;
+    font-size: 15px;
+}
+
+.install__later {
+    padding: 4px 12px;
+    border: 0;
+    background: none;
+    color: var(--word-soft);
+    font: 600 14px/1 Fredoka, sans-serif;
+    cursor: pointer;
+}
+
+/* A tablet or a computer has room for a bigger name */
+@media (min-width: 768px) {
+    .logo { --l: min(25.5vw, 15.5vh, 150px); }
+}
+
+/* Very low: the forms need the room, so the name is one row there */
+@media (max-height: 480px) {
+    .logo { --l: min(25.5vw, 13vh); }
+    .home--out .logo {
+        --l: min(11vw, 20vh);
+        grid-template-columns: repeat(8, auto);
+        min-height: calc(var(--l) * 0.95);
+    }
+    .join { top: 78px; }
+    .home .sheet { top: 10px; }
+    .sheet__body { max-height: calc(100vh - 20px); }
+}
+
+/* A phone held sideways: one row for everyone, and the page scrolls */
+@media (max-height: 480px) and (orientation: landscape) {
+    .logo {
+        --l: min(11vw, 20vh);
+        grid-template-columns: repeat(8, auto);
+        min-height: calc(var(--l) * 0.95);
+    }
+    .is-joining .logo { visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home *,
+    .home *::before,
+    .home *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* =============================================
+   THE ROOM
+   Everyone as a lace letter on a floor of jelly
+   (templates/game/lobby.html, js/lobby.js, js/pile.js)
+
+   What keeps it light on a cheap phone, and must stay true: nothing here moves by itself, only
+   transform and opacity are animated, there is no blur and no filter, and what stands still has
+   no transform, opacity or will-change.
+   ============================================= */
+
+/* As tall as what can be seen, also on phones where 100vh is more than that */
+.room-page {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: radial-gradient(90% 46% at 50% 100%, var(--night-glow) 0, var(--night-far) 36%, var(--night) 100%);
+    color: var(--word);
+    color-scheme: dark;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 500;
+    line-height: 1.2;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* On a computer: a column in the middle of the night sky */
+.room {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    max-height: 900px;
+}
+
+.room-code,
+.room-start,
+.room-send,
+.pinned button,
+.said__line,
+.sheet__close,
+.sheet__pin {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.room a:focus-visible,
+.room button:focus-visible,
+.sheet__list:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
+}
+
+/* Its height is in pixels, from pile.js, so a keyboard that makes the page smaller moves nothing here.
+   --under is what stands below the jelly: the text field, or in a random match nothing (pile.js, UNDER) */
+.room-stage {
+    --under: 80px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.room--bare .room-stage {
+    --under: 24px;
+}
+
+.room-sky,
+.pile {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* Ten stars, one for each seat. Standing still they are only part of the sky */
+.room-star {
+    position: absolute;
+    width: 13px;
+    margin: -7px 0 0 -7px;
+}
+
+.room-star.is-big {
+    width: 24px;
+    margin: -12px 0 0 -12px;
+}
+
+.room-star svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: visible;
+}
+
+.room-star path {
+    fill: var(--star-off);
+    stroke: var(--star-off);
+}
+
+.room-star.is-lit path {
+    fill: var(--star);
+    stroke: var(--star);
+}
+
+.room-star.is-lit::before {
+    content: '';
+    position: absolute;
+    top: -90%;
+    right: -90%;
+    bottom: -90%;
+    left: -90%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--halo), transparent);
+}
+
+/* A warm light behind everyone. It grows with each friend who comes. Each light ends inside this
+   box, or a computer would show the edge */
+.room-warm {
+    position: absolute;
+    bottom: calc(110px - 15%);
+    left: -30%;
+    width: 160%;
+    height: 75%;
+    opacity: 0;
+    transition: opacity 0.9s;
+    background:
+        radial-gradient(27% 32% at 29% 53%, var(--warm-sky), transparent),
+        radial-gradient(27% 37% at 71% 51%, var(--warm-peach), transparent),
+        radial-gradient(34% 34% at 50% 38%, var(--warm-grape), transparent),
+        radial-gradient(29% 32% at 52% 67%, var(--warm-pink), transparent);
+}
+
+/* --- The letters. Each is drawn once, at its biggest; after that pile.js only moves it --- */
+.pile__letter {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 116px;
+    height: 116px;
+    margin: -58px 0 0 -58px;
+    cursor: grab;
+    touch-action: none;
+    will-change: transform;
+}
+
+.pile__letter:active {
+    cursor: grabbing;
+}
+
+.pile__body {
+    position: absolute;
+    top: -9%;
+    left: -9%;
+    width: 118%;
+    height: 118%;
+    transform-origin: 50% 88%;
+}
+
+.pile__body .animal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.pile__letter .paint {
+    transition: opacity 0.4s;
+}
+
+.pile__letter.is-away .paint {
+    opacity: 0.62;
+}
+
+/* The host's Remove button for a sleeper is only heard, so from the keyboard the letter shows where it is */
+.pile__letter:focus-within {
+    outline: 3px solid var(--word);
+    border-radius: 24px;
+}
+
+/* Talking: the voice chat marks it is-speaking (voice.js), a message is-talking (pile.js) */
+.pile__letter.is-talking .pile__body,
+.pile__letter.is-speaking .pile__body {
+    animation: pile-bob 0.34s ease-in-out infinite;
+}
+
+.pile__letter .mouth {
+    position: absolute;
+    border-radius: 24% 24% 50% 50% / 14% 14% 86% 86%;
+    background: radial-gradient(60% 50% at 50% 100%, var(--mouth-in) 60%, transparent 64%) var(--mouth);
+    visibility: hidden;
+    transform-origin: 50% 0;
+}
+
+.pile__letter.is-talking .mouth,
+.pile__letter.is-speaking .mouth {
+    visibility: visible;
+    animation: pile-chat 0.24s ease-in-out infinite alternate;
+}
+
+.pile__letter.is-talking .smile,
+.pile__letter.is-speaking .smile {
+    visibility: hidden;
+}
+
+@keyframes pile-bob {
+    50% { transform: scale(1.045, 0.945); }
+}
+
+@keyframes pile-chat {
+    from { transform: scaleY(0.35); }
+    to { transform: scaleY(1.06); }
+}
+
+.pile__zz {
+    position: absolute;
+    top: 2%;
+    right: 4%;
+    visibility: hidden;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.pile__zz i {
+    margin-right: 1px;
+    font-size: 0.68em;
+    font-style: normal;
+}
+
+.is-away .pile__zz {
+    visibility: visible;
+}
+
+/* A name is a small badge in its letter's own colour. White is only ever for what someone says */
+.pile__name,
+.badge {
+    border-radius: 12px;
+    background: var(--badge);
+    color: var(--word);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pile__name {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 9px;
+    border-radius: 11px;
+    line-height: 20px;
+    box-shadow: 0 0 0 2px var(--night);
+    pointer-events: none;
+    transform-origin: 0 0;
+    will-change: transform;
+}
+
+.pile__name .icon {
+    width: 14px;
+    height: 14px;
+    margin-right: -3px;
+    stroke-width: 2.6;
+}
+
+.pile__name.is-you {
+    box-shadow: 0 0 0 2px var(--word);
+}
+
+.is-talking + .pile__name,
+.is-speaking + .pile__name {
+    box-shadow: 0 0 0 3px var(--yes);
+}
+
+.badge {
+    flex: none;
+    display: inline-block;
+    padding: 0 9px;
+    line-height: 24px;
+}
+
+/* --- The jelly: the floor and the Start button at once --- */
+.room-glow {
+    position: absolute;
+    bottom: calc(var(--under) - 64px);
+    left: -12%;
+    width: 124%;
+    height: 184px;
+    background: radial-gradient(closest-side, var(--jelly-glow), transparent);
+    pointer-events: none;
+}
+
+.room-jelly {
+    position: absolute;
+    bottom: calc(var(--under) - 20px);
+    left: 0;
+    z-index: 4;
+    width: 100%;
+    height: 150px;
+    pointer-events: none;
+}
+
+.room-start {
+    position: absolute;
+    right: 14px;
+    bottom: calc(var(--under) - 2px);
+    left: 14px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 74px;
+    padding: 0 18px;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.01em;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 2px 0 var(--jelly-ink);
+}
+
+.room-start small {
+    font-size: 14px;
+    font-weight: 600;
+    text-shadow: 0 1px 0 var(--jelly-ink);
+}
+
+.room-start small:empty {
+    display: none;
+}
+
+/* Waiting for the host, or for one more friend */
+.room-start[aria-disabled="true"] {
+    font-size: 19px;
+    font-weight: 600;
+    cursor: default;
+}
+
+/* --- Top to bottom: the code and its copy button, the pinned message, what people say --- */
+.room-top {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    left: 14px;
+    z-index: 12;
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) 50px;
+    justify-items: center;
+    pointer-events: none;
+}
+
+.room-top a,
+.room-top button {
+    pointer-events: auto;
+}
+
+.room-code {
+    display: grid;
+    justify-items: center;
+    margin-top: -5px;
+    line-height: 1;
+}
+
+.room-code__letters {
+    display: flex;
+    height: 60px;
+}
+
+.room-code__letters svg {
+    display: block;
+    width: 58px;
+    height: 60px;
+    overflow: visible;
+}
+
+.room-copy {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    margin-top: -2px;
+    padding: 0 11px 0 9px;
+    border-radius: 13px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word-soft);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.room-copy .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.room-copy .icon + .icon,
+.is-copied .room-copy .icon {
+    display: none;
+}
+
+.is-copied .room-copy {
+    background: var(--yes);
+    box-shadow: none;
+    color: var(--yes-ink);
+}
+
+.is-copied .room-copy .icon + .icon {
+    display: block;
+}
+
+/* The host's pinned message: one line, and a tap shows all of it */
+.pinned {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    max-width: min(100%, 320px);
+    margin-top: 8px;
+    border-radius: 14px;
+    background: var(--pinned);
+    color: var(--word-pink);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.pinned[hidden] {
+    display: none;
+}
+
+.pinned__text {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 100%;
+    padding: 4px 13px 4px 9px;
+    text-align: left;
+}
+
+.pinned .icon {
+    flex: none;
+    width: 15px;
+    height: 20px;
+    fill: currentColor;
+    color: var(--pin);
+}
+
+.pinned__text span {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+}
+
+.pinned.is-open {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.pinned.is-open .pinned__text span {
+    -webkit-line-clamp: none;
+}
+
+/* Only the host can take it down, and only once it is open */
+.pinned__off {
+    display: none;
+    margin-bottom: 8px;
+    padding: 6px 14px;
+    border-radius: 13px;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word);
+    font-weight: 600;
+}
+
+.is-host .pinned.is-open .pinned__off {
+    display: block;
+}
+
+/* What people say: two lines at most, and then the newest stays, quietly */
+.said {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 9px;
+}
+
+.said__line {
+    position: relative;
+    max-width: min(100%, 340px);
+    padding: 5px 14px 5px 5px;
+    border-radius: 17px;
+    background: var(--say);
+    color: var(--say-ink);
+    font-size: 16px;
+    line-height: 24px;
+    text-align: left;
+    transition: background 0.5s, color 0.5s;
+}
+
+.said__line > span {
+    display: -webkit-box;
+    overflow: hidden;
+    padding-left: 7px;
+    overflow-wrap: anywhere;
+    text-indent: -7px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.said__line .badge {
+    margin-right: 4px;
+    text-indent: 0;
+}
+
+.said__line .icon {
+    position: absolute;
+    right: 9px;
+    bottom: 5px;
+    display: none;
+    width: 18px;
+    height: 24px;
+}
+
+.said.is-quiet .said__line {
+    padding-right: 31px;
+    background: var(--hush);
+    color: var(--hushed);
+}
+
+.said.is-quiet .said__line .icon {
+    display: block;
+}
+
+/* Something that happened, not something someone said: no name, and nothing to open in a random match */
+.said__line--news {
+    padding-left: 14px;
+    font-size: 15px;
+}
+
+.said__line--news > span {
+    padding-left: 0;
+    text-indent: 0;
+}
+
+.said.is-quiet div.said__line {
+    padding-right: 14px;
+}
+
+.has-pin .said__line:not(:last-child),
+.pinned.is-open + .said,
+.has-sheet .pinned,
+.has-sheet .said {
+    visibility: hidden;
+}
+
+.has-pin .said__line:not(:last-child) {
+    display: none;
+}
+
+/* On a small phone they take less room, so the letters can be bigger (pile.js, LOW) */
+@media (max-height: 680px) {
+    .said__line:not(:last-child) { display: none; }
+    .has-pin .said__line > span { -webkit-line-clamp: 1; }
+}
+
+/* A phone held sideways: the letters lie in one long row, and under a smaller code the pinned
+   message and what people say share a row (pile.js, FLAT). Lower than 360 px, the page scrolls */
+@media (max-height: 480px) {
+    .room { max-width: 760px; min-height: 360px; }
+    .room-code__letters { height: 40px; }
+    .room-code__letters svg { width: 40px; height: 40px; }
+    .pinned,
+    .said { grid-row: 2; margin-top: 4px; }
+    .pinned { justify-self: start; max-width: 44%; }
+    .has-pin .said { justify-self: end; width: 54%; }
+    .said__line > span { -webkit-line-clamp: 1; }
+    .sheet { top: 10px; }
+}
+
+@media (max-height: 359px) {
+    .room-page { align-items: flex-start; overflow-y: auto; }
+}
+
+/* --- Bottom: the text field, and the microphone under the thumb --- */
+.room-foot {
+    position: absolute;
+    right: 14px;
+    bottom: 16px;
+    left: 14px;
+    z-index: 17;
+    display: flex;
+    gap: 12px;
+}
+
+.room-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.room-field .field {
+    padding-right: 54px;
+}
+
+/* The arrow is inside the field, and only there while something is written */
+.room-send {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.5);
+    transition: opacity 0.15s, transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.room-send::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
+    left: 3px;
+    border-radius: 50%;
+    background: linear-gradient(var(--jelly-top), var(--jelly-mid));
+}
+
+.room-send .icon {
+    position: relative;
+}
+
+.has-text .room-send {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+
+/* The voice chat's buttons, which voice.js draws: the microphone, and Leave voice while in it.
+   In the game they stand at the top, as pills (see there) */
 .voice-bar {
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
-.voice-bar--floating {
-    position: fixed;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 900;
-    padding: 6px 10px;
-    border-radius: 24px;
-    background: rgba(20, 20, 32, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+.room-voice-slot .voice-bar {
+    gap: 8px;
 }
 
-.voice-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 0.8rem;
-    cursor: pointer;
+.room-voice-slot .voice-people,
+.room-voice-slot .voice-btn span {
+    display: none; /* the letters show who talks */
 }
 
-.voice-btn.is-muted,
-.voice-btn--leave {
-    color: var(--accent-red);
-    border-color: rgba(248, 113, 113, 0.4);
-}
-
-.voice-people {
-    display: flex;
-    gap: 4px;
-}
-
-.voice-chip {
-    width: 24px;
-    height: 24px;
+.room-voice-slot .voice-btn {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: 0;
     border-radius: 50%;
-    display: inline-flex;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word);
+    font-family: Nunito, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.room-voice-slot .voice-btn[data-act="mute"] {
+    background: var(--yes);
+    box-shadow: none;
+    color: var(--yes-ink);
+}
+
+.room-voice-slot .voice-btn.is-muted {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--no);
+    color: var(--no);
+}
+
+.room-voice-slot .voice-btn--leave {
+    order: -1;
+    width: 44px;
+    color: var(--no);
+    background: none;
+    box-shadow: none;
+}
+
+.room-voice-slot .voice-btn[disabled] {
+    color: var(--word-faint);
+    cursor: default;
+}
+
+/* What voice has to say stands over the text field for a moment, so it covers nothing else */
+.room-voice-slot .voice-note,
+.room-voice-slot .voice-btn--hear {
+    position: absolute;
+    top: 0;
+    right: 64px;
+    left: 0;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 800;
-    transition: box-shadow 0.1s;
+    width: auto;
+    height: 52px;
+    padding: 0 20px;
+    border-radius: 26px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--word-faint);
+    color: var(--word-pink);
+    font-size: 15px;
+    line-height: 18px;
 }
 
-.voice-chip.is-speaking {
-    box-shadow: 0 0 0 2px var(--accent-green), 0 0 10px var(--accent-green);
+.room-voice-slot .voice-note {
+    pointer-events: none;
 }
 
-.voice-chip.is-muted {
-    opacity: 0.5;
+.room-field:focus-within + .room-voice-slot .voice-note {
+    display: none;
 }
 
-.voice-note {
-    font-size: 0.75rem;
-    color: var(--text-muted);
+.room-voice-slot .voice-btn--hear {
+    right: 116px;
+    gap: 8px;
+    background: var(--yes);
+    box-shadow: none;
+    color: var(--yes-ink);
+    font-weight: 600;
 }
 
-/* In the game header the bar shares a row with the room code and Exit: smaller chips, and the
-   strip of people gives way (clips) before Exit could be pushed off a narrow screen. */
-#voice-slot {
-    min-width: 0;
+.room-voice-slot .voice-btn--hear span {
+    display: inline;
 }
 
-#voice-slot .voice-people {
-    overflow: hidden;
+/* --- What opens over the room: everything that was said, or the friends to invite --- */
+.sheet {
+    position: absolute;
+    top: 112px;
+    right: 10px;
+    bottom: 80px;
+    left: 10px;
+    z-index: 16;
+    border-radius: 26px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    animation: sheet-up 0.28s cubic-bezier(0.3, 1.3, 0.5, 1) both;
 }
 
-#voice-slot .voice-chip {
-    flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    font-size: 0.7rem;
+.sheet[hidden] {
+    display: none;
 }
 
-/* --- Voice rooms (voice/static/voice/room.js) --- */
-.room-row {
+/* With the keyboard open there is only the night around it, not pieces of letters */
+.sheet.is-typing {
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 0 0 100vmax var(--night);
+}
+
+@keyframes sheet-up {
+    from { transform: translateY(26px); opacity: 0; }
+}
+
+.sheet__list {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 12px 14px;
-    margin-top: 8px;
-    border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    text-decoration: none;
+    gap: 9px;
+    height: 100%;
+    padding: 18px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    scrollbar-color: var(--edge) transparent;
+    scrollbar-width: thin;
+    touch-action: pan-y;
 }
 
-.room-row:hover {
-    background: rgba(255, 255, 255, 0.1);
+.sheet__list li {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 16px;
+    line-height: 24px;
 }
 
-.room-row__name {
-    font-weight: 800;
+/* A few messages stand at the bottom, next to the field */
+.sheet__list li:first-child {
+    margin-top: auto;
 }
 
-.room-row__meta,
-.room-tag {
-    font-size: 0.8rem;
-    color: var(--text-muted);
+.sheet__list li > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    -webkit-user-select: text;
+    user-select: text;
 }
 
-.room-head {
+.sheet__list .is-news,
+.sheet__note {
+    justify-content: center;
+    color: var(--word-soft);
+    font-size: 14px;
+    text-align: center;
+    text-wrap: balance;
+}
+
+/* Only the host sees the pins */
+.sheet__pin {
+    flex: none;
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px auto;
+    color: var(--word-dim);
+}
+
+.is-host .sheet__pin {
+    display: grid;
+}
+
+.sheet__pin[aria-pressed="true"] {
+    color: var(--pin);
+}
+
+.sheet__pin[aria-pressed="true"] .icon {
+    fill: currentColor;
+}
+
+.sheet__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+/* The friends who are online, each as their own letter. Only as tall as it has to be */
+#invite-sheet {
+    bottom: auto;
+}
+
+.sheet__list--friends {
+    gap: 12px;
+    height: auto;
+    max-height: calc(100vh - 192px);
+    max-height: calc(100dvh - 192px);
+    padding: 20px 16px;
+}
+
+.sheet__list--friends .jelly-btn {
+    flex: none;
+    align-self: center;
+    margin-bottom: 6px;
+    padding: 14px 26px;
+}
+
+.invite-row {
+    flex: none;
+    display: none;
+    align-items: center;
+    gap: 10px;
+}
+
+.invite-row[data-status="online"] {
+    display: flex;
+}
+
+.invite-row[hidden] {
+    display: none;
+}
+
+.invite-row__face {
+    width: 48px;
+}
+
+.invite-row .lace-btn {
+    margin-left: auto;
+    padding: 11px 18px;
+    font-size: 16px;
+}
+
+/* "Remove Theo?", above the sleeping letter */
+.ask {
+    position: absolute;
+    z-index: 15;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 9px;
+    padding: 10px 10px 13px 16px;
+    border-radius: 24px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-.room-lock {
+.ask[hidden] {
+    display: none;
+}
+
+.ask .jelly-btn,
+.ask .lace-btn {
+    padding: 11px 15px;
+    font-size: 16px;
+}
+
+/* The game starts: only the letters and the jelly are left */
+.is-starting .room-top,
+.is-starting .room-foot,
+.is-starting .pile__name {
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+
+.is-starting .room-start {
+    color: transparent;
+    text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .room *,
+    .room *::before,
+    .room *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* =============================================
+   THE GAME
+   The players, one line that says what is going on, and the word board
+   (templates/game/game.html, js/game.js, js/players.js)
+
+   The board comes first. While people hunt only the numbers on the clocks change, each in a box
+   of fixed size, so the browser never looks at the rest of the page. As in the room: nothing
+   moves by itself, only transform and opacity are animated, and there is no blur and no filter.
+   ============================================= */
+
+.game,
+.win {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    color: var(--word);
+    color-scheme: dark;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 500;
+    line-height: 1.2;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.game {
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(90% 34% at 50% 0, var(--game-glow) 0, transparent 100%), var(--night);
+}
+
+.game[hidden],
+.game [hidden],
+.win[hidden],
+.win [hidden] {
+    display: none;
+}
+
+.game button:focus-visible,
+.win button:focus-visible,
+.rest:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
+}
+
+/* --- The top: the room's code, who watches, voice and Exit --- */
+.game-top {
+    position: relative;
+    z-index: 3;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 2px;
+}
+
+.game-top__code {
+    flex: none;
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 3px;
 }
 
-.room-voice {
+.game-top__code .icon {
+    color: var(--pin);
+}
+
+.game-top__watching {
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.game-top__gap {
+    flex: 1;
+}
+
+.pill,
+.game-top .voice-btn {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    color: var(--word-hello);
+    font: 600 14px/1 Fredoka, 'Trebuchet MS', sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+/* A finger needs a little more than the pill shows */
+.pill::after,
+.game-top .voice-btn::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: -3px;
+    bottom: -6px;
+    left: -3px;
+}
+
+.pill .icon,
+.game-top .voice-btn .icon {
+    width: 17px;
+    height: 17px;
+}
+
+/* Voice (voice/static/voice/voice.js): the letters show who talks, so no chips here */
+.game-top .voice-people {
+    display: none;
+}
+
+.game-top .voice-btn[data-act="mute"],
+.game-top .voice-btn--leave,
+.game-top .voice-btn--wait,
+.game-top .voice-btn--hear {
+    padding: 0;
+}
+
+.game-top .voice-btn[data-act="mute"],
+.game-top .voice-btn--hear {
+    background: var(--yes);
+    box-shadow: none;
+    color: var(--yes-ink);
+}
+
+.game-top .voice-btn.is-muted {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--no);
+    color: var(--no);
+}
+
+.game-top .voice-btn--leave {
+    color: var(--no);
+}
+
+.game-top .voice-btn[disabled] {
+    color: var(--word-dim);
+    cursor: default;
+}
+
+.game-top .voice-btn--hear span {
+    display: none;
+}
+
+/* What voice has to say hangs under the top for a moment */
+.game-top .voice-note {
+    position: absolute;
+    top: 100%;
+    right: 12px;
+    z-index: 6;
+    max-width: calc(100% - 24px);
+    margin-top: 6px;
+    padding: 8px 14px;
+    border-radius: 18px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--word-faint);
+    color: var(--word-pink);
+    font-size: 14px;
+    pointer-events: none;
+}
+
+/* --- The players: a small letter each, the time it has left, and its name --- */
+.players {
+    position: relative;
+    z-index: 2;
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 5px 7px 0;
+    list-style: none;
+    contain: layout style;
+}
+
+.player {
+    position: relative;
+    width: calc(100% / var(--per-row, 6));
+    min-width: 0;
+    text-align: center;
+}
+
+.player__face {
+    position: relative;
+    display: block;
+    width: min(12.6vw, 54px);
+    margin: 0 auto;
+    cursor: pointer;
+}
+
+/* The light behind the picker, or behind whoever found the word */
+.player__face::before {
+    content: '';
+    position: absolute;
+    top: -12%;
+    right: -12%;
+    bottom: -12%;
+    left: -12%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--gold-glow), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.is-picking .player__face::before,
+.is-found .player__face::before {
+    opacity: 1;
+}
+
+.is-found .player__face::before {
+    background: radial-gradient(closest-side, var(--found-glow), transparent);
+}
+
+.player__toy {
+    position: relative;
+    display: block;
+}
+
+/* Talking in the voice chat: the letter bobs and its mouth moves, as in the room */
+.player__toy .mouth {
+    position: absolute;
+    border-radius: 24% 24% 50% 50% / 14% 14% 86% 86%;
+    background: radial-gradient(60% 50% at 50% 100%, var(--mouth-in) 60%, transparent 64%) var(--mouth);
+    visibility: hidden;
+    transform-origin: 50% 0;
+}
+
+.is-speaking .player__toy {
+    animation: pile-bob 0.34s ease-in-out infinite;
+}
+
+.is-speaking .player__toy .mouth {
+    visibility: visible;
+    animation: pile-chat 0.24s ease-in-out infinite alternate;
+}
+
+.is-speaking .player__toy .smile {
+    visibility: hidden;
+}
+
+/* Away, or out: asleep, as in the room */
+.player.is-out .animal .open {
+    visibility: hidden;
+}
+
+.player.is-out .animal .shut {
+    visibility: visible;
+}
+
+.player.is-away .paint,
+.player.is-out .paint {
+    opacity: 0.62;
+}
+
+.player.is-away .player__face::after {
+    content: 'zz';
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    color: var(--word-faint);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.player__mic {
+    position: absolute;
+    right: -5px;
+    bottom: -1px;
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--yes);
+    color: var(--yes-ink);
+}
+
+.player__mic:empty {
+    display: none;
+}
+
+.player__mic[data-mic="mic-off"] {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--no);
+    color: var(--no);
+}
+
+.player__mic .icon {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.6;
+}
+
+/* Ten times a second only this number changes: a box of fixed size, looked at alone. It sits in
+   a wrapper because a box placed straight in a grid or a flex row can't be looked at alone */
+.player__clock {
+    display: block;
+    font-size: 16px;
+}
+
+.player__time {
+    display: block;
+    height: 19px;
+    contain: strict;
+    color: var(--word);
+    font-weight: 700;
+    line-height: 19px;
+    font-variant-numeric: tabular-nums;
+}
+
+.player__time.is-low {
+    color: var(--clock-low);
+}
+
+.player__time.is-last {
+    color: var(--clock-last);
+}
+
+.player__time.is-out {
+    color: var(--word-dim);
+    font-size: 14px;
+}
+
+.is-found .player__time {
+    color: var(--yes);
+}
+
+.player__name {
+    display: block;
+    padding: 0 2px;
+    overflow: hidden;
+    color: var(--word-soft);
+    font: 600 12px/1.25 Nunito, sans-serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.is-you .player__name {
+    color: var(--word);
+}
+
+.is-picking .player__name {
+    color: var(--gold);
+}
+
+/* More than six, or a phone held sideways (players.js): smaller cards, the clock beside the
+   letter and the name under both, so a name has the card's whole width */
+.players.is-small {
+    row-gap: 5px;
+    padding-top: 7px;
+}
+
+.players.is-small .player {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: "face time" "name name";
+    justify-content: center;
+    align-items: center;
+    column-gap: 3px;
+    padding: 0 2px;
+}
+
+.players.is-small .player__face {
+    grid-area: face;
+    width: min(7.8vw, 34px);
+    margin: 0;
+}
+
+.players.is-small .player__clock {
+    grid-area: time;
+    width: 2.4em;
+    font-size: min(15px, 3.9vw);
+}
+
+.players.is-small .player__time {
+    height: 17px;
+    line-height: 17px;
+    text-align: left;
+}
+
+.players.is-small .player__name {
+    grid-area: name;
+    padding: 1px 0 0;
+    font-size: min(11.5px, 3.2vw);
+}
+
+/* --- The line that says what is going on: the same height with or without words --- */
+.line {
+    position: relative;
+    z-index: 4;
+    flex: none;
+    display: flex;
+    justify-content: center;
+    min-height: 55px;
+    padding: 8px 12px 9px;
+}
+
+.line__pill {
     display: flex;
     align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 38px;
+    padding: 0 18px;
+    border-radius: 19px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.line__pill .icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+.line__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.line__name {
+    display: inline-block;
+    max-width: min(34vw, 9em);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+}
+
+.line__pill b {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.line__pill i {
+    min-width: 1.2em;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+}
+
+.line.is-hunt .line__pill,
+.line.is-yours .line__pill {
+    background: linear-gradient(var(--jelly-top), var(--jelly-mid) 45%, var(--jelly-low));
+    box-shadow: 0 4px 0 var(--jelly-side), 0 8px 22px var(--jelly-shadow);
+    text-shadow: 0 1.5px 0 var(--jelly-ink);
+}
+
+.line.is-yours .line__pill {
+    background: linear-gradient(var(--tang-top), var(--tang-mid) 45%, var(--tang-low));
+    box-shadow: 0 4px 0 var(--tang-side), 0 8px 22px var(--tang-shadow);
+    text-shadow: 0 1.5px 0 var(--tang-ink);
+}
+
+.line.is-hunt .line__pill {
+    animation: game-pulse 0.4s ease-in-out 6 alternate;
+}
+
+.line.is-found .line__pill {
+    background: linear-gradient(var(--found-top), var(--found-low));
+    box-shadow: 0 4px 0 var(--found-side);
+    color: var(--found-ink);
+}
+
+/* --- The word board. Its words, colours, fonts and places come from the server (words.py) --- */
+.board {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 0 5px 5px;
+    border-radius: 26px;
+    overflow: hidden;
+}
+
+/* Its thin edge, and a soft end at the bottom that says there is more below */
+.board::before,
+.board::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.board::before {
+    top: 0;
+    bottom: 0;
+    box-shadow: inset 0 0 0 1.5px var(--board-line);
+}
+
+.board::after {
+    bottom: 0;
+    height: 56px;
+    border-radius: 0 0 26px 26px;
+    background: linear-gradient(transparent, var(--board));
+}
+
+/* One colour all the way down, so scrolling moves one picture and paints nothing */
+.board__scroll {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--board);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.board__scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.arena {
+    position: relative;
+    height: 750px;
+    margin-bottom: 40px; /* the last words come out of the soft end */
+}
+
+.arena-word {
+    position: absolute;
+    padding: 2px 5px;
+    border-radius: 9px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .arena-word:hover {
+        background: var(--word-hover);
+    }
+}
+
+/* Not your turn to tap: the words wait, a little dimmer */
+.arena.is-closed {
+    opacity: 0.6;
+}
+
+.arena.is-closed .arena-word {
+    pointer-events: none;
+}
+
+.arena-word.found {
+    z-index: 4;
+    background: var(--found-word);
+    outline: 3px solid var(--mint);
+}
+
+.arena-word.is-chosen {
+    outline: 2px solid var(--gold-line);
+}
+
+/* --- What happened, for a moment, at the bottom --- */
+.toasts {
+    position: absolute;
+    right: 0;
+    bottom: 16px;
+    left: 0;
+    z-index: 6;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 5px 16px 5px 6px;
+    border-radius: 22px;
+    background: var(--say);
+    box-shadow: 0 6px 18px var(--night);
+    color: var(--say-ink);
+    font-size: 15px;
+    font-weight: 600;
+    animation: game-up 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.toast.is-gone {
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.toast__face {
+    flex: none;
+    width: 34px;
+}
+
+/* --- What covers the board for a moment: the chosen word, GO!, your turn, time's up --- */
+.show {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px;
+    background: var(--show-veil);
+    text-align: center;
+    pointer-events: none;
+}
+
+.show p {
+    color: var(--word-hello);
+    font-size: 17px;
+}
+
+.show__word {
+    display: flex;
+    justify-content: center;
+}
+
+/* Up to eight letters, side by side, and never wider than the screen */
+.show__word span,
+.show--go span {
+    --size: min(17vw, calc(111vw / var(--n, 5)), 30vh, 124px);
+    flex: none;
+    width: var(--size);
+    margin: 0 calc(var(--size) * -0.076);
+    animation: game-pop 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i) * 55ms) both;
+}
+
+.show__bar {
+    width: min(56vw, 240px);
+    height: 15px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--bar);
+}
+
+.show__bar i {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(var(--bar-top), var(--jelly-mid));
+    transform-origin: 0 50%;
+    animation: game-drain 6s linear both;
+}
+
+.show--go {
+    flex-direction: row;
+    background: var(--go-veil);
+}
+
+.show--go span {
+    --size: min(33vw, 44vh, 210px);
+    margin: 0 calc(var(--size) * -0.09);
+    animation-duration: 0.4s;
+    animation-delay: calc(var(--i) * 60ms);
+}
+
+.show--go span:last-child {
+    --size: min(26vw, 35vh, 165px);
+}
+
+/* These two go with a tap, so that tap can't pick a word by mistake */
+.show--me {
+    pointer-events: auto;
+}
+
+.show__me {
+    width: min(34vw, 25vh, 150px);
+    animation: win-hop 1s cubic-bezier(0.4, 0, 0.6, 1) 2;
+    transform-origin: 50% 92%;
+}
+
+.show--me.is-away .show__me {
+    animation: none;
+}
+
+.show--me h2 {
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.05;
+}
+
+/* --- Exit, and who watches: over the game, one at a time --- */
+.game .veil {
+    z-index: 20;
+}
+
+.game-ask {
+    position: fixed;
+    top: 26%;
+    right: 16px;
+    left: 16px;
+    z-index: 22;
+    max-width: 340px;
+    margin: 0 auto;
+    padding: 24px 20px 20px;
+    border-radius: 26px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+    text-align: center;
+    animation: sheet-up 0.28s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.game-ask h2 {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.game-ask p {
+    margin-top: 6px;
+    color: var(--word-soft);
+    font-size: 16px;
+}
+
+.game-ask > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    margin-top: 20px;
+}
+
+.game-ask .lace-btn,
+.game-ask .jelly-btn {
+    height: 52px;
+}
+
+.game-ask ul {
+    display: grid;
+    gap: 8px;
+    max-height: 50vh;
+    margin-top: 14px;
+    overflow-y: auto;
+    list-style: none;
+    font-size: 17px;
+}
+
+/* =============================================
+   THE WINNER
+   The top three on their jellies, two buttons to make noise, everyone else, and what next
+   (templates/game/game.html, js/winner.js). On a small phone, or with ten players, only the
+   list gives way: it scrolls, and Home and Play again always stay in sight.
+   ============================================= */
+
+.win {
+    z-index: 30;
+    display: flex;
+    justify-content: center;
+    background: radial-gradient(80% 42% at 50% 44%, var(--night-glow) 0, transparent 100%), var(--night);
+}
+
+.win__flowers {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* A flower is one element: five round petals and a middle, as the lace has them */
+.win__flowers i {
+    position: absolute;
+    top: -30px;
+    display: block;
+    width: 1em;
+    height: 1em;
+    background:
+        radial-gradient(circle 0.15em, var(--flower-middle) 96%, transparent),
+        radial-gradient(circle 0.2em at 50% 25%, var(--petal) 96%, transparent),
+        radial-gradient(circle 0.2em at 73.8% 42.3%, var(--petal) 96%, transparent),
+        radial-gradient(circle 0.2em at 64.7% 70.2%, var(--petal) 96%, transparent),
+        radial-gradient(circle 0.2em at 35.3% 70.2%, var(--petal) 96%, transparent),
+        radial-gradient(circle 0.2em at 26.2% 42.3%, var(--petal) 96%, transparent);
+}
+
+.win__page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    max-height: 900px;
+    margin: auto 0;
+    padding: 18px 16px 16px;
+}
+
+.win__page > * {
+    position: relative;
+    flex: none;
+}
+
+.win__title {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: min(39px, 10.6vw);
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.win__left {
+    margin-top: 3px;
+    color: var(--gold);
+    font-size: 17px;
+}
+
+.win__left:empty {
+    display: none;
+}
+
+.podium {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 26px;
+    list-style: none;
+}
+
+.podium__place {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 30%;
+    min-width: 0;
+}
+
+.podium__place--1 {
+    order: 2;
+    width: 35%;
+}
+
+.podium__place--2 {
+    order: 1;
+}
+
+.podium__place--3 {
+    order: 3;
+}
+
+/* The hop is on the hero and the squash on the drawing inside it: one animation each */
+.podium__hero {
+    width: 82%;
+    margin-bottom: -4px;
+    transform-origin: 50% 92%;
+    animation: win-hop 1.5s cubic-bezier(0.4, 0, 0.6, 1) 5;
+    cursor: pointer;
+}
+
+.podium__place--1 .podium__hero {
+    width: min(100%, 21vh);
+    animation-duration: 1.15s;
+}
+
+.podium__place--3 .podium__hero {
+    animation-delay: -0.5s;
+}
+
+.podium__block {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    width: 100%;
+    height: clamp(68px, 11vh, 76px);
+    padding: 9px 5px 0;
+    border-radius: 20px 20px 13px 13px;
+    background: linear-gradient(var(--top), var(--mid) 42%, var(--low));
+    box-shadow: inset 0 5px 0 var(--block-light), 0 8px 22px -6px var(--mid);
+    text-shadow: 0 1.5px 0 var(--block-ink);
+}
+
+.podium__place--1 .podium__block {
+    height: clamp(84px, 15vh, 112px);
+}
+
+.podium__place--2 .podium__block {
+    height: clamp(76px, 12.5vh, 90px);
+}
+
+.podium__block b {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.podium__place--1 .podium__block b {
+    font-size: 26px;
+}
+
+.podium__block span {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.podium__block small {
+    font: 600 12.5px Nunito, sans-serif;
+}
+
+/* The two sounds stand where both thumbs are, right under the winners, far from Home */
+.noise {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 14px;
+}
+
+.noise p {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.noise small {
+    display: block;
+    margin-top: 3px;
+    color: var(--word-soft);
+    font: 600 13px Nunito, sans-serif;
+}
+
+.noise button {
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    width: 74px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--word-hello);
+    font: 700 12.5px/1 Nunito, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.noise .jelly-btn {
+    width: 66px;
+    height: 60px;
+    border-radius: 26px;
+    font-size: 33px;
+    text-shadow: none;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+}
+
+.noise button:active .jelly-btn {
+    box-shadow: 0 1px 0 var(--side);
+    transform: translateY(5px) scale(1.06, 0.92);
+}
+
+.noise button:disabled {
+    cursor: default;
+}
+
+.noise button:disabled .jelly-btn {
+    opacity: 0.45;
+}
+
+.jelly-btn--grape {
+    --top: var(--grape-top);
+    --mid: var(--grape-mid);
+    --low: var(--grape-low);
+    --side: var(--grape-side);
+    --ink: var(--grape-ink);
+    --glow: var(--grape-shadow);
+}
+
+.rest {
+    flex: 0 1 auto;
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    width: 100%;
+    min-height: 0;
+    margin: 14px 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.rest::-webkit-scrollbar {
+    display: none;
+}
+
+.rest li {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    height: min(42px, 6vh);
+    min-height: 34px;
+    padding: 0 16px;
+    border-radius: 15px;
+    background: var(--rank-row);
+    font-size: 15.5px;
+}
+
+.rest__rank {
+    font-size: 19px;
+}
+
+.rest b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rest .is-you b {
+    color: var(--gold);
+}
+
+.rest li span:last-child {
+    color: var(--word-soft);
+    font: 600 13.5px Nunito, sans-serif;
+}
+
+/* With nobody after the top three, the winners stand in the middle of the page */
+.win__next {
+    display: grid;
+    grid-template-columns: 1fr 1.45fr;
+    gap: 11px;
+    width: 100%;
+    margin-top: auto;
+}
+
+.rest:not([hidden]) + .win__next {
+    margin-top: 0;
+}
+
+.win__next .lace-btn,
+.win__next .jelly-btn {
+    height: 56px;
+    font-size: 18px;
+    white-space: nowrap;
+}
+
+.win__next .lace-btn:only-child {
+    grid-column: 1 / -1;
+}
+
+.win__next .icon {
+    width: 23px;
+    height: 23px;
+}
+
+/* A sound flies up from its button; a friend's says whose it is */
+.cheer {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    z-index: 9;
+    font-size: 30px;
+    font-style: normal;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.cheer--named {
+    padding: 4px 12px 4px 5px;
+    border-radius: 17px;
+    background: var(--say);
+    color: var(--say-ink);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 24px;
+    white-space: nowrap;
+}
+
+.cheer--named .badge {
+    margin-right: 2px;
+}
+
+/* --- Smaller and other screens --- */
+@media (max-height: 660px) {
+    .podium {
+        padding-top: 12px;
+    }
+
+    .noise {
+        margin-top: 9px;
+    }
+
+    .rest {
+        margin: 10px 0;
+    }
+
+    .noise .jelly-btn {
+        width: 58px;
+        height: 50px;
+        border-radius: 22px;
+        font-size: 27px;
+    }
+
+    .noise button {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 345px) {
+    .game-top {
+        gap: 6px;
+        padding-right: 8px;
+        padding-left: 10px;
+    }
+
+    .game-top__code .icon {
+        display: none;
+    }
+
+    .pill,
+    .game-top .voice-btn {
+        padding: 0 10px;
+    }
+}
+
+/* A phone held sideways: the players and the line on the left, the board as tall as the screen */
+@media (max-height: 480px) and (min-width: 560px) {
+    .game {
+        display: grid;
+        grid-template-columns: clamp(230px, 36%, 330px) minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+    }
+
+    .game-top {
+        grid-column: 1;
+        flex-wrap: wrap;
+        padding: 8px 8px 2px 12px;
+    }
+
+    /* The line comes before the cards: with ten players on a small phone the cards scroll, the line doesn't */
+    .players {
+        grid-column: 1;
+        grid-row: 3;
+        align-content: start;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+    }
+
+    .players::-webkit-scrollbar {
+        display: none;
+    }
+
+    .players.is-small .player__face {
+        width: 30px;
+    }
+
+    .players.is-small .player__clock {
+        font-size: 14px;
+    }
+
+    .players.is-small .player__name {
+        font-size: 11px;
+    }
+
+    .line {
+        grid-column: 1;
+        grid-row: 2;
+        align-items: flex-start;
+        min-height: 0;
+    }
+
+    .line__pill {
+        padding: 8px 14px;
+        font-size: 15px;
+        white-space: normal;
+    }
+
+    .board {
+        grid-column: 2;
+        grid-row: 1 / 4;
+        margin: 5px 5px 5px 0;
+    }
+
+    .toasts {
+        left: clamp(230px, 36%, 330px);
+    }
+
+    .win__page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "title noise" "left noise" "podium rest" "podium next";
+        align-items: stretch;
+        column-gap: 26px;
+        max-width: 860px;
+        padding: 12px 18px;
+    }
+
+    .win__title {
+        grid-area: title;
+    }
+
+    .win__left {
+        grid-area: left;
+        text-align: center;
+    }
+
+    .podium {
+        grid-area: podium;
+        align-self: end;
+    }
+
+    .podium__place--1 .podium__hero {
+        width: min(100%, 26vh);
+    }
+
+    .noise {
+        grid-area: noise;
+        margin-top: 0;
+    }
+
+    .rest {
+        grid-area: rest;
+        margin: 10px 0;
+    }
+
+    .win__next {
+        grid-area: next;
+    }
+}
+
+@keyframes game-pop {
+    from { transform: translateY(-46px) scale(0.3); opacity: 0; }
+}
+
+@keyframes game-pulse {
+    to { transform: scale(1.045); }
+}
+
+@keyframes game-up {
+    from { transform: translateY(22px) scale(0.8); opacity: 0; }
+}
+
+@keyframes game-drain {
+    to { transform: scaleX(0); }
+}
+
+@keyframes win-hop {
+    0%, 100% { transform: scale(1.1, 0.87); }
+    22% { transform: scale(0.95, 1.06); }
+    50% { transform: translateY(-15px) scale(1); }
+    78% { transform: scale(0.95, 1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .game *,
+    .game *::before,
+    .game *::after,
+    .win *,
+    .win *::before,
+    .win *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    /* The bar is the only clock the chosen word has */
+    .show__bar i {
+        animation: game-drain 6s linear both !important;
+    }
+}
+
+/* =============================================
+   THE OTHER PAGES
+   Choosing a name, waiting for a random match, profiles, friends, privacy
+   (templates/game/page.html is their parent; js/pages.js).
+   The same rules as the room keep them light: see there.
+   ============================================= */
+
+.page {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 86px 16px 26px;
+    color: var(--word);
+    color-scheme: dark;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    font-weight: 500;
+}
+
+/* The night stands still behind the page while it scrolls, and is drawn once */
+.page::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    background: radial-gradient(90% 46% at 50% 100%, var(--night-glow) 0, var(--night-far) 36%, var(--night) 100%);
+}
+
+.page > * {
+    width: 100%;
+    max-width: 430px;
+}
+
+.page a:focus-visible,
+.page button:focus-visible,
+.page summary:focus-visible {
+    outline: 3px solid var(--word);
+    outline-offset: 3px;
+}
+
+/* Back stands where Leave stands in the room */
+.page-back {
+    position: absolute;
+    top: 13px;
+    left: 12px;
+    width: 52px;
+}
+
+.page-title {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    width: auto;
+    max-width: calc(100% - 150px);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    transform: translateX(-50%);
+}
+
+/* --- Someone: the letter, the name in its colour, and a line about them --- */
+.who {
+    display: grid;
+    justify-items: center;
+    gap: 9px;
+    margin-top: -34px; /* beside Back, not under it */
+    text-align: center;
+}
+
+.home-note + .who,
+.page--wait .who {
+    margin-top: 0;
+}
+
+/* Its place is kept until the letter is drawn, so nothing jumps */
+.who__letter {
+    --wide: 128px;
+    width: var(--wide);
+    height: var(--wide);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.who__name {
+    padding: 2px 16px 3px;
+    border-radius: 17px;
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 30px;
+}
+
+.who__line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--word-soft);
+    font: 600 14.5px/1.3 Nunito, sans-serif;
+}
+
+/* --- The numbers --- */
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    list-style: none;
+}
+
+.numbers li {
+    display: grid;
+    justify-items: center;
+    padding: 12px 4px 11px;
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font: 700 12px/1.2 Nunito, sans-serif;
+}
+
+.numbers b {
+    color: var(--word);
+    font: 700 25px/1.15 Fredoka, sans-serif;
+}
+
+.numbers li:nth-child(1) b { color: var(--yes); }
+.numbers li:nth-child(3) b { color: var(--gold); }
+
+/* --- A part of a page --- */
+.part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.part h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 4px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.part h2 small {
+    color: var(--word-dim);
+    font-size: 15px;
+}
+
+.part > p {
+    padding: 0 4px;
+    color: var(--word-soft);
+    font: 600 14.5px/1.45 Nunito, sans-serif;
+}
+
+.part > .is-done {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--yes);
+}
+
+/* --- Past games: one calm line each. A tap shows who played --- */
+.past {
+    border-radius: 20px;
+    background: var(--panel);
+}
+
+.past summary {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 56px;
+    padding: 8px 14px 8px 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.past summary::-webkit-details-marker {
+    display: none;
+}
+
+.past__place {
+    flex: none;
+    width: 30px;
+    font-size: 24px;
+    text-align: center;
+}
+
+.past__words {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    line-height: 1.25;
+}
+
+.past__words small {
+    display: block;
+    color: var(--word-soft);
+    font: 600 13px/1.3 Nunito, sans-serif;
+}
+
+.past time {
+    color: var(--word-dim);
+    font: 700 12.5px/1 Nunito, sans-serif;
+}
+
+.past summary .icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--word-dim);
+    transition: transform 0.2s;
+}
+
+.past[open] summary .icon {
+    transform: rotate(180deg);
+}
+
+.past__who {
+    display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 12px;
+    padding: 2px 14px 14px 53px;
+    color: var(--word-soft);
+    font: 600 14px/1.4 Nunito, sans-serif;
 }
 
-.room-chat {
-    height: 220px;
-    overflow-y: auto;
-    margin-bottom: 12px;
-    padding: 10px;
-    border-radius: var(--radius-sm);
-    background: rgba(0, 0, 0, 0.2);
-    font-size: 0.9rem;
+.past__who .badge {
+    padding: 0 13px;
+    border-radius: 16px;
+    font-family: Fredoka, 'Trebuchet MS', sans-serif;
+    line-height: 32px;
+    text-decoration: none;
 }
 
-.chat-line {
-    padding: 3px 0;
-    overflow-wrap: anywhere;
-    color: var(--text-secondary);
+/* --- Friends: awake first, then the sleepers, by order alone, so it stays right while they come and go --- */
+.friends {
+    display: grid;
+    gap: 8px;
+    list-style: none;
 }
 
-.chat-line b {
-    color: var(--text-primary);
+.friend {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 66px;
+    padding: 7px 8px 7px 11px;
+    border-radius: 22px;
+    background: var(--panel);
 }
 
-.room-chat-note {
-    margin: 10px 0 0;
+.friend[data-status="offline"] {
+    order: 2;
+}
+
+.friend__face {
+    flex: none;
+    width: 48px;
+    height: 48px;
+}
+
+.friend[data-status="offline"] .open { visibility: hidden; }
+.friend[data-status="offline"] .shut { visibility: visible; }
+.friend[data-status="offline"] .paint { opacity: 0.62; }
+
+.friend__who {
+    flex: 1;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.friend__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+
+.friend__name .badge {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Online, in a game, or offline: social/me.js keeps data-status right while the page is open */
+.friend__state {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--word-dim);
+    font: 700 12.5px/1 Nunito, sans-serif;
+}
+
+.friend__state::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.friend__state[data-status="offline"]::before { display: none; }
+.friend__state[data-status="online"] { color: var(--yes); }
+.friend__state[data-status="in_game"] { color: var(--gold); }
+.friend__state[data-status="online"]::after { content: 'Online'; }
+.friend__state[data-status="in_game"]::after { content: 'In a game'; }
+.friend__state[data-status="offline"]::after { content: 'Offline'; }
+
+.friend form,
+.with-them form {
+    display: flex;
+    flex: none;
+}
+
+.friend .jelly-btn {
+    height: 42px;
+    margin-bottom: 5px;
+    padding: 0 18px;
+    border-radius: 19px;
+    font-size: 16px;
+}
+
+/* Only a friend who is free can be asked to play; someone in a game can't come */
+.friend:not([data-status="online"]) .friend__play {
+    display: none;
+}
+
+/* Small answers: yes in mint, the rest quiet. Tall enough for a thumb */
+.answer {
+    height: 42px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 21px;
+    background: var(--place);
+    color: var(--word-hello);
+    font: 600 15px/1 Fredoka, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.answer--yes {
+    background: var(--yes);
+    color: var(--yes-ink);
+}
+
+/* Three dots: what is rarely needed */
+.more {
+    position: relative;
+}
+
+.friend .more {
+    margin-right: -5px;
+}
+
+.more summary {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    color: var(--word-dim);
+    cursor: pointer;
+    list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+    display: none;
+}
+
+.more__list {
+    position: absolute;
+    top: 44px;
+    right: 0;
+    z-index: 5;
+    display: grid;
+    width: 168px;
+    padding: 7px;
+    border-radius: 20px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+}
+
+.more__list button {
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--word);
+    font: 600 15.5px/1.2 Fredoka, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.more__list button:hover {
+    background: var(--panel);
+}
+
+/* --- A field with its button beside it --- */
+.beside {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+
+.beside .name-field,
+.beside > .field {
+    flex: 1;
+    min-width: 0;
+}
+
+.beside .jelly-btn {
+    flex: none;
+    height: 50px;
+    margin-bottom: 5px;
+    padding: 0 22px;
+    font-size: 17px;
+}
+
+/* --- What you can do with someone, under their name --- */
+.with-them {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+}
+
+.with-them .jelly-btn {
+    height: 48px;
+    padding: 0 24px;
+}
+
+.with-them__state {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: 21px;
+    background: var(--panel);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.with-them__state .icon { width: 18px; height: 18px; }
+.with-them__state--yes { color: var(--yes); }
+
+/* --- A card that matters: a guest can keep the account --- */
+.keep {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    padding: 18px 16px;
+    border-radius: 26px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--place-line);
+    text-align: center;
+}
+
+.keep h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.keep p {
+    color: var(--word-hello);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+}
+
+.page .lace-btn--wide,
+.page .jelly-btn--wide {
+    width: 100%;
+    height: 54px;
+}
+
+.quiet-link {
+    justify-self: center;
+    padding: 10px 18px;
+    color: var(--word-dim);
+    font: 700 14px/1.2 Nunito, sans-serif;
+    text-align: center;
+    text-decoration: none;
+}
+
+.gone-for-good summary {
+    padding: 10px 18px;
+    color: var(--word-dim);
+    font: 700 14px/1.2 Nunito, sans-serif;
+    text-align: center;
+    cursor: pointer;
+    list-style: none;
+}
+
+.gone-for-good summary::-webkit-details-marker {
+    display: none;
+}
+
+.gone-for-good form {
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px 16px;
+    border-radius: 20px;
+    background: var(--panel-low);
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+    text-align: center;
+}
+
+.gone-for-good .answer {
+    justify-self: center;
+    background: var(--no);
+    color: var(--night);
+}
+
+/* --- Choosing a name: your letter wakes up as you type --- */
+.page--name {
+    padding-top: 40px;
+}
+
+/* On the smallest phones a little closer, so that Start playing is seen without scrolling */
+.page--name .who {
+    gap: min(30px, 3.6vh);
+    margin: 0 0 8px;
+}
+
+.page--name .who__letter {
+    --wide: min(46vw, 27vh, 190px);
+}
+
+.page--name form {
+    display: grid;
+    gap: 12px;
+    text-align: center;
+}
+
+.page--name h1 {
+    font-size: 31px;
+    font-weight: 700;
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+.page--name .field {
+    height: 58px;
+    border-radius: 29px;
+    font-size: 21px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.page--name form p {
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+/* --- Waiting for strangers: your letter, and three places that light up in turn --- */
+.page--wait {
+    justify-content: center;
+    padding-bottom: 60px;
+    text-align: center;
+}
+
+.seats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.seats span {
+    display: grid;
+    place-items: center;
+    min-height: 68px; /* for phones that don't know the next line */
+    aspect-ratio: 1 / 1.08;
+    border: 2px dashed var(--place-line);
+    border-radius: 26px;
+    background: var(--panel-low);
+}
+
+.seats .is-next {
+    border-color: var(--tang-top);
+    background: var(--place);
+}
+
+.seats .is-you {
+    border-color: transparent;
+    background: var(--place-full);
+}
+
+.seats .animal { width: 88%; }
+
+.page--wait h1:not(.page-title) {
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.page--wait p {
+    color: var(--word-soft);
+    font: 600 15.5px/1.4 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+.page--wait .is-quiet {
+    color: var(--word-dim);
+}
+
+.robo-offer {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.robo-offer[hidden] {
+    display: none;
+}
+
+.robo-offer .lace-btn {
+    --dash: var(--robo-line);
+    height: 70px;
+    padding: 0 26px 0 18px;
+    gap: 13px;
+    text-align: left;
+}
+
+.robo-offer .lace-btn small {
+    display: block;
+    color: var(--word-soft);
+    font: 600 13px/1.3 Nunito, sans-serif;
+}
+
+.robo-offer__face { width: 46px; }
+
+/* No friends yet, or a guest: your own letter, and a few words where the list would be */
+.page .who--low {
+    margin-top: 34px;
+}
+
+.page .nobody {
+    max-width: 290px;
+    color: var(--word-hello);
+    font: 600 17px/1.4 Nunito, sans-serif;
+    text-align: center;
+}
+
+/* --- Privacy: a sleeping Robo, and six calm promises --- */
+.calm {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.calm__robo {
+    position: relative;
+    width: 112px;
+    height: 112px;
+}
+
+.calm__robo::after {
+    content: 'zz';
+    position: absolute;
+    top: 2px;
+    right: -15px;
+    color: var(--word-faint);
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.calm h2 {
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.calm p {
+    max-width: 330px;
+    color: var(--word-hello);
+    font: 600 16px/1.45 Nunito, sans-serif;
+    text-wrap: balance;
+}
+
+.promises {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+}
+
+.promises li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font: 600 14.5px/1.4 Nunito, sans-serif;
+}
+
+.promises .emoji {
+    flex: none;
+    font-size: 27px;
+    line-height: 1;
+}
+
+.promises b {
+    display: block;
+    color: var(--word);
+    font: 600 17px/1.25 Fredoka, sans-serif;
+}
+
+@media (max-width: 345px) {
+    .page { padding-right: 12px; padding-left: 12px; }
+    .friend { gap: 8px; }
+    .friend .jelly-btn { padding: 0 13px; }
+    .answer { padding: 0 11px; font-size: 14px; }
+    .past__who { padding-left: 14px; }
+    .circles span { width: 58px; height: 58px; }
+    .circles .animal { margin-left: -3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page *,
+    .page *::before,
+    .page *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+    }
 }

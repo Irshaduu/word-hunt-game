@@ -78,12 +78,6 @@ def save_results(room_code, started_at, leaderboard):
 
 
 @database_sync_to_async
-def avatar_of(user):
-    """The player's Google picture, if they signed in with Google."""
-    return PlayerProfile.objects.filter(user_id=user.id).values_list('avatar_url', flat=True).first() or ''
-
-
-@database_sync_to_async
 def blocked_with(user):
     """Names of everyone this user blocked or was blocked by: they don't read each other's chat."""
     pairs = Block.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list(
@@ -110,7 +104,6 @@ class LobbyConsumer(AsyncWebsocketConsumer):
         self.group_name = f'lobby_{self.room_code}'
         self.username = get_username_from_scope(self.scope)
         # Looked up before the room, so nothing waits between finding the room and sitting down.
-        avatar = await avatar_of(self.scope['user']) if self.username else ''
         self.blocked = await blocked_with(self.scope['user']) if self.username else set()
         self.last_chat = 0
 
@@ -119,7 +112,7 @@ class LobbyConsumer(AsyncWebsocketConsumer):
             await turn_away(self)
             return
 
-        success, error = room.add_player(self.username, avatar=avatar)
+        success, error = room.add_player(self.username)
         if not success:
             await turn_away(self)
             return

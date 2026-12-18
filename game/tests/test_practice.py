@@ -170,8 +170,8 @@ class GuestTests(TestCase):
         User.objects.create_user(username='Asha', password='1234')
         self.client.login(username='Asha', password='1234')
         response = self.client.get(reverse('landing'))
-        self.assertContains(response, f'href="{reverse("practice_room")}" class="btn btn-secondary practice-btn"')
-        self.assertContains(response, 'class="robo-face"')
+        self.assertContains(response, f'href="{reverse("practice_room")}" class="lace-btn act act--robo"')
+        self.assertContains(response, 'data-robo')  # his face, drawn by letters.js
         self.assertNotContains(response, '🤖')
 
     def test_practice_needs_sign_in(self):

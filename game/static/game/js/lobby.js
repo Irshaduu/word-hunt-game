@@ -1,495 +1,617 @@
 /**
  * The room: where people gather before a game and come back to after it.
- * Seats (who is here, away or talking), the chat, the host's pinned note, and Start,
- * over /ws/lobby/<code>/ (LobbyConsumer in game/consumers.py).
+ *
+ * Over /ws/lobby/<code>/ (LobbyConsumer in game/consumers.py) it hears who is here, what they
+ * say, the host's pinned message, and the start. The letters on the jelly are pile.js; this file
+ * tells them who is here and does everything around them.
  */
-
-(function() {
+(function () {
     'use strict';
 
-    // --- Constants ---
-    const ANIMAL_EMOJIS = ['🐱', '🐶', '🦊', '🐰', '🐻', '🐼', '🐨', '🦁', '🐸', '🐵'];
-    const AVATAR_COLORS = [
-        'rgba(255,107,157,0.2)', 'rgba(192,132,252,0.2)', 'rgba(103,232,249,0.2)',
-        'rgba(251,191,36,0.2)', 'rgba(52,211,153,0.2)', 'rgba(251,113,133,0.2)',
-        'rgba(129,140,248,0.2)', 'rgba(34,211,238,0.2)', 'rgba(249,115,22,0.2)',
-        'rgba(45,212,191,0.2)',
-    ];
+    const { badgeOf, codeLetter, copyText, esc, icon, make, overlays, person, sound, squish, still, whenDrawable } = WordHuntLetters;
+    const get = id => document.getElementById(id);
 
-    // --- Audio System ---
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
+    const room = get('room');
+    const start = get('btn-start');
+    const field = get('chat-input');       // not in a random match: strangers have no chat and no voice
+    const messages = get('messages');      // and so no list of messages
 
-    function initAudio() {
-        if (!audioCtx) audioCtx = new AudioContext();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-    }
+    let people = [];       // [{name, you, host, away}], in the order they came
+    let host = '';
+    let seated = false;    // the first list has come
+    let fresh = true;      // the next list is the first since (re)connecting: it says who is here, not who just came
+    let starting = false;
+    let voices = {};       // name -> muted, for everyone in the voice chat (from voice.js)
 
-    document.addEventListener('click', () => { if (!audioCtx) initAudio(); }, { once: true });
+    const iAmHost = () => host === USERNAME;
+    const hidden = () => document.visibilityState === 'hidden';
 
-    function playEpicStartSound() {
-        initAudio();
-        if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        try {
-            // Epic rising chord
-            const freqs = [261.63, 329.63, 392.00, 523.25]; // C major chord
-            freqs.forEach((freq, i) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(freq, now + i * 0.1);
-                // pitch bend up
-                osc.frequency.exponentialRampToValueAtTime(freq * 2, now + 2.0);
-                
-                gain.gain.setValueAtTime(0, now + i * 0.1);
-                gain.gain.linearRampToValueAtTime(0.15, now + i * 0.1 + 0.1);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
-                
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now + i * 0.1);
-                osc.stop(now + 2.5);
-            });
-            
-            // Bass drop sweep
-            const bass = audioCtx.createOscillator();
-            const bassGain = audioCtx.createGain();
-            bass.type = 'sawtooth';
-            bass.frequency.setValueAtTime(150, now);
-            bass.frequency.exponentialRampToValueAtTime(40, now + 2.0);
-            bassGain.gain.setValueAtTime(0.3, now);
-            bassGain.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
-            bass.connect(bassGain);
-            bassGain.connect(audioCtx.destination);
-            bass.start(now);
-            bass.stop(now + 2.0);
-        } catch(e) {}
-    }
+    // --- The jelly at once, and the letters when their font is here ---
 
-    // --- WebSocket Setup ---
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.host}/ws/lobby/${ROOM_CODE}/`;
+    const pile = WordHuntPile.mount(room, { onTap: askToRemove });
+    if (!hidden()) pile.play();
+
+    const ready = whenDrawable(() => {
+        get('code-letters').innerHTML = [...ROOM_CODE].map(codeLetter).join('');
+        pile.redraw();
+    });
+
+    // Sounds are only heard for a few seconds after a touch.
+    ['pointerdown', 'click'].forEach(type => room.addEventListener(type, () => sound.wake()));
+
+    // --- The connection ---
+
+    const CLOSE_CANNOT_JOIN = 4004;  // consumers.py: the room can't take this socket, so don't retry
+    const LONGEST_WAIT = 10000;
+    const LOST_AFTER = 1500;         // a shorter break isn't worth a word
 
     let ws = null;
-    let reconnectAttempts = 0;
-    let reconnectTimer = null;
-    let intentionalDisconnect = false;
-    const MAX_RECONNECT = 10;
-    const CLOSE_CANNOT_JOIN = 4004;  // consumers.py: the room can't take this socket, so don't retry
+    let attempts = 0;
+    let retry = null;
+    let lost = false;        // the jelly says so
+    let lostTimer = null;
+    let leaving = false;
 
     function connect() {
-        clearTimeout(reconnectTimer);
-        const socket = new WebSocket(wsUrl);
+        clearTimeout(retry);
+        const scheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const socket = new WebSocket(`${scheme}//${window.location.host}/ws/lobby/${ROOM_CODE}/`);
+        let listed = false;  // this connection has said who is here
         ws = socket;
+        fresh = true;
 
         socket.onopen = () => {
-            console.log('Lobby WS connected');
-            reconnectAttempts = 0;
-            if (document.visibilityState === 'hidden') send({ type: 'hidden' });
+            attempts = 0;
+            if (hidden()) send({ type: 'hidden' });
         };
 
-        socket.onclose = (e) => {
-            console.log('Lobby WS closed:', e.code);
+        socket.onclose = (event) => {
             if (socket !== ws) return;  // an older socket that was already replaced
-            if (e.code === CLOSE_CANNOT_JOIN) {
+            if (event.code === CLOSE_CANNOT_JOIN) {
                 // The room is gone, full or already playing: the join page says which.
                 window.location.href = `/join/${ROOM_CODE}/`;
                 return;
             }
-            if (!intentionalDisconnect && reconnectAttempts < MAX_RECONNECT) {
-                const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 10000);
-                reconnectAttempts++;
-                reconnectTimer = setTimeout(connect, delay);
-            }
-        };
-
-        socket.onerror = (e) => {
-            console.error('Lobby WS error:', e);
+            if (leaving || hidden()) return;  // behind another app nobody needs it: comeBack() connects at once
+            retry = setTimeout(connect, Math.min(1000 * Math.pow(2, attempts), LONGEST_WAIT));
+            attempts++;
+            if (!lostTimer) mayBeLost();
         };
 
         socket.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            handleMessage(data);
+            const message = JSON.parse(event.data);
+            if (message.type === 'player_update') listed = true;
+            // A start before any list: it started while this page was away, and its clock is running.
+            if (message.type === 'game_starting' && !listed) goToGame();
+            else ready.then(() => handle(message));
         };
     }
+
+    function mayBeLost() {
+        clearTimeout(lostTimer);
+        lost = false;
+        lostTimer = setTimeout(() => { lost = true; showStart(); }, LOST_AFTER);
+    }
+
+    const connected = () => !!ws && ws.readyState === WebSocket.OPEN;
 
     function send(message) {
-        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+        if (connected()) ws.send(JSON.stringify(message));
     }
 
-    function handleMessage(data) {
-        switch (data.type) {
+    function handle(message) {
+        switch (message.type) {
             case 'player_update':
-                if (!data.players.some(p => p.username === USERNAME)) {
-                    // The host freed my seat while I was away: sit down again once I'm back.
-                    intentionalDisconnect = true;
-                    if (ws) ws.close();
-                    comeBack();
-                    break;
-                }
-                noteArrivals(data);
-                updatePlayerList(data.players, data.creator);
-                showNote(data.announcement, USERNAME === data.creator);
+                clearTimeout(lostTimer);
+                lostTimer = null;
+                lost = false;
+                showPeople(message);
                 break;
             case 'chat':
-                addChat(data.from, data.text);
+                heard(message.from, message.text);
                 break;
             case 'game_starting':
-                // Show visual feedback that it's starting
-                const btn = document.getElementById('btn-start');
-                if (btn) {
-                    btn.innerHTML = '<i class="ph-duotone ph-rocket-launch" style="font-size: 1.4rem; margin-right: 8px;"></i> Starting...';
-                    btn.disabled = true;
-                }
-                const msg = document.querySelector('.waiting-message p');
-                if (msg) msg.textContent = 'Game is starting! Get ready...';
-                
-                playEpicStartSound();
-                setTimeout(navigateToGame, 2500);
+                startGame();
                 break;
-            case 'match_cancelled': {
+            case 'match_cancelled':
                 // A random match the others never arrived at: back into the queue.
-                const note = document.querySelector('.waiting-message p');
-                if (note) note.textContent = "The others didn't arrive. Finding new players…";
-                intentionalDisconnect = true;
+                leaving = true;
+                showStart("The others didn't arrive. Finding new players…");
                 setTimeout(() => { window.location.href = '/play/random/'; }, 2000);
                 break;
-            }
             case 'error':
-                showError(data.message);
+                pressedAt = 0;
+                WordHuntMe.toast(message.message);
                 break;
         }
     }
 
-    // --- UI Updates ---
-
-    const SPECIAL_AVATARS = {
-        "Soo": { emoji: "🐼", color: "rgba(52,211,153,0.2)" },
-        "Chanie": { emoji: "🐼", color: "rgba(52,211,153,0.2)" },
-        "Soochan": { emoji: "🐼", color: "rgba(52,211,153,0.2)" },
-        "Mile": { emoji: "🐱", color: "rgba(255,107,157,0.2)" },
-        "Kamila": { emoji: "🐱", color: "rgba(255,107,157,0.2)" },
-        "Poocha": { emoji: "🐱", color: "rgba(255,107,157,0.2)" },
-        "Neko": { emoji: "🐱", color: "rgba(255,107,157,0.2)" }
-    };
-
-    // The practice opponent (BOT_NAME in game_manager.py). An exact match, so a player
-    // called "Robocop" keeps an animal. It sits with its own glass face (.robo-face in style.css).
-    const BOT_NAME = "Robo";
-    const BOT_AVATAR = { emoji: '<span class="robo-face" aria-hidden="true"><i></i></span>', color: "transparent" };
-
-    function getAvatarForName(name) {
-        if (name === BOT_NAME) return BOT_AVATAR;
-        for (const [key, avatar] of Object.entries(SPECIAL_AVATARS)) {
-            if (name.startsWith(key)) {
-                return avatar;
-            }
-        }
-
-        let hash = 0;
-        for (let i = 0; i < name.length; i++) {
-            hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
-        }
-        const idx = Math.abs(hash) % ANIMAL_EMOJIS.length;
-        return {
-            emoji: ANIMAL_EMOJIS[idx],
-            color: AVATAR_COLORS[idx],
-        };
-    }
-
-    const SEATS = 10;        // a game holds ten
-    let voices = {};         // name -> muted, for everyone in the voice chat (from voice.js)
-
-    function updatePlayerList(players, creator) {
-        const listEl = document.getElementById('player-list');
-        const countEl = document.getElementById('player-count');
-        const isHostNow = (USERNAME === creator);
-        // Away is only shown: everyone with a seat plays, and the host can call them back first.
-        const away = players.filter(p => !p.is_connected).length;
-
-        countEl.textContent = `${players.length} of ${SEATS}`;
-
-        listEl.innerHTML = '';
-        players.forEach(player => {
-            const avatar = getAvatarForName(player.username);
-            const isYou = player.username === USERNAME;
-            const isAway = !player.is_connected;
-
-            const seat = document.createElement('div');
-            seat.className = 'seat' + (isAway ? ' is-away' : '') + (isYou ? ' is-you' : '');
-            seat.dataset.name = player.username;
-            seat.innerHTML = `
-                <div class="seat__avatar" style="background: ${avatar.color}">${avatar.emoji}</div>
-                <span class="seat__name">${escapeHtml(player.username)}</span>
-                <span class="seat__tag">${isAway ? 'Away' : (isYou ? 'You' : '')}</span>
-            `;
-            const box = seat.querySelector('.seat__avatar');
-            box.dataset.voice = player.username;  // voice.js rings it while they speak
-            if (player.avatar) {
-                // Their Google picture, which the server only ever takes from Google's CDN.
-                const img = document.createElement('img');
-                img.src = player.avatar;
-                img.alt = '';
-                img.referrerPolicy = 'no-referrer';
-                box.textContent = '';
-                box.style.background = 'transparent';
-                box.appendChild(img);
-            }
-            if (player.username === creator) {
-                box.insertAdjacentHTML('afterend', '<span class="seat__host" title="Host"><i class="ph-duotone ph-crown-simple"></i></span>');
-            }
-            if (isHostNow && !isYou && isAway) {
-                // For someone who closed the page and won't be back. If they do come back, they sit down again.
-                const remove = document.createElement('button');
-                remove.type = 'button';
-                remove.className = 'seat__remove';
-                remove.title = `Remove ${player.username}`;
-                remove.setAttribute('aria-label', `Remove ${player.username}`);
-                remove.innerHTML = '<i class="ph-bold ph-x"></i>';
-                remove.addEventListener('click', () => send({ type: 'remove', name: player.username }));
-                seat.appendChild(remove);
-            }
-            listEl.appendChild(seat);
-        });
-        for (let i = players.length; i < SEATS; i++) {
-            const empty = document.createElement('button');
-            empty.type = 'button';
-            empty.className = 'seat seat--empty';
-            empty.setAttribute('aria-label', 'Invite someone to this seat');
-            empty.innerHTML = `<div class="seat__avatar"><i class="ph-bold ph-plus"></i></div><span class="seat__name">${i + 1}</span>`;
-            empty.addEventListener('click', invite);
-            listEl.appendChild(empty);
-        }
-        showVoices();
-
-        // Friends already in the room drop out of the invite list.
-        const inRoom = players.map(p => p.username);
-        document.querySelectorAll('[data-invite]').forEach(button => {
-            button.closest('.friend-row').hidden = inRoom.includes(button.dataset.invite);
-        });
-
-        // Update host UI dynamically
-        const startWrapper = document.getElementById('start-action-wrapper');
-        const waitingMsg = document.getElementById('waiting-message');
-        
-        if (isHostNow && !AUTO_START) {
-            if (startWrapper) startWrapper.style.display = 'flex';
-            if (waitingMsg) waitingMsg.style.display = 'none';
-            
-            const startBtn = document.getElementById('btn-start');
-            const noteEl = document.getElementById('btn-start-note');
-            if (startBtn && noteEl) {
-                if (players.length >= 2) {
-                    startBtn.disabled = false;
-                    noteEl.textContent = away
-                        ? `${players.length} players, ${away} away. Call them back, or start anyway.`
-                        : `${players.length} players ready!`;
-                } else {
-                    startBtn.disabled = true;
-                    noteEl.textContent = 'Need at least 2 players';
-                }
-            }
-        } else {
-            if (startWrapper) startWrapper.style.display = 'none';
-            if (waitingMsg) waitingMsg.style.display = 'block';
-        }
-    }
-
-    function navigateToGame() {
-        window.location.href = `/game/${ROOM_CODE}/`;
-    }
-
-    function showError(message) {
-        alert(message); // Simple for now
-    }
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    // --- Event Listeners ---
-
-    // Start Game button
-    const btnStart = document.getElementById('btn-start');
-    if (btnStart) {
-        btnStart.addEventListener('click', () => {
-            send({ type: 'start_game' });
-        });
-    }
-
-    // --- Who is in the voice chat: a small microphone on their seat (voice/static/voice/voice.js) ---
-
-    function showVoices() {
-        document.querySelectorAll('#player-list .seat[data-name]').forEach(seat => {
-            const old = seat.querySelector('.seat__mic');
-            if (old) old.remove();
-            const name = seat.dataset.name;
-            if (!(name in voices)) return;
-            const mic = document.createElement('span');
-            mic.className = 'seat__mic' + (voices[name] ? ' is-muted' : '');
-            mic.innerHTML = `<i class="ph-bold ${voices[name] ? 'ph-microphone-slash' : 'ph-microphone'}"></i>`;
-            seat.appendChild(mic);
-        });
-    }
-
-    window.addEventListener('wordhunt:voice', (event) => {
-        voices = event.detail.voices;
-        showVoices();
-    });
-
-    // --- The host's pinned note ---
-
-    const noteBox = document.getElementById('room-note');
-    const noteAdd = document.getElementById('btn-note-add');
-    const noteEdit = document.getElementById('btn-note-edit');
-    let noteText = '';
-
-    function showNote(text, isHost) {
-        noteText = text || '';
-        document.getElementById('room-note-text').textContent = noteText;
-        noteBox.hidden = !noteText;
-        noteEdit.hidden = !isHost;
-        noteAdd.hidden = !isHost || !!noteText || AUTO_START;
-    }
-
-    function changeNote() {
-        const text = prompt('A note everyone in the room sees. Leave it empty to take it down.', noteText);
-        if (text !== null) send({ type: 'announce', text });
-    }
-    noteAdd.addEventListener('click', changeNote);
-    noteEdit.addEventListener('click', changeNote);
-
-    // --- Chat: passed along by the server, never stored ---
-
-    const chatLines = document.getElementById('chat-lines');
-    const chatForm = document.getElementById('chat-form');
-
-    function addLine(build) {
-        if (!chatLines) return;
-        const line = document.createElement('div');
-        line.className = 'chat-line';
-        build(line);
-        chatLines.appendChild(line);
-        while (chatLines.children.length > 200) chatLines.firstChild.remove();
-        chatLines.scrollTop = chatLines.scrollHeight;
-    }
-
-    function addChat(from, text) {
-        addLine(line => {
-            const who = document.createElement('b');
-            who.textContent = from === USERNAME ? 'You' : from;
-            line.append(who, document.createTextNode(' ' + text));
-        });
-    }
-
-    function addNews(text) {
-        addLine(line => {
-            line.classList.add('chat-line--news');
-            line.textContent = text;
-        });
-    }
-
-    // Who came and went since the last list, and, the first time, how the game before ended.
-    let seated = null;
-    function noteArrivals(data) {
-        const names = data.players.map(p => p.username);
-        if (seated === null) {
-            const last = data.last_game;
-            if (last && last.winner) addNews(`Last game: ${last.winner} won with ${Math.round(last.seconds)} seconds left.`);
-            else addNews(`Welcome to room ${ROOM_CODE}. Chat isn't stored: it's gone once you leave.`);
-        } else {
-            names.filter(n => !seated.includes(n)).forEach(n => addNews(`${n} joined the room`));
-            seated.filter(n => !names.includes(n)).forEach(n => addNews(`${n} left the room`));
-        }
-        seated = names;
-    }
-
-    if (chatForm) {
-        chatForm.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const input = document.getElementById('chat-input');
-            if (input.value.trim()) send({ type: 'chat', text: input.value });
-            input.value = '';
-        });
-    }
-
-    // --- Invite: a link that opens this room (the phone's share sheet, or copied) ---
-
-    async function invite() {
-        const url = `${location.origin}/join/${ROOM_CODE}/`;
-        const text = `Play Word Hunt with me. Room ${ROOM_CODE}:`;
-        if (navigator.share) {
-            try {
-                await navigator.share({ title: 'Word Hunt', text, url });
-                return;
-            } catch (error) {
-                if (error && error.name === 'AbortError') return;  // they closed the share sheet
-            }
-        }
-        const done = () => {
-            const btn = document.getElementById('btn-copy');
-            btn.innerHTML = '<i class="ph-bold ph-check"></i> Link copied';
-            setTimeout(() => { btn.innerHTML = '<i class="ph-duotone ph-share-network"></i> Invite'; }, 2000);
-        };
-        const byHand = () => {
-            const textarea = document.createElement('textarea');
-            textarea.value = url;
-            textarea.style.position = 'fixed';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                done();
-            } catch (error) {
-                alert(`Share this link: ${url}`);
-            }
-            document.body.removeChild(textarea);
-        };
-        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done).catch(byHand);
-        else byHand();
-    }
-    document.getElementById('btn-copy').addEventListener('click', invite);
-
-    // Leave gives the seat up. Nothing else does: going to another app only shows as "Away".
-    const btnExitLobby = document.querySelector('.btn-exit-lobby');
-    if (btnExitLobby) {
-        btnExitLobby.addEventListener('click', () => {
-            intentionalDisconnect = true;
-            send({ type: 'leave' });
-            if (ws) ws.close();
-        });
-    }
-
-    // Back in front: say so, or reconnect at once if the phone dropped the socket meanwhile.
+    /* Back in front: say so, or reconnect at once if the phone dropped the socket meanwhile. */
     function comeBack() {
-        if (document.visibilityState !== 'visible') return;
-        intentionalDisconnect = false;
+        if (hidden()) return;
+        leaving = false;
         if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
-            reconnectAttempts = 0;
+            attempts = 0;
+            mayBeLost();
             connect();
         } else {
             send({ type: 'visible' });
         }
     }
 
-    // Behind another app or a locked screen, the others see "Away" and can call this player back.
+    // Behind another app or a locked screen, the others see this letter asleep and can call the
+    // player back. Here nothing runs meanwhile, and whoever came is simply there afterwards.
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') send({ type: 'hidden' });
-        else comeBack();
+        if (hidden()) {
+            send({ type: 'hidden' });
+            pile.rest();
+        } else {
+            comeBack();
+            if (!sheets.now) pile.play();
+        }
+    });
+
+    window.addEventListener('online', () => {
+        if (!connected()) comeBack();
     });
 
     window.addEventListener('pagehide', () => {
-        intentionalDisconnect = true;
+        leaving = true;
         if (ws) ws.close();
     });
 
-    // Invite friends: the server sends each a notice with this room's code (social/views.py).
-    document.querySelectorAll('[data-invite]').forEach(button => {
-        button.addEventListener('click', async () => {
-            const result = document.getElementById('invite-result');
+    // Back with the browser's Back button: a page it kept from before may show a game's start.
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) window.location.reload();
+    });
+
+    // Leave gives the seat up. Nothing else does: going to another app only shows as asleep.
+    get('btn-leave').addEventListener('click', () => {
+        leaving = true;
+        send({ type: 'leave' });
+        if (ws) ws.close();
+    });
+
+    // --- Who is here ---
+
+    function showPeople({ players, creator, announcement, last_game: lastGame }) {
+        if (!players.some(p => p.username === USERNAME)) {
+            // The host freed my seat while I was away: sit down again once I'm back.
+            leaving = true;
+            if (ws) ws.close();
+            comeBack();
+            return;
+        }
+        host = creator;
+        people = players.map(p => ({
+            name: p.username, you: p.username === USERNAME, host: p.username === creator, away: !p.is_connected,
+        }));
+        room.classList.toggle('is-host', iAmHost());
+        const { came, left } = pile.show(people, fresh);
+        if (came.length) pile.voices(voices);
+        if (seated) tellNews(came, left);
+        else welcome(lastGame);
+        showPinned(announcement || '');
+        seated = true;
+        fresh = false;
+
+        const inRoom = people.map(p => p.name);
+        document.querySelectorAll('.invite-row').forEach(row => { row.hidden = inRoom.includes(row.dataset.friend); });
+        if (asked && !people.some(p => p.name === asked && p.away)) closeAsk();
+        showStart();
+    }
+
+    /* A small microphone by the name of everyone in the voice chat (voice/static/voice/voice.js). */
+    window.addEventListener('wordhunt:voice', (event) => {
+        voices = event.detail.voices;
+        pile.voices(voices);
+    });
+
+    // --- Start: the jelly says what is going on, and the host presses it ---
+
+    let pressedAt = 0;
+
+    function showStart(instead) {
+        const asleep = people.filter(p => p.away).length;
+        const can = iAmHost() && !AUTO_START && people.length > 1 && !lost && !instead;
+        let text = 'Start';
+        if (instead) text = instead;
+        else if (lost) text = 'Reconnecting…';
+        else if (AUTO_START) text = 'Starts by itself when everyone is here';
+        else if (!iAmHost()) text = `Waiting for ${host || 'the host'}`;
+        else if (!can) text = 'One more friend';
+        // Away is only shown: everyone with a seat plays, and the host can call them back first.
+        const note = can && asleep ? `${asleep} ${asleep === 1 ? 'is' : 'are'} sleeping` : '';
+
+        if (get('start-text').textContent !== text) get('start-text').textContent = text;
+        if (get('start-note').textContent !== note) get('start-note').textContent = note;
+        start.setAttribute('aria-disabled', String(!can));
+    }
+
+    start.addEventListener('click', () => {
+        // A second tap while the first is on its way would start the game twice.
+        if (start.getAttribute('aria-disabled') === 'true' || !connected() || Date.now() - pressedAt < 3000) return;
+        pressedAt = Date.now();
+        send({ type: 'start_game' });
+    });
+
+    const goToGame = () => { window.location.href = `/game/${ROOM_CODE}/`; };
+
+    function startGame() {
+        if (starting) return;
+        starting = true;
+        if (hidden()) {
+            goToGame();
+            return;
+        }
+        setTimeout(goToGame, 2500);  // whatever happens below
+        closeAsk();
+        if (typing) field.blur();
+        sheets.close();
+        room.classList.add('is-starting');
+        pile.launch().then(goToGame);
+    }
+
+    // --- What people say: above everyone, so it never covers a name ---
+
+    const said = get('said');
+    const SHOWN = 2;             // lines at once
+    const QUIET_AFTER = 7000;    // then the newest one stays, quietly, for whoever was in another app
+    let quietTimer = null;
+
+    const nameFor = name => (name === USERNAME ? 'You' : name);
+    const badge = name => `<b class="badge" style="--badge:${badgeOf(name)}">${esc(nameFor(name))}</b>`;
+
+    function heard(from, text) {
+        keep(from, text);
+        const line = make(`<button type="button" class="said__line"><span>${badge(from)} ${esc(text)}</span>${icon('more')}</button>`);
+        showLine(line);
+        // It flies up from whoever said it, if their letter can be seen.
+        const at = pile.say(from);
+        if (at) {
+            const a = line.getBoundingClientRect();
+            const b = room.getBoundingClientRect();
+            const x = at.x - (a.left + a.width / 2 - b.left);
+            const y = at.y - (a.top + a.height / 2 - b.top);
+            line.animate([{ transform: `translate(${x}px,${y}px) scale(.2)`, opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: 'none', opacity: 1 }],
+                { duration: 440, easing: 'cubic-bezier(.3,1.2,.5,1)' });
+        }
+        clearTimeout(quietTimer);
+        quietTimer = setTimeout(hush, QUIET_AFTER);
+    }
+
+    function showLine(line) {
+        slide(() => {
+            said.querySelectorAll('.said__line--news').forEach(news => news.remove());
+            said.classList.remove('is-quiet');
+            said.appendChild(line);
+            while (said.children.length > SHOWN) said.firstElementChild.remove();
+        });
+    }
+
+    function hush() {
+        slide(() => {
+            while (said.children.length > 1) said.firstElementChild.remove();
+            said.classList.add('is-quiet');
+        });
+    }
+
+    /* Change the lines, and let those that stay slide to their new place. */
+    function slide(change) {
+        const before = [...said.children].map(line => [line, line.offsetTop]);
+        change();
+        if (still() || hidden()) return;
+        before.forEach(([line, y]) => {
+            if (!line.isConnected || line.offsetTop === y) return;
+            line.animate([{ transform: `translateY(${y - line.offsetTop}px)` }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+        });
+    }
+
+    /* How the game before ended is the first quiet line of the room. */
+    function welcome(lastGame) {
+        keepNews("Messages aren't stored: they are gone once you leave.");
+        if (!lastGame || !lastGame.winner) return;
+        const text = `Last game: ${lastGame.winner} won with ${Math.round(lastGame.seconds)} seconds left`;
+        keepNews(text);
+        // In a random match there is no list to open, so there it is only a line.
+        const line = make(messages ? '<button type="button"></button>' : '<div></div>');
+        line.className = 'said__line said__line--news';
+        line.innerHTML = `<span>${esc(text)}</span>${messages ? icon('more') : ''}`;
+        showLine(line);
+        said.classList.add('is-quiet');
+    }
+
+    // --- Everything that was said: a tap on a line opens it. Passed along by the server, never stored ---
+
+    const KEPT = 200;
+    const PIN_LENGTH = 200;      // consumers.py, ANNOUNCEMENT_LENGTH
+    const list = get('message-list');
+
+    function keepRow(row) {
+        if (!list) return;
+        // Whoever scrolled up to read stays there. Closed, the list isn't measured at all.
+        const atEnd = !messages.hidden && list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+        list.appendChild(row);
+        while (list.children.length > KEPT) list.firstElementChild.remove();
+        if (atEnd) toEnd();
+    }
+
+    const toEnd = () => { list.scrollTop = list.scrollHeight; };
+
+    /* The host sees a pin beside each message. */
+    const pinnable = text => [...text].slice(0, PIN_LENGTH).join('');
+
+    function keep(from, text) {
+        const row = make(`<li>${badge(from)}<span>${esc(text)}</span><button type="button" class="sheet__pin" aria-label="Pin this for everyone">${icon('pin')}</button></li>`);
+        const pin = row.querySelector('.sheet__pin');
+        pin.value = pinnable(text);
+        pin.setAttribute('aria-pressed', String(pin.value === note));
+        gathered = null;
+        keepRow(row);
+    }
+
+    function keepNews(text) {
+        const row = make(`<li class="is-news">${esc(text)}</li>`);
+        keepRow(row);
+        return row;
+    }
+
+    /* Who came and who left is one gathered line in the list, not one each, and never in the sky. */
+    let gathered = null;
+
+    function tellNews(came, left) {
+        if (!came.length && !left.length) return;
+        if (!gathered) gathered = { came: [], left: [], row: keepNews('') };
+        const without = (names, gone) => names.filter(name => !gone.includes(name));
+        gathered.came = without(without(gathered.came, left), came).concat(came);
+        gathered.left = without(without(gathered.left, came), left).concat(left);
+        gathered.row.textContent = [
+            gathered.came.length && `${inWords(gathered.came)} came in`,
+            gathered.left.length && `${inWords(gathered.left)} left`,
+        ].filter(Boolean).join(', ');
+    }
+
+    function inWords(names) {
+        if (names.length === 1) return names[0];
+        if (names.length < 4) return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+        return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+    }
+
+    // --- The host's pinned message ---
+
+    const pinned = get('pinned');
+    let note = '';
+
+    function showPinned(text) {
+        if (text === note) return;
+        note = text;
+        get('pinned-words').textContent = text;
+        pinned.hidden = !text;
+        openPinned(false);
+        room.classList.toggle('has-pin', !!text);
+        if (list) list.querySelectorAll('.sheet__pin').forEach(pin => pin.setAttribute('aria-pressed', String(pin.value === text)));
+        if (seated && text) squish(pinned, 0.5);
+    }
+
+    function openPinned(open) {
+        pinned.classList.toggle('is-open', open);
+        get('pinned-text').setAttribute('aria-expanded', String(open));
+    }
+
+    const announce = text => send({ type: 'announce', text });  // an empty one takes it down
+
+    get('pinned-text').addEventListener('click', () => openPinned(!pinned.classList.contains('is-open')));
+    get('pinned-off').addEventListener('click', () => announce(''));
+
+    // --- What opens over the room: the messages, or the friends to invite ---
+
+    // Under one of them the pile rests.
+    const sheets = overlays((open) => {
+        room.classList.toggle('has-sheet', !!open);
+        if (open) pile.rest();
+        else if (!hidden()) pile.play();
+    });
+
+    function openSheet(el, tapped) {
+        sheets.open(el, tapped);
+        if (tapped) el.querySelector('.sheet__list').focus({ preventScroll: true });
+    }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        if (asked) closeAsk();
+        else if (typing) field.blur();
+        else sheets.close();
+    });
+
+    function openMessages(tapped) {
+        openSheet(messages, tapped);
+        toEnd();
+    }
+
+    if (messages) {
+        said.addEventListener('click', (event) => {
+            if (event.target.closest('.said__line')) openMessages(true);
+        });
+        messages.querySelector('.sheet__close').addEventListener('click', () => {
+            if (typing) field.blur();
+            sheets.close();
+        });
+        list.addEventListener('click', (event) => {
+            const button = event.target.closest('.sheet__pin');
+            if (button) announce(button.value === note ? '' : button.value);
+        });
+    }
+
+    // --- Saying something ---
+
+    const MESSAGE_GAP = 1200;    // the server takes one message a second, and drops a quicker one
+    let sayAt = 0;
+
+    function say(text) {
+        const now = Date.now();
+        sayAt = Math.max(now, sayAt + MESSAGE_GAP);
+        setTimeout(() => send({ type: 'chat', text }), sayAt - now);
+    }
+
+    const form = get('chat-form');
+    if (form) {
+        const showArrow = () => form.classList.toggle('has-text', !!field.value.trim());
+        form.addEventListener('input', showArrow);
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const text = field.value.trim();
+            if (!text) return;
+            if (!connected()) {
+                WordHuntMe.toast('No connection right now. Your message waits here.');
+                return;
+            }
+            say(text);
+            field.value = '';
+            showArrow();
+            if (typing) field.blur();  // the keyboard goes, and the words fly up from your letter
+        });
+        showArrow();  // the browser may bring back what was typed before a reload
+    }
+
+    // --- The keyboard ---
+    // It covers half a phone. While someone types, the pile rests and keeps its place, and the
+    // list of messages stands right above the field: nothing jumps, and all of it can be read.
+
+    const KEYBOARD = 120;        // anything lower is the browser's own address bar
+    const view = window.visualViewport;
+    const foot = get('room-foot');
+    let typing = false;
+    let tallest = 0;             // how much of the page is seen without a keyboard
+    let width = 0;
+    let letGoTimer = null;
+
+    function followKeyboard() {
+        const seen = view ? view.height : window.innerHeight;
+        if (width !== window.innerWidth) tallest = 0;  // the phone was turned
+        width = window.innerWidth;
+        tallest = Math.max(tallest, seen);
+        const up = tallest - seen > KEYBOARD;
+        const now = up && document.activeElement === field;
+        if (now) {
+            const started = !typing;
+            if (started) {
+                typing = true;
+                clearTimeout(letGoTimer);
+                pile.hold(true);
+                messages.classList.add('is-typing');
+                openMessages(false);
+            }
+            // An iPhone's keyboard lies over the page; Android's makes the page smaller. On a tablet
+            // the room is not as tall as the page, so what counts is where it really is.
+            const box = room.getBoundingClientRect();
+            const top = (view ? view.offsetTop : 0) - box.top;
+            const covered = Math.max(0, box.height - top - seen);
+            const atEnd = started || list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+            foot.style.bottom = `${covered + 10}px`;
+            messages.style.top = `${top + 10}px`;
+            messages.style.bottom = `${covered + 72}px`;
+            if (atEnd) toEnd();  // whoever scrolled up to read stays there
+        } else if (typing) {
+            typing = false;
+            if (document.activeElement === field) field.blur();  // put away with the phone's own key
+            foot.style.bottom = messages.style.top = messages.style.bottom = '';
+            messages.classList.remove('is-typing');
+            if (!sheets.byTap) sheets.close();
+            letGoTimer = setTimeout(letGo, 1000);
+        }
+        if (!up) letGo();
+    }
+
+    /* The page is tall again: the pile may take its sizes from it. */
+    function letGo() {
+        clearTimeout(letGoTimer);
+        if (!typing) pile.hold(false);
+    }
+
+    if (field && matchMedia('(pointer: coarse)').matches) {
+        ready.then(() => {
+            followKeyboard();
+            if (view) {
+                view.addEventListener('resize', followKeyboard);
+                view.addEventListener('scroll', followKeyboard);
+            }
+            window.addEventListener('resize', followKeyboard);
+            field.addEventListener('blur', followKeyboard);
+        });
+        // A tap on a button must not take the cursor out of the field: the keyboard would go, and
+        // the button would move away under the finger.
+        room.addEventListener('mousedown', (event) => {
+            if (typing && event.target !== field) event.preventDefault();
+        });
+    }
+
+    // --- The code, and Invite: a link that opens this room ---
+
+    let copiedTimer = null;
+
+    get('btn-code').addEventListener('click', async () => {
+        if (!await copyText(ROOM_CODE)) return;
+        const button = get('btn-code');
+        const tell = (copied) => {
+            button.classList.toggle('is-copied', copied);
+            get('copy-text').textContent = copied ? 'Copied!' : 'Copy code';
+        };
+        tell(true);
+        clearTimeout(copiedTimer);
+        copiedTimer = setTimeout(() => tell(false), 1800);
+        button.querySelectorAll('.room-code__letters svg').forEach((letter, i) => setTimeout(() => {
+            squish(letter, 1.3);
+            sound.tone(659 + i * 130, { d: 0.22, v: 0.08 });
+        }, i * 80));
+    });
+
+    /* The phone's share sheet. Where there is none, the link is copied. */
+    async function share() {
+        const url = `${location.origin}/join/${ROOM_CODE}/`;
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: 'Word Hunt', text: `Play Word Hunt with me. Room ${ROOM_CODE}:`, url });
+                return;
+            } catch (error) {
+                if (error && error.name === 'AbortError') return;  // they closed the share sheet
+            }
+        }
+        if (await copyText(url)) {
+            get('invite-text').textContent = 'Copied!';
+            setTimeout(() => { get('invite-text').textContent = 'Invite'; }, 2000);
+            tellInvite('Link copied. Paste it in your chat.');
+        } else {
+            window.prompt('Share this link:', url);
+        }
+    }
+
+    const invites = get('invite-sheet');
+
+    function tellInvite(text) {
+        if (invites) get('invite-result').textContent = text;
+    }
+
+    // With friends online, Invite shows them and the link. Without, it shares the link right away.
+    get('btn-invite').addEventListener('click', () => {
+        if (!invites || !invites.querySelector('.invite-row[data-status="online"]:not([hidden])')) {
+            share();
+            return;
+        }
+        invites.querySelectorAll('.invite-row').forEach((row) => {
+            const face = row.querySelector('.invite-row__face');
+            if (!face.firstChild) face.innerHTML = person(row.dataset.friend);
+        });
+        tellInvite('');
+        openSheet(invites, true);
+    });
+
+    if (invites) {
+        get('btn-share').addEventListener('click', share);
+        invites.querySelector('.sheet__close').addEventListener('click', sheets.close);
+        invites.querySelectorAll('.invite-row .badge').forEach(name => name.style.setProperty('--badge', badgeOf(name.textContent)));
+        // The server sends each friend a notice with this room's code (social/views.py).
+        invites.querySelectorAll('[data-invite]').forEach(button => button.addEventListener('click', async () => {
             button.disabled = true;
             try {
                 const response = await fetch(`/play/invite/${encodeURIComponent(button.dataset.invite)}/`, {
@@ -497,15 +619,50 @@
                     headers: { 'X-CSRFToken': CSRF_TOKEN },
                     body: new URLSearchParams({ room: ROOM_CODE }),
                 });
-                result.textContent = (await response.json()).message;
-            } catch (e) {
-                result.textContent = "That invite didn't go through. Try again.";
+                tellInvite((await response.json()).message);
+            } catch (error) {
+                tellInvite("That invite didn't go through. Try again.");
             }
             setTimeout(() => { button.disabled = false; }, 3000);
-        });
+        }));
+    }
+
+    // --- The host frees the seat of someone who closed the page and won't be back ---
+    // If they do come back, they sit down again.
+
+    const ask = get('ask');
+    let asked = '';        // who the question is about
+
+    /* A tap on a letter. True if it became a question: only for the host, about someone asleep. */
+    function askToRemove(name) {
+        closeAsk();
+        if (!iAmHost() || starting || !people.some(p => p.name === name && p.away && !p.you)) return false;
+        asked = name;
+        get('ask-words').textContent = `Remove ${name}?`;
+        ask.hidden = false;
+        // Right above the sleeper, inside the screen.
+        const at = pile.at(name);
+        const left = Math.max(10, Math.min(room.clientWidth - ask.offsetWidth - 10, at.x - ask.offsetWidth / 2));
+        ask.style.left = `${left}px`;
+        ask.style.top = `${Math.max(112, at.y - at.size - ask.offsetHeight - 14)}px`;
+        get('ask-keep').focus({ preventScroll: true });
+        return true;
+    }
+
+    function closeAsk() {
+        asked = '';
+        ask.hidden = true;
+    }
+
+    get('ask-keep').addEventListener('click', closeAsk);
+    get('ask-remove').addEventListener('click', () => {
+        send({ type: 'remove', name: asked });
+        closeAsk();
+    });
+    document.addEventListener('pointerdown', (event) => {
+        if (asked && !ask.contains(event.target)) closeAsk();
+        if (pinned.classList.contains('is-open') && !pinned.contains(event.target)) openPinned(false);
     });
 
-    // --- Initialize ---
     connect();
-
 })();

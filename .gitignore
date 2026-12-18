@@ -10,3 +10,6 @@ db.sqlite3
 staticfiles/
 commit_message.txt
 test_500.py
+
+# Designs kept for later (other looks for this game, or for another app). Private: GitHub shows this repository to everyone.
+design/library/

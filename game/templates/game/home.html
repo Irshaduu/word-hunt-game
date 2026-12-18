@@ -1,0 +1,96 @@
+{% extends "game/base.html" %}
+{% load static %}
+
+{# The home page, for everyone: the name of the game as eight lace letters that are awake, the round #}
+{# buttons at the top and what opens behind them. landing_auth.html (signed in) and landing.html (not) #}
+{# fill in the middle. home.js moves it. #}
+
+{% block title %}Word Hunt — Play with Friends!{% endblock %}
+
+{% block content %}
+<main class="home {% block home_class %}{% endblock %}" id="home" data-me="{{ username }}">
+    <div class="home-dust" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <nav class="home-top" aria-label="More">
+        <button type="button" class="round" data-opens="menu" aria-expanded="false">
+            <span class="round__circle"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg></span>
+            Menu
+        </button>
+        <span class="home-top__gap"></span>
+        {% block top_live %}{% endblock %}
+        <button type="button" class="round" data-opens="ranks" aria-expanded="false">
+            <span class="round__circle round__circle--ranks"><svg class="icon" aria-hidden="true"><use href="#icon-ranks"/></svg></span>
+            Ranks
+        </button>
+        {% block top_mine %}{% endblock %}
+    </nav>
+
+    <h1 class="logo" id="logo" aria-label="Word Hunt"></h1>
+
+    {% block home %}{% endblock %}
+
+    {# What opens over the page. The veil behind it darkens the rest, and a tap on it closes. #}
+    <div class="veil" id="veil" hidden></div>
+
+    <section class="sheet sheet--menu" id="menu" aria-label="Menu" hidden>
+        <button type="button" class="menu-item" data-opens="about"><span aria-hidden="true">🐱</span> About me</button>
+        <button type="button" class="menu-item" data-opens="share"><span aria-hidden="true">🔗</span> Share me</button>
+        <a class="menu-item" href="{% url 'privacy' %}"><span aria-hidden="true">🔒</span> Privacy</a>
+    </section>
+
+    <section class="sheet" id="ranks" aria-labelledby="ranks-title" hidden>
+        <button type="button" class="sheet__close" data-closes aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+        <div class="sheet__body">
+            <h2 class="sheet__title" id="ranks-title">Global leaderboard</h2>
+            <p class="sheet__note">Top hunters worldwide{% if global_rank %} · you are #{{ global_rank }}{% endif %}</p>
+            <ol class="rows" id="ranks-list"></ol>
+            <p class="sheet__note" id="ranks-note" role="status"></p>
+            <button type="button" class="lace-btn" id="ranks-more" hidden>Load more</button>
+        </div>
+    </section>
+
+    <section class="sheet" id="about" aria-labelledby="about-title" hidden>
+        <button type="button" class="sheet__close" data-closes aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+        <div class="sheet__body">
+            <h2 class="sheet__title" id="about-title">Word Hunt game</h2>
+            <p class="about-lead"><b>Simple. Smart. Fun.</b> ✨</p>
+            {# Who plays it. home.js draws the letters when the sheet opens: in the family, a small one beside a big one. #}
+            <ul class="circles" aria-label="Play it with">
+                <li><span data-circle="family"></span>Family</li>
+                <li><span data-circle="friends"></span>Friends</li>
+                <li><span data-circle="office"><i class="emoji">💼</i></span>Office</li>
+                <li><span data-circle="online"><i class="emoji">🌍</i></span>Online</li>
+            </ul>
+            <div class="about-how">
+                <h3>🎮 How to play</h3>
+                <ul>
+                    <li><b>Create or join</b> a room and invite your friends.</li>
+                    <li><b>One player</b> secretly picks a word from the board.</li>
+                    <li><b>Others</b> race to find that chosen word among all the words shown on the board!</li>
+                    <li><b>Watch your time!</b> Every player starts with 100 seconds. You lose if it hits zero.</li>
+                </ul>
+            </div>
+            <p class="sheet__note">(Word Hunt is a great workout for your brain! 🧠⚡)</p>
+        </div>
+    </section>
+
+    <section class="sheet" id="share" aria-labelledby="share-title" hidden>
+        <button type="button" class="sheet__close" data-closes aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+        <div class="sheet__body">
+            <h2 class="sheet__title" id="share-title">Share Word Hunt</h2>
+            <p class="sheet__note">Invite your friends to play!</p>
+            <div class="share-row">
+                <span class="share-row__link" id="share-link">{{ request.scheme }}://{{ request.get_host }}</span>
+                <button type="button" class="jelly-btn" id="share-copy">Copy</button>
+            </div>
+        </div>
+    </section>
+
+    {% block home_sheets %}{% endblock %}
+</main>
+
+<script src="{% static 'game/js/letters.js' %}?v=5"></script>
+<script src="{% static 'game/js/home.js' %}?v=3"></script>
+{% endblock %}

@@ -57,11 +57,20 @@ class FriendsPageTests(TestCase):
         rules.block(self.asha, eve)
 
         page = self.client.get(reverse('friends'))
-        self.assertContains(page, 'Asking to be your friend')
+        self.assertContains(page, 'They want to be friends')
         self.assertContains(page, reverse('friend_action', args=['accept', 'Ben']))
         self.assertContains(page, 'data-friend="Dev" data-status="offline"')
         self.assertContains(page, reverse('friend_action', args=['cancel', 'Cara']))
         self.assertContains(page, reverse('friend_action', args=['unblock', 'Eve']))
+        self.assertContains(page, 'id="friends" data-requests="1"')  # pages.js compares it with what me.js hears
+
+    def test_a_friend_can_be_asked_to_play_removed_and_blocked(self):
+        rules._make_friends(self.asha, self.ben)
+        page = self.client.get(reverse('friends'))
+        # Play is there for every friend; the style shows it while they are online (data-status, from me.js).
+        self.assertContains(page, f'action="{reverse("invite", args=["Ben"])}" class="friend__play"')
+        self.assertContains(page, reverse('friend_action', args=['remove', 'Ben']))
+        self.assertContains(page, reverse('friend_action', args=['block', 'Ben']))
 
     def test_adding_by_name_sends_a_request_and_tells_their_pages(self):
         ben_pages = OpenPage(self.ben)
@@ -101,6 +110,17 @@ class FriendsPageTests(TestCase):
     def test_someone_who_blocked_you_is_nowhere_to_be_found(self):
         rules.block(self.ben, self.asha)
         self.assertEqual(self.client.get('/u/Ben/').status_code, 404)
+
+    def test_a_friend_who_blocks_you_is_gone_from_your_page(self):
+        rules._make_friends(self.asha, self.ben)
+        rules.block(self.ben, self.asha)
+        self.assertNotContains(self.client.get(reverse('friends')), 'Ben')
+        # Ben finds her only where he can unblock her, and never sees whether she is online.
+        self.client.force_login(self.ben)
+        page = self.client.get(reverse('friends'))
+        self.assertContains(page, reverse('friend_action', args=['unblock', 'Asha']))
+        for page in (page, self.client.get('/u/Asha/')):
+            self.assertNotContains(page, 'data-friend="Asha"')
 
     def test_a_profile_has_an_add_friend_button(self):
         self.assertContains(self.client.get('/u/Ben/'), 'Add friend')

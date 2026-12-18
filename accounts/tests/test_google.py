@@ -3,7 +3,6 @@ Tests for checking a Google credential (accounts/google.py), with a key made for
 - a token Google signed for this app gives its claims
 - a token for another app, an expired one, one from another issuer, or a forged one is refused
 - nothing is accepted while GOOGLE_CLIENT_ID is unset
-- only pictures on Google's CDN are kept
 """
 
 import time
@@ -65,14 +64,3 @@ class VerifyTests(SimpleTestCase):
     def test_nothing_is_accepted_until_a_client_id_is_set(self):
         with self.assertRaises(google.InvalidCredential):
             google.verify(credential())
-
-
-class PictureTests(SimpleTestCase):
-    def test_pictures_on_googles_cdn_are_kept(self):
-        url = 'https://lh3.googleusercontent.com/a/photo=s96-c'
-        self.assertEqual(google.picture_url({'picture': url}), url)
-
-    def test_anything_else_is_dropped(self):
-        for url in ('http://lh3.googleusercontent.com/a/photo', 'https://example.com/photo.png',
-                    'https://googleusercontent.com.example.com/photo', 'javascript:alert(1)', ''):
-            self.assertEqual(google.picture_url({'picture': url}), '', url)

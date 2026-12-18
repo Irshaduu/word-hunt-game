@@ -13,10 +13,9 @@ class PlayerProfile(models.Model):
     fifth_places = models.IntegerField(default=0)
     # A one-tap demo account: kept off the global leaderboard and deleted after a day.
     is_guest = models.BooleanField(default=False)
-    # Google sign-in: the account's stable Google id ("sub"), and its picture on Google's CDN.
-    # No email is kept: the game never needs one.
+    # Google sign-in: the account's stable Google id ("sub"). Nothing else of Google's is kept, no
+    # email, no name and no picture: the privacy page promises it.
     google_sub = models.CharField(max_length=64, unique=True, null=True, blank=True)
-    avatar_url = models.URLField(max_length=500, blank=True)
 
     def __str__(self):
         return f"{self.user.username}'s Profile"

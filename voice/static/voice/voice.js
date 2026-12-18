@@ -23,20 +23,17 @@
     let muted = false;
     let state = 'off';
     let note = '';
+    let silent = false;      // the browser wants a tap before it plays the others (autoplay rules)
     let audioContext = null;
     const peers = {};        // name -> {pc, audio, pending candidates, muted}
-    const levels = {};       // name -> AnalyserNode, for the speaking rings
+    const levels = {};       // name -> AnalyserNode, to see who is speaking
+    const lastHeard = {};    // name -> when they were last loud enough
 
-    // --- The bar: in the page's #voice-slot (the room, the game's header), or floating ---
+    // --- The bar, in the page's #voice-slot: beside the text field in the room, at the top of the game ---
 
     const bar = document.createElement('div');
     bar.className = 'voice-bar';
-    const slot = document.getElementById('voice-slot');
-    if (!slot) {
-        bar.classList.add('voice-bar--floating');
-        document.body.classList.add('has-floating-voice');  // room below the page for the bar
-    }
-    (slot || document.body).appendChild(bar);
+    document.getElementById('voice-slot').appendChild(bar);
 
     function chip(name, isMuted) {
         const el = document.createElement('span');
@@ -54,14 +51,14 @@
         el.dataset.act = act;
         el.title = label;
         el.setAttribute('aria-label', label);
-        el.innerHTML = `<i class="ph-duotone ${icon}"></i>`;
+        el.innerHTML = WordHuntLetters.icon(icon);
         return el;
     }
 
     function render() {
         bar.textContent = '';
         if (state === 'on') {
-            const mute = button('mute', muted ? 'ph-microphone-slash' : 'ph-microphone', muted ? 'Unmute' : 'Mute', muted ? 'is-muted' : '');
+            const mute = button('mute', muted ? 'mic-off' : 'mic', muted ? 'Unmute' : 'Mute', muted ? 'is-muted' : '');
             mute.setAttribute('aria-pressed', String(muted));
             bar.appendChild(mute);
             const people = document.createElement('span');
@@ -69,21 +66,33 @@
             people.appendChild(chip(ME, muted));
             Object.keys(peers).forEach(name => people.appendChild(chip(name, peers[name].muted)));
             bar.appendChild(people);
-            bar.appendChild(button('leave', 'ph-phone-x', 'Leave voice', 'voice-btn--leave'));
+            bar.appendChild(button('leave', 'hang-up', 'Leave voice', 'voice-btn--leave'));
         } else if (state === 'connecting') {
-            bar.innerHTML = '<span class="voice-note">Connecting voice…</span>';
+            const wait = button('wait', 'mic', 'Connecting voice', 'voice-btn--wait');  // keeps the microphone's place
+            wait.disabled = true;
+            bar.appendChild(wait);
+            bar.insertAdjacentHTML('beforeend', '<span class="voice-note" role="status">Connecting voice…</span>');
         } else {
-            const join = button('join', 'ph-microphone', 'Join voice chat', 'voice-btn--join');
+            const join = button('join', 'mic', 'Join voice chat', 'voice-btn--join');
             join.insertAdjacentHTML('beforeend', '<span>Voice</span>');
             bar.appendChild(join);
+        }
+        if (silent && state === 'on') {
+            const hear = button('hear', 'speaker', 'Tap to hear the others', 'voice-btn--hear');
+            hear.insertAdjacentHTML('beforeend', '<span>Tap to hear the others</span>');
+            bar.appendChild(hear);
         }
         if (note) {
             const words = document.createElement('span');
             words.className = 'voice-note';
+            words.setAttribute('role', 'status');
             words.textContent = note;
             bar.appendChild(words);
+            // Long enough to read it. Then it goes: in the room it stands over the text field.
+            setTimeout(() => words.remove(), 6000);
+            note = '';
         }
-        // The room draws a microphone on each talker's seat (game/static/game/js/lobby.js).
+        // The room draws a microphone by each talker's name (game/static/game/js/pile.js).
         const voices = {};
         if (state === 'on') {
             voices[ME] = muted;
@@ -169,7 +178,7 @@
     function stopMic() {
         if (mic) mic.getTracks().forEach(track => track.stop());
         mic = null;
-        delete levels[ME];
+        stopListening(ME);
     }
 
     function toggleMute() {
@@ -277,23 +286,28 @@
         peer.pc.close();
         peer.audio.srcObject = null;
         delete peers[name];
-        delete levels[name];
+        stopListening(name);
     }
 
     // A page that rejoined by itself may not play sound until it's tapped (autoplay rules).
     function offerToHear() {
-        if (bar.querySelector('[data-act="hear"]')) return;
-        bar.appendChild(button('hear', 'ph-speaker-high', 'Tap to hear the others', 'voice-btn--hear'));
+        silent = true;
+        render();
     }
 
     function hearEveryone() {
+        silent = false;
         Object.values(peers).forEach(peer => peer.audio.play().catch(() => {}));
         if (audioContext) audioContext.resume();
-        const hear = bar.querySelector('[data-act="hear"]');
-        if (hear) hear.remove();
+        render();
     }
 
-    // --- Who is speaking: a ring on their chip ---
+    // --- Who is speaking: a ring on their chip, or their letter talks (anything with data-voice) ---
+
+    const LOUD = 0.02;
+    const HOLD = 400;        // a breath between two words isn't silence
+    const samples = new Float32Array(512);
+    let listening = null;    // the timer, only while there is someone to listen to
 
     function listenTo(name, stream) {
         try {
@@ -302,23 +316,37 @@
             analyser.fftSize = 512;
             audioContext.createMediaStreamSource(stream).connect(analyser);
             levels[name] = analyser;
+            listening = listening || setInterval(listen, 150);
         } catch (error) {
-            // No rings, but the sound itself still plays.
+            // Nobody is seen speaking, but the sound itself still plays.
         }
     }
 
-    const samples = new Float32Array(512);
-    setInterval(() => {
+    function stopListening(name) {
+        delete levels[name];
+        delete lastHeard[name];
+        showSpeaking(name, false);
+        if (Object.keys(levels).length) return;
+        clearInterval(listening);
+        listening = null;
+    }
+
+    function listen() {
+        const now = performance.now();
         Object.entries(levels).forEach(([name, analyser]) => {
             analyser.getFloatTimeDomainData(samples);
             let sum = 0;
             for (const sample of samples) sum += sample * sample;
-            const speaking = Math.sqrt(sum / samples.length) > 0.02 && !(name === ME && muted);
-            document.querySelectorAll(`[data-voice="${CSS.escape(name)}"]`).forEach(el => {
-                el.classList.toggle('is-speaking', speaking);
-            });
+            if (Math.sqrt(sum / samples.length) > LOUD) lastHeard[name] = now;
+            showSpeaking(name, now - lastHeard[name] < HOLD && !(name === ME && muted));
         });
-    }, 150);
+    }
+
+    function showSpeaking(name, speaking) {
+        document.querySelectorAll(`[data-voice="${CSS.escape(name)}"]`).forEach(el => {
+            el.classList.toggle('is-speaking', speaking);
+        });
+    }
 
     render();
     if (sessionStorage.getItem(REMEMBER) === 'on') join();
