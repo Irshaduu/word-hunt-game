@@ -196,7 +196,7 @@
     }
 
     // --- Robo ---
-    // A ball of blue glass with two white eyes, as on the owner's portfolio. The eyes sit on the
+    // A ball of blue glass with two white eyes. They sit on the
     // ball: when he looks aside they slide round it, lean with its curve and get narrower.
 
     const ROBO_EYES = [[-17, 18], [17, 18]];  // where on the ball, in degrees from the middle of his face

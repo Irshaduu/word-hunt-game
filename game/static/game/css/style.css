@@ -575,8 +575,7 @@ html, body {
 }
 
 /* --- Robo's face ---
-   A ball of blue glass with two white eyes: the face Irshad's Agent wears on his portfolio
-   (its 2026 look). Now and then Robo blinks and looks around. It is drawn in CSS, so it looks
+   A ball of blue glass with two white eyes. Now and then Robo blinks and looks around. It is drawn in CSS, so it looks
    the same on every phone, and it is Robo everywhere: the practice button, the guest page's
    note, and Robo's avatar in the lobby (lobby.js). */
 .robo-face {
