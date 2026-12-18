@@ -4,7 +4,7 @@
 
 A real-time, multiplayer word-finding game built with **Django** and **WebSockets**. Designed for quick, low-friction multiplayer sessions during voice calls and casual gatherings, the project prioritizes a "zero-friction" user experience: offering instant home-screen installation via PWA, utilizing lightweight PIN authentication, and featuring 3-letter room codes for verbal sharing.
 
-> 🌐 **Play now:** [word-hunt-game.onrender.com](https://word-hunt-game.onrender.com) (Free — hosted on Render)
+> 🌐 **It is live**, on Render's free plan. Its address isn't here on purpose: see [Private by design](#private-by-design-). If you would like to try it, ask me.
 
 ## Features ✨
 
@@ -12,14 +12,14 @@ A real-time, multiplayer word-finding game built with **Django** and **WebSocket
 - **Spectator Mode:** Latecomers or extra friends can join in-progress games as live spectators to watch the action unfold in real-time.
 - **Dynamic Gameplay:** Up to **10 players** can join a single room. One player secretly picks a word from a chaotic board of **71 randomized words** (varied fonts, sizes, colors, and rotations), and the others scramble to find it.
 - **Time Bank System:** Every player starts with **100 seconds**. Time ticks down while you're hunting. If your timer hits zero, you're eliminated!
-- **Modern UI:** A vibrant, glassmorphism design with a deep-space arena, neon floating banners, gradient accents, and smooth micro-animations. Fully optimized for mobile, tablet, and desktop.
+- **One look, drawn in code:** Everyone is the first letter of their name, in soft lace, with a face and the ears of an animal that come from the name alone. No pictures, no UI library, no icon font. In the room the letters lie on a floor of jelly that is also the Start button.
+- **Light on cheap phones:** Nothing runs while nothing happens, only `transform` and `opacity` are animated, and tests keep it that way. Measured on a processor slowed six times, a room with ten friends went from 101 ms of work in every second to 12, and the game while people hunt from 424 to 35.
 - **Reconnection Handling:** Players are soft-disconnected on connection loss, allowing safe browser refreshes without being kicked from the game. Clients reconnect with exponential backoff and receive a full state sync.
 - **Authentication:** Username + 4-character PIN registration system with persistent player profiles. WebSockets act as the signed-in user from the session cookie (`AuthMiddlewareStack`), never as a name in the URL.
-- **Sign in with Google:** One tap, next to the PIN accounts, and profiles with match history.
+- **Sign in with Google:** One tap, next to the PIN accounts. Only the account's number is kept: no email, no name, no picture.
 - **Friends:** Friend requests, blocks, and who is online, live on every page.
 - **Play Together:** Invite an online friend into your room, or take a random match; Robo fills in when nobody else is around.
-- **Voice in Games:** Up to 4 players talk during a game, browser to browser (WebRTC), with Cloudflare's relay for networks that block direct calls.
-- **Voice Rooms:** Rooms of up to 8 with text chat, an owner who can mute, remove and lock, and report and block for everyone. Voice goes through Cloudflare's SFU.
+- **Voice in the room and the game:** Up to 4 players talk, browser to browser (WebRTC), with a relay for networks that block direct calls.
 - **Guest accounts:** "Guest" on the landing page asks for a name; if it's free, the player is in, with no PIN (so nobody can sign in to it again). The account stays, and its profile page offers a PIN or Google to keep it for good. Until then a guest is off the global leaderboard and has no friends list, and is deleted on signing out (after a warning) or once its year-long sign-in has run out. Each address can make 10 an hour.
 - **Practice with Robo 🤖:** A practice room seats Robo, a server-side player that picks a word on its turn and finds yours after 5–14 seconds, so one person can play a real game. Practice games never touch the leaderboard.
 - **Player Profiles & Stats:** Tracks total earned seconds, 1st–5th place finishes, and global rank across all games.
@@ -27,10 +27,21 @@ A real-time, multiplayer word-finding game built with **Django** and **WebSocket
 - **Installable PWA:** Service worker + web manifest allows players to install Word Hunt as a native-like app on mobile.
 - **Screen Wake Lock:** Prevents mobile devices from sleeping during gameplay (requires HTTPS).
 - **Procedural Audio:** Core game sound effects (start fanfare, tick countdown, elimination, victory chord) are synthesized in real-time via the Web Audio API — no files required.
-- **Soundboard:** Players can trigger shared sound effects (Airhorn 📣, Clap 👏) on the game over screen. All players in the room hear it instantly via WebSocket broadcast. A 2-second server-side rate limit per player prevents spam and protects server performance. A brief toast notification shows who triggered the sound.
+- **Soundboard:** Players can trigger shared sound effects (Airhorn 📣, Clap 👏) on the game over screen. All players in the room hear it instantly via WebSocket broadcast. A 2-second server-side rate limit per player prevents spam and protects server performance. A friend's sound flies up with the friend's name.
 - **Haptic Feedback:** Vibration pattern on "Your Turn!" for mobile devices.
 - **Auto-Pick Safety Net:** If the picker doesn't choose a word within 20 seconds, a random word is auto-selected so the game keeps flowing.
 - **Stale Room Cleanup:** Rooms in GAME_OVER state are automatically purged after 10 minutes to free memory.
+
+## Private by design 🔒
+
+Most players are online friends who know each other by a nickname, so the game knows as little as they do, and proves it in its tests:
+
+- **Any name is fine.** Nothing asks for an email, a phone number, a real name or a photo. Of what Google says when someone signs in, only the account's number is kept.
+- **What is said is gone.** Chat is passed along and never stored, and voice goes straight from phone to phone, or locked through a relay that can't listen.
+- **No trackers, no ads.** Pages load from the game itself and from Google (the font and the sign-in button). A test fails if a file names any other website.
+- **Deleting means deleting.** One button removes everything about a player. A test checks every table that points at players, also ones that are added later.
+- **The game doesn't say who made it, and this page doesn't say where it runs.** Players needn't know the first to trust it, and I needn't give it up to share it. A test reads every file a browser gets, with its comments.
+- **In plain words.** The privacy page has five short promises, and everything that is saved behind one tap. Whoever changes the code changes those words too.
 
 ## The $0 System Philosophy 💸
 
@@ -58,7 +69,7 @@ The system comfortably supports the intended usage pattern of friends, family, a
 - **Frontend:** HTML5, Vanilla JavaScript (IIFE pattern), CSS3 with custom properties — no frameworks, no build step.
 - **Static Files:** WhiteNoise with `CompressedManifestStaticFilesStorage` for compression and cache-busting.
 - **Fonts:** Google Fonts (Fredoka, Baloo 2, Bubblegum Sans, Chewy, Boogaloo, Righteous, Nunito)
-- **Icons:** Phosphor Icons (duotone set)
+- **Icons and characters:** SVG drawn by the page's own script (`letters.js`), no icon font and no pictures
 - **Dependencies:** 8 chosen — `Django`, `channels`, `daphne`, `whitenoise`, `psycopg2-binary`, `python-decouple`, `PyJWT` and `cryptography` (they check Google sign-in tokens). Each one, and everything they pull in, is pinned to an exact version in `requirements.txt`, and `.python-version` names the Python that Render and CI both use.
 
 ## How to Play 🎮
@@ -84,7 +95,7 @@ Client (Browser)                    Server (Render)
 │  landing.html│──── HTTP ──────────▶│  views.py            │
 │  lobby.html  │                     │  (Auth, Room CRUD)   │
 │  game.html   │                     └──────────┬───────────┘
-│              │                                │
+│  page.html   │                                │
 │  lobby.js    │──── WebSocket ────▶│  consumers.py         │
 │  game.js     │     (wss://)       │  ├─ LobbyConsumer     │
 │              │◀─── Broadcasts ────│  └─ GameConsumer      │
@@ -168,6 +179,6 @@ Client (Browser)                    Server (Render)
    | `DB_HOST` | Your Neon host (e.g. `ep-xxx.aws.neon.tech`) |
    | `DB_PORT` | `5432` |
 
-   Optional, each one turns a feature on (see [SETUP.md](SETUP.md)): `GOOGLE_CLIENT_ID`, `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`, `CLOUDFLARE_SFU_APP_ID` and `CLOUDFLARE_SFU_APP_SECRET`, `DJANGO_ALLOWED_HOSTS`.
+   Optional, each one turns a feature on (see [SETUP.md](SETUP.md)): `GOOGLE_CLIENT_ID`, `METERED_TURN_DOMAIN` and `METERED_TURN_API_KEY` (or `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`), `DJANGO_ALLOWED_HOSTS`.
 5. Deploy! Render provides free HTTPS which enables WebSocket (`wss://`), Screen Wake Lock, and PWA installation.
 6. *(Optional)* To stop the free instance from sleeping, point an uptime pinger at `https://<your-app>.onrender.com/healthz`. It answers `ok` without touching the database, so Neon can still scale to zero, and each ping costs a few bytes of Render's monthly bandwidth instead of a whole page.

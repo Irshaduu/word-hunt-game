@@ -75,7 +75,7 @@
             <h2 class="sheet__title" id="share-title">Share Word Hunt</h2>
             <p class="sheet__note">Invite your friends to play!</p>
             <div class="share-row">
-                <span class="share-row__link" id="share-link">https://word-hunt-game.onrender.com</span>
+                <span class="share-row__link" id="share-link">{{ request.scheme }}://{{ request.get_host }}</span>
                 <button type="button" class="jelly-btn" id="share-copy">Copy</button>
             </div>
         </div>

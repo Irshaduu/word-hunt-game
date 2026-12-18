@@ -11,10 +11,10 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
 
-# DJANGO_ALLOWED_HOSTS (comma-separated, e.g. word-hunt-game.onrender.com) locks the Host header
+# DJANGO_ALLOWED_HOSTS (comma-separated, e.g. yourapp.onrender.com) locks the Host header
 # down; left unset, any host is accepted, as before.
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()]
-CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com', 'https://word-hunt-game.onrender.com']
+CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
 
 INSTALLED_APPS = [
     'daphne',
