@@ -1,11 +1,10 @@
 /* ===========================================
    Word Hunt
-   Two looks live here while the pages move from one to the other (ROADMAP, Phase 8):
-   "Squishy Letters", soft lace letters in a dark night: the home page, the room and the game so far;
-   "Candy Pop", the first look: every other page.
+   One look on every page: Squishy Letters, soft lace letters in a dark night.
+   First what the pages share, then each page in a section of its own.
    =========================================== */
 
-/* --- Squishy Letters: every colour of the look, in one place ---
+/* --- Every colour of the look, in one place ---
    Another theme, or a Christmas one, is a change here and nowhere else. The letters are kept
    soft on purpose: the night is almost black, so anything close to white would glare. */
 :root {
@@ -346,42 +345,7 @@
     white-space: nowrap;
 }
 
-/* --- Candy Pop: the first look, for the pages that haven't moved yet --- */
-:root {
-    --bg-primary: #0f0e17;
-    --bg-gradient-1: #1a1a2e;
-    --bg-gradient-2: #16213e;
-    --bg-gradient-3: #0f3460;
-    --bg-card: rgba(255, 255, 255, 0.06);
-    --bg-card-hover: rgba(255, 255, 255, 0.1);
-    --border-glass: rgba(255, 255, 255, 0.12);
-
-    --accent-pink: #FF6B9D;
-    --accent-purple: #C084FC;
-    --accent-cyan: #67E8F9;
-    --accent-yellow: #FBBF24;
-    --accent-green: #34D399;
-    --accent-orange: #FB923C;
-    --accent-red: #F87171;
-    --accent-rose: #FB7185;
-
-    --text-primary: #FFFFFF;
-    --text-secondary: rgba(255, 255, 255, 0.7);
-    --text-muted: rgba(255, 255, 255, 0.4);
-
-    --font-display: 'Fredoka', cursive;
-    --font-body: 'Nunito', sans-serif;
-
-    --radius-sm: 8px;
-    --radius-md: 16px;
-    --radius-lg: 24px;
-    --radius-xl: 32px;
-
-    --shadow-glow: 0 0 30px rgba(192, 132, 252, 0.15);
-    --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-/* --- Global Reset --- */
+/* --- Every page starts from here --- */
 *,
 *::before,
 *::after {
@@ -393,396 +357,65 @@
 html, body {
     font-size: 16px;
     -webkit-tap-highlight-color: transparent;
-    font-family: var(--font-body);
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    font-family: Nunito, sans-serif;
+    background: var(--night);
+    color: var(--word);
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
 }
 
-/* --- Animated Background --- */
-.landing-bg {
-    min-height: 100vh;
-    background: linear-gradient(135deg, #0f0e17 0%, #1a1a2e 25%, #16213e 50%, #0f3460 75%, #1a1a2e 100%);
-    background-size: 400% 400%;
-    animation: gradientShift 15s ease infinite;
-    position: relative;
-    overflow: hidden;
-}
-
-@keyframes gradientShift {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-}
-
-/* --- Landing Container --- */
-.landing-container {
+/* --- Notices from social/me.js, on any page: at the top, so they never cover what the game says --- */
+.me-toasts {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2000;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    padding: 88px 20px 32px;
-    position: relative;
-    z-index: 1;
-}
-
-/* --- Logo --- */
-.logo-section {
-    text-align: center;
-    margin-bottom: 28px;
-}
-
-.logo-title {
-    font-family: var(--font-display);
-    font-size: 3rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple), var(--accent-cyan));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -1px;
-}
-
-.logo-title-sm {
-    font-size: 2rem;
-}
-
-.logo-subtitle {
-    font-family: var(--font-body);
-    font-size: 1rem;
-    color: var(--text-secondary);
-    margin-top: 4px;
-    font-weight: 600;
-}
-
-/* --- Glass Card --- */
-.glass-card {
-    background: var(--bg-card);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--border-glass);
-    border-radius: var(--radius-lg);
-    padding: 28px 24px;
-    box-shadow: var(--shadow-card), var(--shadow-glow);
-    width: 100%;
-    max-width: 400px;
-    animation: slideUp 0.5s ease-out;
-}
-
-@keyframes slideUp {
-    from { transform: translateY(30px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-}
-
-/* --- Input Group --- */
-.input-group {
-    margin-bottom: 20px;
-}
-
-.input-label {
-    display: block;
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    margin-bottom: 8px;
-}
-
-.text-input {
-    width: 100%;
-    padding: 14px 18px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 2px solid rgba(255, 255, 255, 0.1);
-    border-radius: var(--radius-md);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-size: 1.1rem;
-    font-weight: 600;
-    outline: none;
-    transition: all 0.3s ease;
-}
-
-.text-input::placeholder {
-    color: var(--text-muted);
-    font-weight: 400;
-}
-
-.text-input:focus {
-    border-color: var(--accent-purple);
-    box-shadow: 0 0 0 4px rgba(192, 132, 252, 0.15);
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.btn {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     gap: 8px;
-    padding: 14px 20px;
-    border: none;
-    border-radius: var(--radius-md);
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    overflow: hidden;
+    width: calc(100% - 32px);
+    max-width: 420px;
 }
 
-.btn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
-    opacity: 0;
-    transition: opacity 0.3s;
-}
-
-.btn:hover::after {
-    opacity: 1;
-}
-
-.btn:active {
-    transform: scale(0.96);
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
-    color: white;
-    box-shadow: 0 4px 15px rgba(255, 107, 157, 0.3);
-}
-
-.btn-primary:hover {
-    box-shadow: 0 6px 25px rgba(255, 107, 157, 0.5);
-    transform: translateY(-2px);
-}
-
-.btn-secondary {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    border: 2px solid rgba(255, 255, 255, 0.15);
-}
-
-.btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: var(--accent-cyan);
-}
-
-.btn-accent {
-    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-green));
-    color: #0f0e17;
-    box-shadow: 0 4px 15px rgba(103, 232, 249, 0.3);
-    width: 100%;
-}
-
-.btn-accent:hover {
-    box-shadow: 0 6px 25px rgba(103, 232, 249, 0.5);
-    transform: translateY(-2px);
-}
-
-.btn-icon {
-    font-size: 1.2rem;
-}
-
-.btn-text {
-    position: relative;
-    z-index: 1;
-}
-
-.btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none !important;
-}
-
-/* --- Robo's face ---
-   A ball of blue glass with two white eyes. Now and then Robo blinks and looks around. It is drawn in CSS, so it looks
-   the same on every phone, and it is Robo everywhere: the practice button, the guest page's
-   note, and Robo's avatar in the lobby (lobby.js). */
-.robo-face {
-    --face: 26px;
-    position: relative;
-    display: inline-block;
-    flex: none;
-    width: var(--face);
-    height: var(--face);
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.3), transparent 46%),
-        radial-gradient(circle, #5aabff 0 34%, #3286ff 68%, #2a72ee 88%, #74b6ff 100%);
-    box-shadow:
-        0 0 0 calc(var(--face) * 0.07) rgba(38, 44, 56, 0.95),
-        0 0 calc(var(--face) * 0.6) rgba(60, 140, 255, 0.3),
-        inset 0 calc(var(--face) * -0.07) calc(var(--face) * 0.14) rgba(10, 40, 120, 0.45);
-}
-
-/* The eyes: one <i>, drawn by its ::before and ::after, so they turn and blink together. */
-.robo-face i {
-    position: absolute;
-    inset: 0;
-    transform-origin: 50% 36%;
-    animation: roboLook 11s ease-in-out infinite;
-}
-
-.robo-face i::before,
-.robo-face i::after {
-    content: '';
-    position: absolute;
-    top: 26%;
-    width: 9%;
-    height: 20%;
-    border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 0 calc(var(--face) * 0.12) rgba(255, 255, 255, 0.55);
-}
-
-.robo-face i::before { left: 44.5%; }
-.robo-face i::after { left: 68.5%; }
-
-/* Mostly still: a blink, a look to one side, then up to the other, another blink. */
-@keyframes roboLook {
-    0%, 27%, 100% { translate: 0 0; scale: 1 1; rotate: 0deg; }
-    27.8% { scale: 1 0.1; }
-    28.6% { scale: 1 1; }
-    40% { translate: 0 0; rotate: 0deg; }
-    45%, 54% { translate: -26% 3%; scale: 0.8 1; rotate: -5deg; }
-    60% { translate: 0 0; scale: 1 1; rotate: 0deg; }
-    66%, 73% { translate: 18% -4%; scale: 0.88 1; rotate: 4deg; }
-    79% { translate: 0 0; scale: 1 1; rotate: 0deg; }
-    88% { scale: 1 1; }
-    88.8% { scale: 1 0.1; }
-    89.6% { scale: 1 1; }
-}
-
-/* A pointer on the button: Robo looks at the words. */
-@keyframes roboGlance {
-    to { translate: 12% 2%; }
-}
-
-/* The lobby is loading: eyes up, wandering from side to side. */
-@keyframes roboThink {
-    0%, 100% { translate: -16% -9%; }
-    50% { translate: 16% -9%; }
-}
-
-/* --- Practice with Robo (a link dressed as a button) ---
-   Robo's face, what the button does in one line, and an arrow: on the page that waits for a
-   random match (random.html). */
-.practice-btn {
-    width: 100%;
-    margin-top: 12px;
-    justify-content: flex-start;
-    gap: 14px;
-    padding: 12px 16px 12px 14px;
-    text-align: left;
-    text-decoration: none;
-    border-color: rgba(90, 171, 255, 0.32);
-    background: linear-gradient(135deg, rgba(50, 134, 255, 0.18), rgba(50, 134, 255, 0.04) 65%);
-}
-
-/* Above the button's hover shine (.btn::after) */
-.practice-btn > * {
-    position: relative;
-    z-index: 1;
-}
-
-.practice-btn .robo-face { --face: 38px; }
-
-.practice-btn__words {
+.me-toast {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px 11px 18px;
+    border-radius: 24px;
+    background: var(--panel-high);
+    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
+    color: var(--word);
+    font: 600 16px/1.25 Fredoka, 'Trebuchet MS', sans-serif;
+    animation: notice-in 0.25s ease-out;
+}
+
+.me-toast span {
     flex: 1;
-    min-width: 0;
 }
 
-.practice-btn__title {
-    font-size: 1.02rem;
-    line-height: 1.2;
+.me-toast__action {
+    padding: 11px 15px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--panel);
+    color: var(--word-soft);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
-.practice-btn__sub {
-    font-family: var(--font-body);
-    font-size: 0.8rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--text-secondary);
+.me-toast__action--primary {
+    background: var(--yes);
+    color: var(--yes-ink);
 }
 
-.practice-btn__go {
-    color: #74b6ff;
-    font-size: 1.05rem;
-    transition: translate 0.25s ease, opacity 0.25s ease;
-}
-
-.practice-btn:focus-visible {
-    outline: 2px solid #74b6ff;
-    outline-offset: 3px;
-}
-
-.practice-btn:focus-visible .robo-face i { animation: roboGlance 0.3s ease-out forwards; }
-.practice-btn:focus-visible .practice-btn__go { translate: 3px 0; }
-
-@media (hover: hover) {
-    .practice-btn:hover {
-        border-color: #5aabff;
-        background: linear-gradient(135deg, rgba(50, 134, 255, 0.26), rgba(50, 134, 255, 0.08) 65%);
-        box-shadow: 0 6px 24px rgba(50, 134, 255, 0.25);
-    }
-    .practice-btn:hover .robo-face i { animation: roboGlance 0.3s ease-out forwards; }
-    .practice-btn:hover .practice-btn__go { translate: 3px 0; }
-}
-
-.practice-btn[aria-busy="true"] {
-    cursor: progress;
-    border-color: #5aabff;
-}
-
-.practice-btn[aria-busy="true"] .robo-face i { animation: roboThink 2.4s ease-in-out infinite; }
-.practice-btn[aria-busy="true"] .practice-btn__sub { color: #9fcbff; }
-.practice-btn[aria-busy="true"] .practice-btn__go { opacity: 0.3; translate: 0 0; }
-
-/* The smallest phones: a little less face and air, so the title keeps to one line. */
-@media (max-width: 350px) {
-    .practice-btn { gap: 12px; padding: 12px; }
-    .practice-btn .robo-face { --face: 32px; }
-}
-
-/* With reduced motion Robo holds still, and looks up while the lobby loads. */
-@media (prefers-reduced-motion: reduce) {
-    .robo-face i { animation: none !important; }
-    .practice-btn[aria-busy="true"] .robo-face i { translate: 0 -9%; }
-}
-
-/* --- Error Banner --- */
-.error-banner {
-    background: rgba(248, 113, 113, 0.15);
-    border: 1px solid rgba(248, 113, 113, 0.3);
-    border-radius: var(--radius-sm);
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    font-size: 0.9rem;
-    color: var(--accent-red);
-    animation: shake 0.4s ease;
-    transition: opacity 0.5s ease;
-}
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-5px); }
-    75% { transform: translateX(5px); }
-}
-
-/* --- Footer --- */
-.footer-note {
-    margin-top: 24px;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    text-align: center;
+@keyframes notice-in {
+    from { transform: translateY(30px); opacity: 0; }
 }
 
 /* =============================================
@@ -866,9 +499,19 @@ html, body {
 .round__circle--ranks { color: var(--blue-line); }
 .round__circle--friends { position: relative; color: var(--green-line); }
 
-.round .request-badge {
+/* How many people ask to be friends */
+.request-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
     background: var(--pink1);
-    font-family: Nunito, sans-serif;
+    color: var(--word);
+    font: 800 11.2px/18px Nunito, sans-serif;
+    text-align: center;
 }
 
 /* --- The name: two rows of four letters, each leaning its own way --- */
@@ -2305,7 +1948,14 @@ html, body {
     transform: none;
 }
 
-/* The voice chat's buttons, which voice.js draws: the microphone, and Leave voice while in it */
+/* The voice chat's buttons, which voice.js draws: the microphone, and Leave voice while in it.
+   In the game they stand at the top, as pills (see there) */
+.voice-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 .room-voice-slot .voice-bar {
     gap: 8px;
 }
@@ -2326,6 +1976,8 @@ html, body {
     background: var(--panel);
     box-shadow: inset 0 0 0 1.5px var(--edge);
     color: var(--word);
+    font-family: Nunito, sans-serif;
+    cursor: pointer;
     touch-action: manipulation;
 }
 
@@ -2720,11 +2372,6 @@ html, body {
 }
 
 /* Voice (voice/static/voice/voice.js): the letters show who talks, so no chips here */
-.game-top .voice-bar {
-    position: static;
-    gap: 6px;
-}
-
 .game-top .voice-people {
     display: none;
 }
@@ -4662,758 +4309,4 @@ html, body {
         animation: none !important;
         transition-duration: 0.01ms !important;
     }
-}
-
-/* =============================================
-   RESPONSIVE ADJUSTMENTS
-   ============================================= */
-
-@media (max-width: 380px) {
-    .logo-title { font-size: 2.4rem; }
-    .glass-card { padding: 20px 16px; }
-}
-
-@media (min-width: 768px) {
-    .glass-card { max-width: 440px; }
-}
-
-/* --- Pages: profile, privacy --- */
-.card-title {
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.player-count {
-    font-size: 0.9rem;
-    color: var(--text-muted);
-}
-
-.page-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    min-height: 100vh;
-    padding: 72px 16px 32px;
-    position: relative;
-    z-index: 1;
-}
-
-.page-container > .glass-card {
-    max-width: 480px;
-}
-
-.btn-back {
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: var(--text-secondary);
-    font-weight: 600;
-    font-size: 0.85rem;
-    text-decoration: none;
-}
-
-.btn-back:hover {
-    background: rgba(255, 255, 255, 0.14);
-    color: var(--text-primary);
-}
-
-.profile-head {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.profile-photo {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-.profile-photo--lg {
-    width: 72px;
-    height: 72px;
-    border: 2px solid rgba(255, 255, 255, 0.2);
-}
-
-.logo-section .profile-photo--lg {
-    margin-bottom: 12px;
-}
-
-.profile-photo--letter {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
-    color: #fff;
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 700;
-}
-
-.profile-name {
-    font-family: var(--font-display);
-    font-size: 1.6rem;
-    margin: 0;
-}
-
-.profile-meta {
-    margin: 2px 0 0;
-    color: var(--text-muted);
-    font-size: 0.85rem;
-}
-
-.profile-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
-.profile-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 12px 8px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: var(--radius-sm);
-}
-
-.profile-stat__value {
-    font-family: var(--font-display);
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--accent-green);
-}
-
-.profile-stat__label {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.profile-places {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 14px;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: var(--radius-sm);
-    font-size: 0.9rem;
-}
-
-.game-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    font-size: 0.9rem;
-}
-
-.card-title + .game-row {
-    border-top: none;
-}
-
-.game-row__place {
-    min-width: 44px;
-    text-align: center;
-    font-family: var(--font-display);
-    font-weight: 700;
-    padding: 4px 6px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.game-row__place--1 {
-    background: rgba(251, 191, 36, 0.2);
-    color: var(--accent-yellow);
-}
-
-.game-row__body {
-    flex: 1;
-    min-width: 0;
-}
-
-.game-row__with {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.game-row__with a,
-.prose-card a,
-.footer-note a {
-    color: var(--accent-cyan);
-    text-decoration: none;
-}
-
-.game-row__when {
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    white-space: nowrap;
-}
-
-.empty-note {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    margin: 0;
-}
-
-.form-note {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    margin: 0 0 16px;
-    line-height: 1.5;
-}
-
-.profile-signout {
-    width: 100%;
-    justify-content: center;
-    text-decoration: none;
-}
-
-.danger-zone {
-    margin-top: 16px;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-}
-
-.danger-zone summary {
-    cursor: pointer;
-}
-
-.danger-zone p {
-    margin: 10px 0;
-}
-
-.btn-danger {
-    width: 100%;
-    justify-content: center;
-    background: rgba(248, 113, 113, 0.15);
-    color: var(--accent-red);
-    border: 1px solid rgba(248, 113, 113, 0.35);
-}
-
-.prose-card {
-    line-height: 1.6;
-    font-size: 0.95rem;
-}
-
-.prose-card h2 {
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    margin: 18px 0 6px;
-    color: var(--accent-cyan);
-}
-
-.prose-card p,
-.prose-card ul {
-    margin: 0 0 10px;
-    color: var(--text-secondary);
-}
-
-.prose-card ul {
-    padding-left: 20px;
-}
-
-.auth-divider {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 18px 0 14px;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.12);
-}
-
-/* The profile page, for a guest: a PIN and its button on one line. */
-.keep-form {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.keep-form .text-input {
-    flex: 1;
-    min-width: 0;
-}
-
-.keep-form .btn {
-    flex: none;
-    width: auto;
-}
-
-.keep-form ~ .auth-divider {
-    margin: 0 0 14px;
-}
-
-.notice-banner {
-    background: rgba(52, 211, 153, 0.12);
-    border: 1px solid rgba(52, 211, 153, 0.3);
-    border-radius: var(--radius-sm);
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    font-size: 0.9rem;
-    color: var(--accent-green);
-}
-
-/* --- Friends --- */
-.page-messages {
-    width: 100%;
-    max-width: 480px;
-}
-
-.profile-photo--sm {
-    font-size: 1rem;
-}
-
-.add-friend-form {
-    display: flex;
-    gap: 8px;
-}
-
-.add-friend-form .text-input {
-    flex: 1;
-    min-width: 0;
-}
-
-.friend-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.card-title + .friend-row {
-    border-top: none;
-}
-
-.friend-row__who {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.friend-row__name {
-    flex: 1;
-    min-width: 0;
-    color: var(--text-primary);
-    font-weight: 700;
-    text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Online status, kept current by social/me.js */
-.friend-status {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
-
-.friend-status::before {
-    content: '';
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    margin-right: 6px;
-    background: rgba(255, 255, 255, 0.25);
-}
-
-.friend-status[data-status="offline"]::after { content: 'Offline'; }
-.friend-status[data-status="online"]::after { content: 'Online'; }
-.friend-status[data-status="in_game"]::after { content: 'In a game'; }
-
-.friend-status[data-status="online"] { color: var(--accent-green); }
-.friend-status[data-status="online"]::before { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); }
-.friend-status[data-status="in_game"] { color: var(--accent-yellow); }
-.friend-status[data-status="in_game"]::before { background: var(--accent-yellow); }
-
-.btn-small {
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 0.8rem;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.btn-small:hover {
-    background: rgba(255, 255, 255, 0.14);
-}
-
-.btn-small--yes {
-    background: rgba(52, 211, 153, 0.2);
-    border-color: rgba(52, 211, 153, 0.4);
-    color: var(--accent-green);
-}
-
-.row-menu {
-    position: relative;
-}
-
-.row-menu summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 8px;
-    color: var(--text-muted);
-}
-
-.row-menu summary::-webkit-details-marker {
-    display: none;
-}
-
-.row-menu__items {
-    position: absolute;
-    right: 0;
-    top: 100%;
-    z-index: 10;
-    min-width: 150px;
-    padding: 6px;
-    background: #1E1E2D;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
-.row-menu__items button {
-    width: 100%;
-    text-align: left;
-    padding: 8px 10px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 0.85rem;
-    cursor: pointer;
-}
-
-.row-menu__items button:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
-
-/* An open menu can reach past the bottom of its card: lift that card over the cards below it,
-   or the next card covers the menu and takes its clicks. */
-.glass-card:has(.row-menu[open]) {
-    position: relative;
-    z-index: 5;
-}
-
-.friend-buttons {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 16px;
-}
-
-.friend-state {
-    color: var(--text-secondary);
-    font-weight: 700;
-    font-size: 0.9rem;
-}
-
-.friend-state--yes {
-    color: var(--accent-green);
-}
-
-.request-badge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 9px;
-    background: var(--accent-red);
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 800;
-    line-height: 18px;
-    text-align: center;
-}
-
-/* Notices from social/me.js, at the top so they never cover the game's own toasts */
-.me-toasts {
-    position: fixed;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2000;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: calc(100% - 32px);
-    max-width: 420px;
-}
-
-.me-toast {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 12px 11px 18px;
-    border-radius: 24px;
-    background: var(--panel-high);
-    box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 26px var(--night);
-    color: var(--word);
-    font: 600 16px/1.25 Fredoka, 'Trebuchet MS', sans-serif;
-    animation: slideUp 0.25s ease-out;
-}
-
-.me-toast span {
-    flex: 1;
-}
-
-.me-toast__action {
-    padding: 11px 15px;
-    border: 0;
-    border-radius: 20px;
-    background: var(--panel);
-    color: var(--word-soft);
-    font: inherit;
-    font-size: 15px;
-    line-height: 1;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.me-toast__action--primary {
-    background: var(--yes);
-    color: var(--yes-ink);
-}
-
-.add-friend-form .btn {
-    flex: 0 0 auto;
-    width: auto;
-    padding-left: 22px;
-    padding-right: 22px;
-}
-
-/* --- Play together --- */
-/* Play shows only while the friend is online (data-status from social/me.js) */
-.invite-form[data-status="offline"],
-.invite-form[data-status="in_game"] {
-    display: none;
-}
-
-.waiting-card {
-    text-align: center;
-}
-
-/* The three dots on the random-match waiting page */
-.waiting-dots {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-
-.waiting-dots span {
-    width: 10px;
-    height: 10px;
-    background: var(--accent-purple);
-    border-radius: 50%;
-    animation: dotPulse 1.4s ease-in-out infinite;
-}
-
-.waiting-dots span:nth-child(2) { animation-delay: 0.2s; }
-.waiting-dots span:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes dotPulse {
-    0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
-    40% { transform: scale(1); opacity: 1; }
-}
-
-.waiting-card .waiting-title {
-    justify-content: center;
-    margin-top: 16px;
-}
-
-.waiting-card .practice-btn {
-    margin-top: 4px;
-    text-decoration: none;
-}
-
-/* --- Voice chat (voice/static/voice/voice.js) --- */
-.voice-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.voice-bar--floating {
-    position: fixed;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 900;
-    padding: 6px 10px;
-    border-radius: 24px;
-    background: rgba(20, 20, 32, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
-.voice-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-
-.voice-btn.is-muted,
-.voice-btn--leave {
-    color: var(--accent-red);
-    border-color: rgba(248, 113, 113, 0.4);
-}
-
-.voice-people {
-    display: flex;
-    gap: 4px;
-}
-
-.voice-chip {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 800;
-    transition: box-shadow 0.1s;
-}
-
-.voice-chip.is-speaking {
-    box-shadow: 0 0 0 2px var(--accent-green), 0 0 10px var(--accent-green);
-}
-
-.voice-chip.is-muted {
-    opacity: 0.5;
-}
-
-.voice-note {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
-
-/* --- Voice rooms (voice/static/voice/room.js) --- */
-.room-row {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 12px 14px;
-    margin-top: 8px;
-    border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    text-decoration: none;
-}
-
-.room-row:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
-
-.room-row__name {
-    font-weight: 800;
-}
-
-.room-row__meta,
-.room-tag {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
-.room-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.room-lock {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-}
-
-.room-voice {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
-.room-chat {
-    height: 220px;
-    overflow-y: auto;
-    margin-bottom: 12px;
-    padding: 10px;
-    border-radius: var(--radius-sm);
-    background: rgba(0, 0, 0, 0.2);
-    font-size: 0.9rem;
-}
-
-.chat-line {
-    padding: 3px 0;
-    overflow-wrap: anywhere;
-    color: var(--text-secondary);
-}
-
-.chat-line b {
-    color: var(--text-primary);
-}
-
-.room-chat-note {
-    margin: 10px 0 0;
 }

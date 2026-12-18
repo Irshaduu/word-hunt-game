@@ -29,16 +29,11 @@
     const levels = {};       // name -> AnalyserNode, to see who is speaking
     const lastHeard = {};    // name -> when they were last loud enough
 
-    // --- The bar: in the page's #voice-slot (the room, the game's header), or floating ---
+    // --- The bar, in the page's #voice-slot: beside the text field in the room, at the top of the game ---
 
     const bar = document.createElement('div');
     bar.className = 'voice-bar';
-    const slot = document.getElementById('voice-slot');
-    if (!slot) {
-        bar.classList.add('voice-bar--floating');
-        document.body.classList.add('has-floating-voice');  // room below the page for the bar
-    }
-    (slot || document.body).appendChild(bar);
+    document.getElementById('voice-slot').appendChild(bar);
 
     function chip(name, isMuted) {
         const el = document.createElement('span');
@@ -49,9 +44,6 @@
         return el;
     }
 
-    // The room has the new look's icons (letters.js). The game's page still has the icon font.
-    const ICON_FONT = { mic: 'ph-microphone', 'mic-off': 'ph-microphone-slash', 'hang-up': 'ph-phone-x', speaker: 'ph-speaker-high' };
-
     function button(act, icon, label, extra) {
         const el = document.createElement('button');
         el.type = 'button';
@@ -59,7 +51,7 @@
         el.dataset.act = act;
         el.title = label;
         el.setAttribute('aria-label', label);
-        el.innerHTML = window.WordHuntLetters ? WordHuntLetters.icon(icon) : `<i class="ph-duotone ${ICON_FONT[icon]}"></i>`;
+        el.innerHTML = WordHuntLetters.icon(icon);
         return el;
     }
 

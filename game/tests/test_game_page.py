@@ -3,7 +3,6 @@ Tests for the game's page (templates/game/game.html) and its winner, in the lace
 - it has everything its scripts look for, for a player and for someone who only watches
 - someone who only watches has no buttons to make noise, no Play again and no voice
 - the letters are loaded before the scripts that use them
-- it draws its own icons: no icon font
 - the two noises are the sound files the server keeps, cached for good by their hashed names
 - a clock changes in a box of its own, also with ten players (players.js, style.css)
 """
@@ -69,10 +68,6 @@ class GamePageTests(TestCase):
         html = self.page('Alice').content.decode()
         order = [html.index(f'{name}.') for name in ('js/letters', 'js/players', 'js/winner', 'js/game', 'voice/voice')]
         self.assertEqual(order, sorted(order))
-
-    def test_it_draws_its_own_icons(self):
-        self.assertNotContains(self.page('Alice'), 'phosphor-icons')
-        self.assertNotContains(self.page('Carol', 'spectate_view'), 'phosphor-icons')
 
     def test_the_noise_comes_from_the_sound_files(self):
         response = self.page('Alice')

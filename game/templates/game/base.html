@@ -5,19 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no{% block viewport_more %}{% endblock %}">
     <meta name="description" content="Word Hunt — A real-time multiplayer word-finding game for friends!">
-    <meta name="theme-color" content="{% block theme_color %}#1E1E2D{% endblock %}">
+    <meta name="theme-color" content="#0c0716">
     <link rel="manifest" href="{% static 'game/manifest.json' %}">
     <title>{% block title %}Word Hunt{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Boogaloo&family=Bubblegum+Sans&family=Chewy&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Righteous&display=swap" rel="stylesheet">
-    {% block icon_font %}
-    <!-- Phosphor icons: only the two weights the pages use, at a fixed version. Pages with the new look draw their own (letters.js) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css">
-    {% endblock %}
-    <link rel="preload" href="{% static 'game/css/style.css' %}?v=29" as="style">
-    <link rel="stylesheet" href="{% static 'game/css/style.css' %}?v=29">
+    <link rel="preload" href="{% static 'game/css/style.css' %}?v=30" as="style">
+    <link rel="stylesheet" href="{% static 'game/css/style.css' %}?v=30">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
