@@ -20,7 +20,7 @@ From "The $0 budget" in ROADMAP.md:
 ## Where things are
 
 - `game/`: the room (the lobby page) and game sockets (`consumers.py`), the game's state machine (`game_manager.py`), random matches (`matchmaking.py`), and `tasks.spawn` for timers.
-- The new look, in `game/static/game/js/`: `letters.js` draws the lace letters, Robo and the icons for every page; `pile.js` is everything that moves in the room; `lobby.js` is the rest of the room (sockets, messages, pinned message, invite, keyboard); `home.js` is the home page, whose templates share `home.html`. Its colours are the variables at the top of `style.css`: use only those.
+- The new look, in `game/static/game/js/`: `letters.js` draws the lace letters, Robo and the icons for every page; `pile.js` is everything that moves in the room; `lobby.js` is the rest of the room (sockets, messages, pinned message, invite, keyboard); `home.js` is the home page, whose templates share `home.html`; `game.js` is the game, with `players.js` (the cards at the top and their clocks) and `winner.js` (the end). Its colours are the variables at the top of `style.css`: use only those.
 - `accounts/`: PIN and Google sign-in (`google.py`), profiles, the privacy page.
 - `social/`: friends and blocks (`rules.py`), who is online (`presence.py`), notices on every page over `/ws/me/` (`me.js`).
 - `voice/`: voice in the room and the game, peer to peer (`VoiceConsumer`, `ice.py`, `voice.js`). The older 8-person voice rooms (`rooms.py`, `RoomConsumer`, `sfu.py`, `room.js`, reports) are off the home page but still at `/rooms/`.

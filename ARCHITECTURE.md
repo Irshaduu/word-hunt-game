@@ -36,7 +36,9 @@ The game uses two complementary audio strategies:
 
 **Procedural Audio (Web Audio API):** All core game sound effects — the start fanfare, countdown ticks, elimination buzzer, and victory chord — are synthesized mathematically in real-time using the browser's native **Web Audio API**. This requires zero audio files, adds zero latency, and reduces the application's static footprint.
 
-**Soundboard (Static `.mp3` Files):** The post-game soundboard (Airhorn, Clap) uses two small, compressed `.mp3` files served directly from WhiteNoise as static assets. These are pre-loaded by the browser when the game page loads, so playback is instant. This choice was made because these sounds are intended to replicate realistic, recognizable audio effects that are not feasible to synthesize with the Web Audio API's oscillator model.
+**Soundboard (Static `.mp3` Files):** The post-game soundboard (Airhorn, Clap) uses two small, compressed `.mp3` files served directly from WhiteNoise as static assets. This choice was made because these sounds are intended to replicate realistic, recognizable audio effects that are not feasible to synthesize with the Web Audio API's oscillator model. Since December 2026 they load when the game ends, from their hashed addresses, so a browser keeps them for good. Before, every game page fetched both (128 KB) under a plain address that browsers check again after a minute. They are decoded once and played through the Web Audio API too: an iPhone wants a tap of its own for every `<audio>` it plays, so a friend's airhorn was silent there.
+
+**When sounds play.** The game's own sounds come from `sound` in `letters.js`. Elsewhere they play only for a few seconds after a touch, so a phone lying on the table stays quiet. In the game (`sound.stays`) they are heard any time, as before, except behind another app: there only your own turn and its last seconds sound, as the player is most likely on a call.
 
 The two systems co-exist cleanly: the Web Audio API handles all in-game real-time audio, and the static files handle the post-game social soundboard.
 
@@ -59,8 +61,8 @@ The post-game soundboard allows all players in a room to trigger shared sound ef
 - **Server-Side Rate Limiting:** Each `GameConsumer` instance tracks `self.last_sound_time`. If a player sends a `play_sound` message within **2 seconds** of their last one, the server silently discards it. This makes spam physically impossible regardless of client-side behavior.
 - **Allowlisting:** The server only broadcasts sounds whose names are in the explicit allowlist `['airhorn', 'clap']`, preventing injection of arbitrary sound names.
 - **Client-Side UX:** The soundboard buttons are visually disabled for 2 seconds after each press, providing immediate feedback and discouraging repeated tapping.
-- **Playback:** The client clones the pre-loaded `Audio` node before playing, which allows overlapping sounds from different users to play simultaneously without conflict.
-- **Attribution:** A lightweight toast notification (visible for 1 second) displays the sender's username and the sound emoji, providing social context for who triggered the sound.
+- **Playback:** Each sound is decoded once when the game ends, and every play starts a new source on the game's audio context, so sounds from different players overlap without conflict (`winner.js`).
+- **Attribution:** A friend's sound flies up from its button with the friend's name (`winner.js`, December 2026). It was a toast for a second.
 
 ## 7. Sign in with Google
 
@@ -141,7 +143,7 @@ The owner asked for a home page with no clutter: nothing to read twice, nothing 
 
 ## 14. The New Look: Squishy Letters (December 2026)
 
-The owner picked the look from live models. The model, its code, and the rules that keep it light are in [design/squishy-letters](design/squishy-letters/README.md). It moves into the app page by page (Phase 8 in [ROADMAP.md](ROADMAP.md)): the room first, then the home page.
+The owner picked the look from live models. The model, its code, and the rules that keep it light are in [design/squishy-letters](design/squishy-letters/README.md). It moves into the app page by page (Phase 8 in [ROADMAP.md](ROADMAP.md)): the room first, then the home page, then the game.
 
 - **One file draws everyone** (`js/letters.js`). A player is the first letter of their name: seven layers of the same SVG text make the lace, with a face and the ears of their animal. Robo is a ball of glass. There are no pictures and no library. Animal and colour come from the name alone (`lookOf`), with the sum the room always used, so everyone sees the same friend and nobody lost their animal. Google pictures stay on the profile and friends pages.
 - **Every colour is a variable** at the top of `style.css`, so another theme is a change in one place.
@@ -166,8 +168,32 @@ The home page:
 - **The field can take the cursor at once.** A phone only opens its keyboard inside the tap itself and only for a field that can be seen, so Join is visible from the first moment and fades in, and all of it stands in the half the keyboard leaves free.
 - **Who you would be.** Signed out, your own letter stands in the field as you type a name, because animal and colour come from the name alone. The eight letters watch you type, and look away from your PIN.
 - **What opens over a page** is one helper for both pages (`overlays()` in `letters.js`): one thing at a time, and the phone's own Back closes it instead of leaving the page.
-- **No icon font.** Home and the room draw their own icons (`ICONS` in `letters.js`), so a first visit loads 70 KB from other websites and not 258. The page itself went from 9.4 to 3.4 KB zipped, since its script is a cached file now. The pages that haven't moved yet still load the font, through a block in `base.html`.
+- **No icon font.** Home, the room and the game draw their own icons (`ICONS` in `letters.js`), so a first visit loads 70 KB from other websites and not 258. The page itself went from 9.4 to 3.4 KB zipped, since its script is a cached file now. The pages that haven't moved yet still load the font, through a block in `base.html`.
 - **Measured the same way**: left alone, the old home page worked 133 ms in every second signed in and 91 ms signed out, as its background was drawn again forever. The new one works 30 ms and 14 ms.
+
+The game and its winner:
+
+- **The board comes first.** Its words, colours, fonts and places still come from the server (`words.py`). The page builds it in one go and listens for taps on the board, not on each of its 71 words. While people hunt, only the clocks change.
+- **A card is made once** (`js/players.js`). Today's page built every card again at each event. Now a card changes only its classes and the number on its clock. That number sits in a box of fixed size (`contain: strict`) inside a wrapper: a box placed straight in a grid or a flex row can't be measured alone, and with ten players that made each tick measure the whole page.
+- **Ten players** stand in two rows of five small cards: the clock beside the letter and the name under both, so a name has the card's whole width. A phone held sideways shows the same cards, three in a row, on the left, under the line, and they scroll if they must; the board takes the screen's whole height on the right.
+- **The clocks count from the wall clock**, so a phone that slept shows the right time, and they stop behind another app. Every list the server sends carries each player's time left at that moment, so each message sets them right. They read "100" before the first hunt, as "100.0" didn't fit a small card.
+- **One line says what is going on**: who picks (with the seconds), the word to find in pink jelly, your turn in orange, "You found it!" in mint, and "Reconnecting…" after a second and a half without a connection.
+- **The chosen word** is lace letters with a bar that drains for its six seconds. GO! lets taps through to the board. "Your turn!" and "Time's up!" go with a tap, so that tap can't pick a word by mistake. A wrong word wiggles; the page knows the chosen word, so a wrong one isn't sent.
+- **Coming back** after the connection dropped marks the words again. If the game ended meanwhile, the winner page is built from the players the server lists (without the winner's seconds, which the server counts its own way). If everyone went back to the room, the page follows them. Today's page showed an empty board in both cases.
+- **After the end the page only listens for noise and Play again.** The others may start the room's next game while someone still reads the results; that page stays quiet, and doesn't reconnect, since a new socket would only watch the next game.
+- **The winner** is the overlay in `game.html` (`js/winner.js`): the top three on jellies of their own colours, the two sounds right under them, the funny ranks, then Home and Play again, always in sight because only the list scrolls. The flowers fall twice and are gone; each is one element painted with circles.
+- **No pause at the end.** A slow phone does much of its work only the first time it meets something, such as each font size or its emoji font. So the winner page is laid out once, unseen, while the first chosen word covers the board (`rehearse()`), and an emoji names the phone's emoji font so the browser needn't search every font for it. The longest frame when the winners appear went from 0.5–1.4 seconds to about 0.05–0.15.
+- **Measured the same way**, with the page open from the start of the game like a player's (plugged in, the middle of three runs):
+
+| | Today's game | The lace game |
+|---|---|---|
+| Work in every second while six friends hunt | 424 ms | 35 ms |
+| The same with ten | 317 ms | 47 ms |
+| Late frames when someone finds the word (ten) | 0%, longest 33 ms | 0%, longest 33 ms |
+| Late frames at a new turn with a new board | 3%, longest 183 ms | 3%, longest 217 ms |
+| Late frames when the game ends | 28%, longest 167 ms | 1%, longest 133 ms |
+
+At a new turn both pages spend their longest moment on the same work: laying out the 71 new words in their seven fonts. Traced, it took 150–220 ms on today's page and 175–230 ms on the new one, so the two are the same there.
 
 ---
 *By constraining the system to $0 and acknowledging the <200 user limit, these constraints led to custom state machines and a hybrid audio synthesis model, resulting in a lightweight and efficient MVP without introducing unnecessary infrastructure complexity.*
