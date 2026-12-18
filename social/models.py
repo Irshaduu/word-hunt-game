@@ -30,7 +30,7 @@ class Friendship(models.Model):
 
 
 class Block(models.Model):
-    """blocker never deals with blocked again: no requests, invites, voice or rooms between them."""
+    """blocker never deals with blocked again: no requests, invites, chat or voice between them."""
     blocker = models.ForeignKey(User, on_delete=models.CASCADE, related_name='blocks_made')
     blocked = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
