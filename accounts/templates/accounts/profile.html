@@ -18,10 +18,10 @@
 {# A guest has no way back in yet. A PIN or Google gives one, and the account stays. #}
 <section class="keep">
     <h2>Keep {{ player.username }} for good</h2>
-    <p>With a PIN{% if GOOGLE_CLIENT_ID %} or Google{% endif %} you can come back any time. It also puts you on the leaderboard and lets you add friends.</p>
+    <p>With a PIN (4 letters or numbers){% if GOOGLE_CLIENT_ID %} or Google{% endif %} you can come back any time, be on the leaderboard and add friends.</p>
     <form method="post" action="{% url 'set_pin' %}" class="beside">
         {% csrf_token %}
-        <input type="password" name="pin" class="field" placeholder="A 4-letter PIN" aria-label="Create a 4-letter PIN" maxlength="4" autocomplete="off" required>
+        <input type="password" name="pin" class="field" placeholder="New PIN" aria-label="New PIN: 4 letters or numbers" maxlength="4" autocomplete="off" required>
         <button type="submit" class="jelly-btn">Keep</button>
     </form>
     {% include "accounts/google_button.html" with google_text="continue_with" google_lock=True %}

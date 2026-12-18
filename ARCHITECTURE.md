@@ -7,7 +7,7 @@ This project was built to solve a specific UX problem: enabling immediate, frict
 
 Standard multiplayer web apps often suffer from high barriers to entry (app store downloads, email verification, complex lobbies). To ensure players could join a game mid-conversation without breaking the flow of a call, the architecture was driven by a strict "zero-friction" requirement:
 - **PWA Integration:** Installable directly to the home screen, avoiding mandatory app-store distribution.
-- **Frictionless Authentication:** Lightweight identity using a display name and 4-digit PIN, suitable for the intended casual multiplayer use case.
+- **Frictionless Authentication:** Lightweight identity using a display name and a PIN of 4 letters or numbers, suitable for the intended casual multiplayer use case.
 - **3-Letter Room Codes:** Ultra-short room codes (`XKQ`) specifically designed to be easily spoken out loud over a voice call.
 
 The technical trade-offs detailed below (such as in-memory state and SQLite) were chosen explicitly because they perfectly satisfy this small-scale, high-speed UX requirement without introducing unnecessary backend complexity or cost.
