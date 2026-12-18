@@ -179,10 +179,10 @@
         return `<svg viewBox="0 0 88 92" aria-hidden="true">${lace(ch, 'code', 54, 44, 44)}</svg>`;
     }
 
-    /** The letter, or Robo, for a name. `crown`: the host. */
-    function person(name, { crown } = {}) {
+    /** The letter, or Robo, for a name. `crown`: the host. `pale`: out of the game, so its lace has lost its colour. */
+    function person(name, { crown, pale } = {}) {
         const look = lookOf(name);
-        return look.animal === 'robo' ? robo() : letter(name[0], look.colour, { animal: look.animal, crown });
+        return look.animal === 'robo' ? robo() : letter(name[0], pale ? 'code' : look.colour, { animal: look.animal, crown });
     }
 
     /**

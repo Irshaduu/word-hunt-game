@@ -68,15 +68,15 @@
     --blue-line: #69b1ff;
     --green-line: #43dba8;
 
-    /* The game: the board, the light behind the picker and behind whoever found the word, the clocks */
+    /* The game: the board, the lit cards of the picker and of whoever found the word, the clocks */
     --game-glow: #3a1450;
     --board: #130a22;
     --board-line: #ffffff1c;
     --word-hover: #ffffff1a;
     --gold: #ffe07f;                       /* the picker's name, the winner's seconds */
-    --gold-glow: #ffd23f88;
-    --gold-line: #fbbf2499;                /* the word the picker chose, on their board */
-    --found-glow: #2fd6a099;
+    --gold-card: #ffd23f24;
+    --gold-line: #fbbf2499;                /* the word the picker chose, on their board; the edge of their card */
+    --found-line: #2fd6a099;
     --found-word: #2fd6a033;
     --found-top: #63e9c0; --found-low: #1fb88a; --found-side: #0b6e53; --found-ink: #06281e;
     --clock-low: #ffd23f;                  /* under 30 seconds */
@@ -2508,27 +2508,30 @@ html, body {
     cursor: pointer;
 }
 
-/* The light behind the picker, or behind whoever found the word */
-.player__face::before {
+/* Who picks, and whoever found the word: the whole card lights up, in one clear shape */
+.player::before {
     content: '';
     position: absolute;
-    top: -12%;
-    right: -12%;
-    bottom: -12%;
-    left: -12%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, var(--gold-glow), transparent);
+    top: -3px;
+    right: 1px;
+    bottom: -4px;
+    left: 1px;
+    z-index: -1;
+    border-radius: 16px;
+    background: var(--gold-card);
+    box-shadow: inset 0 0 0 1.5px var(--gold-line);
     opacity: 0;
     transition: opacity 0.3s;
 }
 
-.is-picking .player__face::before,
-.is-found .player__face::before {
+.player.is-picking::before,
+.player.is-found::before {
     opacity: 1;
 }
 
-.is-found .player__face::before {
-    background: radial-gradient(closest-side, var(--found-glow), transparent);
+.player.is-found::before {
+    background: var(--found-word);
+    box-shadow: inset 0 0 0 1.5px var(--found-line);
 }
 
 .player__toy {
@@ -2558,7 +2561,7 @@ html, body {
     visibility: hidden;
 }
 
-/* Away, or out: asleep, as in the room */
+/* Away, or out: asleep, but never in the dark. Who is away says zz, whoever is out is pale (players.js) */
 .player.is-out .animal .open {
     visibility: hidden;
 }
@@ -2567,17 +2570,15 @@ html, body {
     visibility: visible;
 }
 
-.player.is-away .paint,
-.player.is-out .paint {
-    opacity: 0.62;
-}
-
 .player.is-away .player__face::after {
     content: 'zz';
     position: absolute;
-    top: -4px;
-    right: -6px;
-    color: var(--word-faint);
+    top: -7px;
+    right: -9px;
+    padding: 1px 5px 3px;
+    border-radius: 9px;
+    background: var(--code0);
+    color: var(--word);
     font-size: 12px;
     font-weight: 700;
     line-height: 1;
@@ -2638,7 +2639,7 @@ html, body {
 }
 
 .player__time.is-out {
-    color: var(--word-dim);
+    color: var(--no);
     font-size: 14px;
 }
 
@@ -2685,6 +2686,13 @@ html, body {
     grid-area: face;
     width: min(7.8vw, 34px);
     margin: 0;
+}
+
+.players.is-small .player.is-away .player__face::after {
+    top: -3px;
+    right: -8px;
+    padding: 0 4px 2px;
+    font-size: 10px;
 }
 
 .players.is-small .player__clock {
