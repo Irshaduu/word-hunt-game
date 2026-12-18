@@ -10,7 +10,7 @@
 
     const {
         badgeOf, copyText, esc, letter, life, make, overlays, person, pick, rand, robo, sound, squish, still,
-        turnEyes, turnRobo, whenDrawable,
+        tidyName, turnEyes, turnRobo, whenDrawable,
     } = WordHuntLetters;
     const get = id => document.getElementById(id);
     const all = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -358,8 +358,7 @@
             name.classList.toggle('has-face', !!name.value);
         });
         name.addEventListener('input', () => {
-            const letters = name.value.replace(/[^a-zA-Z0-9]/g, '');
-            const tidy = letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
+            const tidy = tidyName(name.value);
             if (name.value !== tidy) name.value = tidy;
             showFace();
         });

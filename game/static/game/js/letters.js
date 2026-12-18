@@ -253,6 +253,7 @@
         speaker: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
         menu: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
         back: '<path d="M20 12H4.5M10.5 6l-6 6l6 6"/>',
+        dots: '<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></g>',
     };
 
     /* The bigger icons of the home page and the game: thinner lines, and a tint in the first shape. */
@@ -326,6 +327,12 @@
     const pick = list => list[Math.floor(Math.random() * list.length)];
     const clamp = (value, from, to) => Math.max(from, Math.min(to, value));
     const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+    /** A typed name as the game keeps it (accounts/names.py): letters and digits, the first one a capital. */
+    function tidyName(text) {
+        const letters = text.replace(/[^a-zA-Z0-9]/g, '');
+        return letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
+    }
 
     /** True for someone who asked their phone for less motion: then things just stand there. */
     const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -417,7 +424,7 @@
     function life(root, extra = [], every = [350, 1000]) {
         let timer = 0;
         const blink = () => {
-            const awake = [...root.querySelectorAll('.animal')].filter(a => a.querySelector('.open') && !a.closest('.is-away, [hidden]'));
+            const awake = [...root.querySelectorAll('.animal')].filter(a => a.querySelector('.open') && !a.closest('.is-away, [hidden], [data-status="offline"]'));
             const one = pick(awake);
             if (!one) return;
             one.classList.add('is-blink');
@@ -540,6 +547,6 @@
 
     window.WordHuntLetters = {
         lookOf, badgeOf, letter, person, mouth, codeLetter, robo, turnEyes, turnRobo, whenDrawable,
-        icon, overlays, life, squish, sound, still, rand, pick, clamp, esc, make, copyText,
+        needDefs, icon, overlays, life, squish, sound, still, rand, pick, clamp, esc, make, copyText, tidyName,
     };
 })();
