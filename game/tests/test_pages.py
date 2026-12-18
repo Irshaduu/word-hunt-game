@@ -30,7 +30,7 @@ class OtherPagesTests(TestCase):
     def setUp(self):
         self.client.force_login(User.objects.create_user(username='Asha', password='1234'))
         session = self.client.session
-        session['google_pending'] = {'sub': 'g-1', 'name': 'Amelia', 'picture': ''}  # so that choosing a name opens too
+        session['google_pending'] = {'sub': 'g-1', 'name': 'Amelia'}  # so that choosing a name opens too
         session.save()
 
     def page(self, name):

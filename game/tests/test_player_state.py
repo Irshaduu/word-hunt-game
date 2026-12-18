@@ -35,11 +35,9 @@ class PlayerStateToDictTests(TestCase):
     def setUp(self):
         self.player = PlayerState('Bob')
 
-    def test_to_dict_contains_required_keys(self):
-        d = self.player.to_dict()
-        for key in ('username', 'time_bank', 'words_found',
-                    'is_eliminated', 'found_current_word', 'is_connected'):
-            self.assertIn(key, d)
+    def test_to_dict_says_this_about_a_player_and_nothing_more(self):
+        self.assertEqual(set(self.player.to_dict()), {'username', 'time_bank', 'words_found',
+                                                      'is_eliminated', 'found_current_word', 'is_connected'})
 
     def test_to_dict_username(self):
         self.assertEqual(self.player.to_dict()['username'], 'Bob')

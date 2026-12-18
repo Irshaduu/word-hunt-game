@@ -5,8 +5,6 @@ signed by Google, was issued for this app (its audience is our client ID), hasn'
 names one Google account ("sub", which never changes). Nothing else is trusted from the page.
 """
 
-from urllib.parse import urlparse
-
 import jwt
 from django.conf import settings
 
@@ -23,7 +21,11 @@ class InvalidCredential(Exception):
 
 
 def verify(credential):
-    """The credential's claims (sub, name, picture, ...) if Google signed it for this app."""
+    """The credential's claims (sub, given_name, ...) if Google signed it for this app.
+
+    Only `sub` is ever kept. The first name is offered once as a game name (views.choose_name),
+    and the email address and the picture are never looked at.
+    """
     if not settings.GOOGLE_CLIENT_ID:
         raise InvalidCredential('Google sign-in is not set up')
     try:
@@ -36,15 +38,3 @@ def verify(credential):
         )
     except jwt.PyJWTError as e:
         raise InvalidCredential(str(e)) from e
-
-
-def picture_url(claims):
-    """The account's picture, kept only if it is on Google's own CDN (it always is).
-
-    Pages show it as-is, so this is what stops them loading anything else.
-    """
-    url = claims.get('picture', '')
-    host = urlparse(url).hostname or ''
-    if url.startswith('https://') and (host == 'googleusercontent.com' or host.endswith('.googleusercontent.com')):
-        return url
-    return ''

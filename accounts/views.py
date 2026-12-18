@@ -37,14 +37,9 @@ def google_sign_in(request):
         claims = google.verify(request.POST.get('credential', ''))
     except google.InvalidCredential:
         return JsonResponse({'error': 'Google sign-in failed. Please try again.'}, status=400)
-    picture = google.picture_url(claims)
 
     profile = PlayerProfile.objects.select_related('user').filter(google_sub=claims['sub']).first()
     if profile is not None:
-        # A returning player. Their Google picture may have changed since.
-        if picture and picture != profile.avatar_url:
-            profile.avatar_url = picture
-            profile.save(update_fields=['avatar_url'])
         _sign_in(request, profile.user)
         return JsonResponse({'next': reverse('landing')})
 
@@ -55,17 +50,15 @@ def google_sign_in(request):
         if user.profile.google_sub:
             return JsonResponse({'error': 'This account is linked to a different Google account.'}, status=400)
         user.profile.google_sub = claims['sub']
-        user.profile.avatar_url = picture
         if user.profile.is_guest:
             user.profile.is_guest = False
             messages.success(request, KEPT)
-        user.profile.save(update_fields=['google_sub', 'avatar_url', 'is_guest'])
+        user.profile.save(update_fields=['google_sub', 'is_guest'])
         return JsonResponse({'next': reverse('my_profile')})
 
     # Someone new: they choose the name they'll play under next.
     request.session[PENDING] = {
         'sub': claims['sub'],
-        'picture': picture,
         'name': claims.get('given_name') or claims.get('name', ''),
     }
     return JsonResponse({'next': reverse('choose_name')})
@@ -77,7 +70,13 @@ def choose_name(request):
     if not pending:
         return redirect('landing')
 
-    name, error = '', None
+    # Their first name is offered once and forgotten, so it isn't kept for someone who never
+    # chooses: the privacy page says that only the account's number is.
+    first_name = pending.pop('name', '')
+    request.session.modified = True
+
+    name = names.suggest(first_name) if first_name else ''
+    error = None
     if request.method == 'POST':
         name = names.tidy(request.POST.get('username', ''))
         error = names.problem_with(name)
@@ -90,11 +89,7 @@ def choose_name(request):
                 _sign_in(request, user)
                 return redirect('landing')
 
-    return render(request, 'accounts/choose_name.html', {
-        'name': name or names.suggest(pending['name']),
-        'picture': pending['picture'],
-        'error': error,
-    })
+    return render(request, 'accounts/choose_name.html', {'name': name, 'error': error})
 
 
 def _player_for(pending, name):
@@ -113,8 +108,7 @@ def _player_for(pending, name):
     except IntegrityError:
         return None
     user.profile.google_sub = pending['sub']
-    user.profile.avatar_url = pending['picture']
-    user.profile.save(update_fields=['google_sub', 'avatar_url'])
+    user.profile.save(update_fields=['google_sub'])
     return user
 
 
