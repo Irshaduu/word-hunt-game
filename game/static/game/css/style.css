@@ -321,6 +321,7 @@
     height: 40px;     /* it comes after its script has loaded */
     margin: 0 auto;
     overflow: hidden;
+    color-scheme: light; /* as Google's page in it: where the two differ, browsers paint white corners behind it */
 }
 
 .google-error {
