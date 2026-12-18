@@ -255,7 +255,7 @@
         back: '<path d="M20 12H4.5M10.5 6l-6 6l6 6"/>',
     };
 
-    /* The bigger icons of the home page: thinner lines, and a tint in the first shape. */
+    /* The bigger icons of the home page and the game: thinner lines, and a tint in the first shape. */
     const TINTED = {
         live: ['<circle cx="12" cy="12" r="3"/>', '<path d="M7.4 16.6a6.5 6.5 0 0 1 0-9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2M4.6 19.4a10.5 10.5 0 0 1 0-14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/>'],
         ranks: ['<path d="M12 3c2.8 2.5 3.9 5.6 3.9 9s-1.1 6.5-3.9 9c-2.8-2.5-3.9-5.6-3.9-9S9.2 5.5 12 3Z"/>', '<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/>'],
@@ -264,7 +264,14 @@
         join: ['<path d="M16.8 8h-3.3l-4.1 4c1.4 1 3.4 1.2 5-.4l4 3.2l1.6-1.1Z"/>', '<path d="M1.6 11.9L4.2 6.5L7 7.9l5-1.4l5 1.4l2.8-1.4l2.6 5.4L19.2 14l-4.6 4.7L8.6 17.2L4 14ZM4 14l3-6M12 21l-3.6-.9l-2.4-1.7"/>'],
         random: ['', '<path d="M2.5 17.5h2.8c1.5 0 2.8-.7 3.7-1.9l6-7.2c.9-1.2 2.2-1.9 3.7-1.9h2.8M2.5 6.5h2.8c1.5 0 2.8.7 3.7 1.9l.5.6M14.5 15l.5.6c.9 1.2 2.2 1.9 3.7 1.9h2.8M19 4l2.5 2.5L19 9M19 15l2.5 2.5L19 20"/>'],
         guest: ['<circle cx="12" cy="9" r="4.8"/>', '<path d="M4 20c1.7-3.2 4.5-5 8-5s6.3 1.8 8 5"/>'],
-        link: ['', '<path d="M9.5 14.5l5-5M10.5 7.5l1.8-1.8a4.2 4.2 0 0 1 6 6l-1.8 1.8M13.5 16.5l-1.8 1.8a4.2 4.2 0 0 1-6-6l1.8-1.8"/>'],
+        search: ['<circle cx="10.5" cy="10.5" r="6.8"/>', '<path d="M15.5 15.5L21 21"/>'],
+        timer: ['<path d="M6.5 3.5h11v3.6c0 1-.4 1.8-1.1 2.5L13.6 12l2.8 2.4c.7.7 1.1 1.5 1.1 2.5v3.6h-11v-3.6c0-1 .4-1.8 1.1-2.5l2.8-2.4l-2.8-2.4c-.7-.7-1.1-1.5-1.1-2.5Z"/>', '<path d="M5 3.5h14M5 20.5h14"/>'],
+        eyes: ['<ellipse cx="7.2" cy="12" rx="4.4" ry="7"/>', '<ellipse cx="16.8" cy="12" rx="4.4" ry="7"/><path d="M8.6 12.6v1.8M18.2 12.6v1.8" stroke-width="3"/>'],
+        tap: ['<path d="M9.2 12.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3a1.6 1.6 0 0 1 3.2 0v.8a1.6 1.6 0 0 1 3.2 0v3.2c0 3.9-2.2 6.3-5.6 6.3c-2.6 0-4.2-1.2-5.6-3.5l-2.3-3.9a1.5 1.5 0 0 1 2.6-1.5Z"/>', '<path d="M12.4 10.5v1.6M15.6 11.3v1.3"/>'],
+        sparkle: ['<path d="M11 4.5l1.9 5.1l5.1 1.9l-5.1 1.9L11 18.5l-1.9-5.1L4 11.5l5.1-1.9Z"/>', '<path d="M18.5 3v4M16.5 5h4M19 17v3M17.5 18.5h3"/>'],
+        home: ['<path d="M4.5 11L12 4.2L19.5 11v8.5h-5v-5.3h-5v5.3h-5Z"/>', ''],
+        again: ['', '<path d="M4.5 10.5a7.8 7.8 0 0 1 13.6-3.6L20 8.8M20 4.5v4.3h-4.3M19.5 13.5a7.8 7.8 0 0 1-13.6 3.6L4 15.2M4 19.5v-4.3h4.3"/>'],
+        eye: ['<circle cx="12" cy="12" r="3.2"/>', '<path d="M2.5 12c2-4 5.5-6.3 9.5-6.3s7.5 2.3 9.5 6.3c-2 4-5.5 6.3-9.5 6.3S4.5 16 2.5 12Z"/>'],
     };
     for (const [name, [shape, lines]] of Object.entries(TINTED)) {
         ICONS[name] = `<g stroke-width="1.7"><g fill="currentColor" fill-opacity=".2">${shape}</g>${lines}</g>`;
@@ -441,7 +448,7 @@
 
     // --- Sounds, made in code ---
     // They only play within a few seconds of a touch, so a phone lying on the table stays quiet,
-    // and the phone's sound hardware sleeps again afterwards.
+    // and the phone's sound hardware sleeps again afterwards. In a game they stay (`stays`).
 
     const SOUND_AFTER_TOUCH = 3600;
     const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
@@ -450,22 +457,34 @@
         ctx: null,
         until: 0,
         rest: 0,
+        stays: false,    // true in a game: your turn and the last seconds are heard any time
 
         /** Call it in a tap: from now on, for a few seconds, sounds are heard. */
         wake() {
             this.until = performance.now() + SOUND_AFTER_TOUCH;
             try {
                 this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
-                if (this.ctx.state !== 'running') this.ctx.resume();
+                if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
             } catch (error) {
                 this.ctx = null;
             }
             clearTimeout(this.rest);
-            this.rest = setTimeout(() => { if (this.ctx) this.ctx.suspend(); }, SOUND_AFTER_TOUCH + 1500);
+            if (!this.stays) this.rest = setTimeout(() => { if (this.ctx) this.ctx.suspend(); }, SOUND_AFTER_TOUCH + 1500);
         },
 
         off() {
-            return !this.ctx || this.ctx.state !== 'running' || performance.now() > this.until;
+            return !this.ctx || this.ctx.state !== 'running' || (!this.stays && performance.now() > this.until);
+        },
+
+        /**
+         * Play `tune` (a function of tones) as soon as the phone's sound is awake. Waking can take
+         * a moment; if it takes longer than that, the tune is no longer worth playing.
+         */
+        soon(tune) {
+            this.wake();
+            const asked = performance.now();
+            const awake = this.ctx && this.ctx.state !== 'running' ? this.ctx.resume() : Promise.resolve();
+            awake.then(() => { if (performance.now() - asked < 500) tune(); }, () => {});
         },
 
         /** One note. Options: `to` (slide to), `d` (seconds), `v` (loudness), `a` (attack), `at` (start later), `type`. */
