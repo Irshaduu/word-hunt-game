@@ -16,8 +16,8 @@ You need a **client ID**. It isn't a secret: it shows in the page source. But do
 here: this repository is public, and a search for the ID would lead from the game to it. You find it
 again in Google Cloud Console, under **Clients**.
 
-Done: steps 1 and 3 to 7, and signing in works on the live site. **Still to check: step 2.** Players can
-see the support email, so it must be an address with your nickname, not your own Gmail.
+Done: all seven steps, and signing in works on the live site. Players can see the support email: on Google's
+page they tap the app's name. Checked on 18 December 2026: it is a nickname address. Never change it to your own.
 
 `yourapp` below is the name of your service on Render.
 
